@@ -14,9 +14,10 @@ try {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(readFileSync(path.join(websiteRoot, 'content/legal-bundles.ts'), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText, { exports, require(name) {
+  }).outputText, { exports, process: { env: { NEXT_PUBLIC_DAILY_VISITORS_ENABLED: 'false' } }, require(name) {
     if (name === '@/lib/legal-bundles.mjs') return legal;
     if (name === '@/config/site-target') return { siteTarget: { name: 'production' } };
+    if (name === '@/content/daily-visitors-legal-v9.json') return { default: JSON.parse(readFileSync(path.join(websiteRoot, 'content/daily-visitors-legal-v9.json'), 'utf8')) };
     throw new Error('Unexpected legal dependency');
   } });
   const packageDirectory = path.join(root, 'package');

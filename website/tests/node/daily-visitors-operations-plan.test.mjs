@@ -22,11 +22,15 @@ test("IONOS retention is 14 days for both copies and logs, separate from daily r
   assert.doesNotMatch(text, /Prüfwerte dürfen nicht in Backups übernommen werden/u);
 });
 
-test("confirmed privacy approval does not enable production publication", () => {
+test("explicit early release records the open midnight proof and does not bypass draft gates", () => {
   assert.equal(policy.approval.status, "confirmed_by_operator");
-  assert.equal(policy.status, "approved_pending_operations");
+  assert.equal(policy.status, "approved");
+  assert.equal(policy.operations.status, "accepted_with_open_midnight");
+  assert.equal(policy.operations.midnightProof, "not_run");
+  assert.equal(policy.operations.earlyActivationAcceptedByOperator, true);
+  assert.equal(policy.operations.acceptedOn, "2026-11-28");
   assert.equal(policy.version, "daily-visitors-v2");
-  assert.throws(() => assertDailyVisitorsPublication({ enabled: true, target: "production", policy,
+  assert.throws(() => assertDailyVisitorsPublication({ enabled: true, target: "production", policy: { ...policy, status: "approved_pending_operations" },
     bundle: { status: "approved", texts: { privacy: policy.sections } } }), /Datenschutzfassung/);
   for (const component of ["statistics-privacy.tsx", "statistics-consent.tsx"]) {
     const source = read(`../../components/${component}`);

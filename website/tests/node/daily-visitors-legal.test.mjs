@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
@@ -24,16 +26,33 @@ function loadBundles(enabled = false, target = 'production') {
 const exports = loadBundles();
 const previous = JSON.parse(JSON.stringify(exports.cartProductionLegalBundle));
 
+test('Existing local MySQL transition loader still resolves the disabled statistics bundle without database access', () => {
+  const runner = read('../../scripts/test-cart-legal-transition.mjs');
+  const start = runner.indexOf('  const exports = {};');
+  const end = runner.indexOf('  const packageDirectory =', start);
+  assert.ok(start >= 0 && end > start);
+  // Execute only the real, read-only bundle loader. Never run the fixture setup,
+  // package builder, private connection loader, PHP child, or MySQL mutations.
+  const loaded = vm.runInNewContext(runner.slice(start, end) + '\nexports;', {
+    vm, ts, readFileSync, path, legal,
+    websiteRoot: fileURLToPath(new URL('../../', import.meta.url)),
+  });
+  assert.equal(loaded.getActiveLegalBundle().id, previous.id);
+  assert.equal(loaded.cartProductionLegalBundleV7.contentHash, exports.cartProductionLegalBundleV7.contentHash);
+});
+
 test('Prepared privacy v9 is immutable and does not activate collection or replace article v8', () => {
   assert.equal(candidate.id, 'cmj-production-legal-2026-11-28-v9');
   assert.equal(candidate.version, 'v9');
   assert.equal(candidate.status, 'approved');
   assert.equal(policy.approval.status, 'confirmed_by_operator');
-  assert.equal(policy.status, 'approved_pending_operations');
+  assert.equal(policy.status, 'approved');
+  assert.equal(policy.operations.midnightProof, 'not_run');
   assert.doesNotThrow(() => legal.validateLegalBundle(candidate, 'production'));
   assert.equal(exports.getActiveLegalBundle().id, previous.id);
   assert.ok(!exports.legalBundlesByTarget.production.some(b => b.id === candidate.id));
-  assert.throws(() => assertDailyVisitorsPublication({ enabled: true, target: 'production', policy, bundle: candidate }), /Datenschutzfassung/);
+  assert.throws(() => assertDailyVisitorsPublication({ enabled: true, target: 'production', policy: { ...policy, status: 'approved_pending_operations' }, bundle: candidate }), /Datenschutzfassung/);
+  assert.doesNotThrow(() => assertDailyVisitorsPublication({ enabled: true, target: 'production', policy, bundle: candidate }));
 });
 
 test('Old legal snapshots and all non-privacy shop terms are unchanged', () => {

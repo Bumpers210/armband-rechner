@@ -138,7 +138,9 @@ test("UI offers equal choices, direct footer withdrawal and no default-on activa
   assert.match(config,/siteTarget === "production" && process.env.NEXT_PUBLIC_DAILY_VISITORS_ENABLED === "true"/);
   assert.match(config,/statisticsPolicy.status !== "approved"/);
   const policy=JSON.parse(readFileSync(new URL("../../content/daily-visitors-policy.json",import.meta.url)));
-  assert.equal(policy.status,"approved_pending_operations");assert.equal(policy.version,"daily-visitors-v2");
+  assert.equal(policy.status,"approved");assert.equal(policy.version,"daily-visitors-v2");
+  assert.equal(policy.operations.status,"accepted_with_open_midnight");
+  assert.equal(policy.operations.midnightProof,"not_run");
   assert.equal(policy.consentDays,consentLifetimeSeconds/86400);
   const tracker=readFileSync(new URL("../../components/pageview-tracker.tsx",import.meta.url),"utf8");
   assert.match(tracker,/sendPageView\(pathname, source\)/);
@@ -147,7 +149,7 @@ test("UI offers equal choices, direct footer withdrawal and no default-on activa
 test("production needs approved policy fully integrated in approved active privacy text", () => {
   const policy=JSON.parse(readFileSync(new URL("../../content/daily-visitors-policy.json",import.meta.url)));
   const bundle={status:"approved",texts:{privacy:policy.sections}};
-  const options={enabled:true,target:"production",policy,bundle};
+  const options={enabled:true,target:"production",policy:{...policy,status:"approved_pending_operations"},bundle};
   assert.throws(()=>assertDailyVisitorsPublication(options),/Datenschutzfassung/);
   assert.doesNotThrow(()=>assertDailyVisitorsPublication({...options,enabled:false}));
   assert.doesNotThrow(()=>assertDailyVisitorsPublication({...options,target:"test"}));

@@ -1,7 +1,14 @@
 {
   "version": "daily-visitors-v2",
   "date": "2026-11-28",
-  "status": "approved_pending_operations",
+  "status": "approved",
+  "operations": {
+    "status": "accepted_with_open_midnight",
+    "midnightProof": "not_run",
+    "earlyActivationAcceptedByOperator": true,
+    "acceptedOn": "2026-11-28",
+    "evidence": "website/docs/daily-visitors-live-operations.md"
+  },
   "documentRevision": "daily-visitors-v2-ionos14d-2026-11-28",
   "approval": {
     "status": "confirmed_by_operator",
