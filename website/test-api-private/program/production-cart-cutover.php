@@ -10,7 +10,7 @@ require_once __DIR__ . '/product-api-v3.php';
 /** No provider calls, product writes, publication or checkout activation. */
 final class CarmajaCartCutover
 {
-    public const LEGAL_ID = 'cmj-production-legal-2026-10-25-v7';
+    public const LEGAL_ID = 'cmj-production-legal-2026-11-28-v8';
     public const MIGRATIONS = ['commerce-v1-schema', 'commerce-v1-ap4-shop',
         'commerce-v1-ap5-admin', 'commerce-v2-collections', 'commerce-v3-cart-inventory'];
 

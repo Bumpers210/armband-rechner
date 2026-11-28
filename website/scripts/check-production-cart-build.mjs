@@ -53,7 +53,17 @@ try {
     assert.doesNotMatch(html, /test-api\.carmaja|test\.carmaja|vinted\./i);
   }
   const conditions = readFileSync(path.join(output, 'shopbedingungen/index.html'), 'utf8');
-  assert.match(conditions, /10 Armbänder/);
+  assert.match(conditions, /höchstens 10 Artikel/);
+  assert.match(conditions, /Ein Set zählt als ein Artikel/);
+  assert.doesNotMatch(conditions, /höchstens 10 Armbänder/);
+  const shipping = readFileSync(path.join(output, 'versand-und-zahlung/index.html'), 'utf8');
+  assert.match(shipping, /höchstens 10 Artikeln/);
+  assert.match(shipping, /Ein Set zählt als ein Artikel/);
+  const currentArchive = readFileSync(path.join(output, 'legal-archive/production/cmj-production-legal-2026-11-28-v8/index.html'), 'utf8');
+  const previousArchive = readFileSync(path.join(output, 'legal-archive/production/cmj-production-legal-2026-10-25-v7/index.html'), 'utf8');
+  assert.match(currentArchive, /0854170422bbb0540a14884682b1a9bbbdb352290eb3c02626234d0954b9f079/);
+  assert.match(previousArchive, /ed7713ce8d6c9f16b320f1376303df7f38c306177793a9c5beeb548b9455d752/);
+  assert.match(previousArchive, /höchstens 10 Armbänder/);
   // Public shell has no data; the private production browser API remains opt-in.
   const manager = readFileSync(path.join(output, 'artikelverwaltung/index.html'), 'utf8');
   assert.match(manager, /Mit App-Zugang anmelden/);
