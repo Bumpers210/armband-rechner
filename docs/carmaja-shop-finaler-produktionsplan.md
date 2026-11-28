@@ -1,5 +1,36 @@
 # Carmaja-Perlen Shop – finaler V1-Implementierungsplan mit V2-Ausbau
 
+## Statistik-Betriebsnachweis am 28. November 2026
+
+PR #129 ist auf `main` als `9a5538423f3ef51946d09eda0ef0fedebd1dcb07`
+mit grüner Merge-CI integriert; kein Deployment ausgelöst. Der anschließende
+Auftrag erlaubt die autonome Statistik-Liveschaltung nach vollständigen
+Cron-, Alarm-, Datenschutz- und Betriebsgates. Frühere Einschränkungen auf
+rein lokale Vorbereitung sind insoweit überholt. Bestehende Statistiken,
+Shopdaten und andere Dienste bleiben erhalten.
+
+Die isolierte IONOS-Probe mit ausschließlich künstlichen Daten läuft.
+Dateisperre, Timeout und 13-Tage-Restore sind technisch bestanden; der externe
+Healthchecks-Wächter erkannte den absichtlich unterbrochenen Testjob; die
+Betreiberseite bestätigte Warnung und Entwarnung. Auch der längere Wartungsausfall
+ist technisch erkannt: automatische Fehlerläufe nach über 30 Minuten, Erfassung
+gesperrt und Zähler unverändert. Zwei Bereinigungsläufe nach Wiederanlauf,
+Berliner Mitternacht und vollständiger Cleanup sind noch offen.
+Danach folgen neue Legal-Bundle-Bindung, CI-Absicherung, kontrollierte
+Statistik-/Websitebereitstellung und Live-Smoke-Test. Kein Aktivierungsstatus
+wird aus bloßer lokaler Vorbereitung abgeleitet.
+Details: [laufender Betriebsnachweis](../website/docs/daily-visitors-live-operations.md).
+
+Parallel integrierte PR #130 die Artikel-/Set-Fassung v8 auf `main` (`8f55ad9`).
+Sie bleibt unverändert erhalten. Der noch nicht aktivierte Statistik-Kandidat
+verwendet deshalb eine separate v9-ID statt der inzwischen belegten v8-ID.
+PR #131 führt ausschließlich diese Statistikergänzung und Betriebsprüfungen
+zusammen; Commit/Push und Merge nach grüner CI sind ausdrücklich freigegeben.
+
+Der kritische zeitliche Pfad enthält den echten Berliner Tageswechsel in der
+Nacht zum 29. November, danach Nachweis bis 00:15 und Cleanup. Keine erfundenen
+Ist-Arbeitsstunden oder Zusage einer Liveschaltung vor bestandenen Gates.
+
 ## Lokale Statistikvorbereitung am 28. November 2026
 
 Auf Wunsch wird ein Browser künftig pro Berliner Kalendertag einmal gezählt.

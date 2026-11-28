@@ -22,6 +22,10 @@ on:
       - "website/content/products.ts"
       - "website/content/product-order.json"
       - "website/content/site-content.ts"
+      - "website/content/legal-bundles.ts"
+      - "website/content/daily-visitors-policy.json"
+      - "website/content/daily-visitors-legal-v9.json"
+      - "website/tests/node/daily-visitors*.test.mjs"
       - "website/product-offer-hosting/**"
       - "website/tests/php/product-offer-renderer-test.php"
       - "website/tests/product-offer-rendering.mjs"
@@ -71,6 +75,9 @@ env:
   CARMAJA_PRODUCTION_DEPLOY_WORKSPACE: /home/www/carmaja-production-deploy
   CARMAJA_PRODUCTION_PUBLISH_ENABLED: "false"
   CARMAJA_PRODUCTION_DEPLOY_ENABLED: "false"
+  # Independent rollout switch; absent/invalid values remain off. The build
+  # additionally requires approved operations and the exact privacy bundle.
+  NEXT_PUBLIC_DAILY_VISITORS_ENABLED: ${{ vars.CARMAJA_DAILY_VISITORS_ENABLED == 'true' && 'true' || 'false' }}
 
 jobs:
   build-production-site:

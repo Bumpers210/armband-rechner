@@ -119,8 +119,15 @@ function cdv_retention_healthy(string $path, ?DateTimeImmutable $now = null): bo
     try {
         if (!flock($lock, LOCK_SH | LOCK_NB)) { return false; }
         $data = cdv_read($path);
+        $now ??= new DateTimeImmutable();
+        $berlin = $now->setTimezone(new DateTimeZone('Europe/Berlin'));
+        // The agreed cleanup deadline is 00:15, not 00:00. Only yesterday's
+        // keys may await that deadline; stale maintenance remains an error.
+        $keysWithinDeadline = $data['seen'] === [] || $data['activeDay'] === cdv_day($now)
+            || ($data['activeDay'] === $berlin->modify('-1 day')->format('Y-m-d')
+                && $berlin < $berlin->setTime(0, 15));
         return cdv_maintenance_fresh($data, $now)
-            && ($data['seen'] === [] || $data['activeDay'] === cdv_day($now))
+            && $keysWithinDeadline
             && cdv_abandoned_writes($path) === [];
     } finally { flock($lock, LOCK_UN); fclose($lock); }
 }

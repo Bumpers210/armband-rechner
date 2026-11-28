@@ -5,6 +5,7 @@ import {
   type LegalBundleTexts,
 } from "@/lib/legal-bundles.mjs";
 import { siteTarget } from "@/config/site-target";
+import dailyVisitorsLegalV9 from "@/content/daily-visitors-legal-v9.json";
 
 const testTexts: LegalBundleTexts = {
   terms: [
@@ -492,7 +493,12 @@ export const cartProductionLegalBundle: LegalBundle = createLegalBundle({
 
 export const legalBundlesByTarget = {
   test: [cartTestLegalBundle, cartTestLegalBundleV3, testLegalBundle],
-  production: [cartProductionLegalBundle, cartProductionLegalBundleV7, productionLegalBundleV5, productionLegalBundleV4, productionLegalBundle],
+  // The approved privacy text is selected only with the separately gated build
+  // flag. next.config.ts still rejects activation before operational approval.
+  production: [
+    ...(process.env.NEXT_PUBLIC_DAILY_VISITORS_ENABLED === "true" ? [dailyVisitorsLegalV9 as LegalBundle] : []),
+    cartProductionLegalBundle, cartProductionLegalBundleV7, productionLegalBundleV5, productionLegalBundleV4, productionLegalBundle,
+  ],
 } as const;
 
 export function getActiveLegalBundle(): LegalBundle {

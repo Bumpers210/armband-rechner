@@ -140,7 +140,7 @@ test("freigegebene Produktionsfassung v4 bleibt unverändert archiviert", async 
   assert.match(source, /0bc420ad6dd574ae0005d63f9e6c494d6db18a71b4a9f294314209f0b4dea9f1/);
   assert.match(
     source,
-    /production: \[cartProductionLegalBundle, cartProductionLegalBundleV7, productionLegalBundleV5, productionLegalBundleV4, productionLegalBundle\]/,
+    /cartProductionLegalBundle, cartProductionLegalBundleV7, productionLegalBundleV5, productionLegalBundleV4, productionLegalBundle,/,
   );
 });
 
@@ -158,7 +158,7 @@ test("historisches Legal Bundle v5 beschreibt Kollektionen und bleibt archiviert
   assert.match(source, /Andere Kundinnen und Kunden können dieselbe aktive Kollektion/);
   assert.match(
     source,
-    /production: \[cartProductionLegalBundle, cartProductionLegalBundleV7, productionLegalBundleV5, productionLegalBundleV4, productionLegalBundle\]/,
+    /cartProductionLegalBundle, cartProductionLegalBundleV7, productionLegalBundleV5, productionLegalBundleV4, productionLegalBundle,/,
   );
 });
 

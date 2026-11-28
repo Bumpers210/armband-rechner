@@ -1,5 +1,11 @@
 # Tagesbesucher – lokale Vorbereitung, 28. November 2026
 
+Aktueller Folgestand: [laufender IONOS-Betriebsnachweis](daily-visitors-live-operations.md).
+Die Betreiberseite hat inzwischen autonome Cron-/Alarmtests bis zur
+Liveschaltung beauftragt. Noch keine Aktivierung: reale Betriebsnachweise und
+neue Datenschutz-/Legal-Bundle-Bindung müssen zuvor vollständig bestehen.
+Die folgenden Vorbereitungs- und Freigabestände bleiben als Historie erhalten.
+
 Fortschreibung nach PR #128: [Datenschutz-/Betriebsnachweise](daily-visitors-operations.md).
 Die Vorbereitung ist auf `main` integriert, aber nicht bereitgestellt oder
 aktiviert. Neue lokale Betriebsprüfungen und die Bereinigung von Abbruchresten

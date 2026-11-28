@@ -11,6 +11,9 @@ on:
       - 'website/tests/php/daily-visitors-test.php'
       - 'website/tests/php/daily-visitors-operations-test.php'
       - 'website/scripts/daily-visitors-maintenance.php'
+      - 'website/scripts/daily-visitors-scheduled.php'
+      - 'website/tests/php/daily-visitors-scheduled-test.php'
+      - 'website/tests/php/daily-visitors-ionos-fixture.php'
       - 'website/scripts/prepare-production-statistics-hosting-maintenance.sh'
       - 'website/scripts/install-production-statistics-hosting.sh'
       - 'website/scripts/export-statistics.php'
@@ -29,6 +32,9 @@ on:
       - 'website/tests/php/daily-visitors-test.php'
       - 'website/tests/php/daily-visitors-operations-test.php'
       - 'website/scripts/daily-visitors-maintenance.php'
+      - 'website/scripts/daily-visitors-scheduled.php'
+      - 'website/tests/php/daily-visitors-scheduled-test.php'
+      - 'website/tests/php/daily-visitors-ionos-fixture.php'
       - 'website/scripts/prepare-production-statistics-hosting-maintenance.sh'
       - 'website/scripts/install-production-statistics-hosting.sh'
       - 'website/scripts/export-statistics.php'
@@ -110,6 +116,9 @@ jobs:
           php tests/php/daily-visitors-test.php
           php -l tests/php/daily-visitors-operations-test.php
           php tests/php/daily-visitors-operations-test.php
+          php -l scripts/daily-visitors-scheduled.php
+          php -l tests/php/daily-visitors-ionos-fixture.php
+          php tests/php/daily-visitors-scheduled-test.php
           bash tests/shell/production-statistics-hosting-maintenance-test.sh scripts/prepare-production-statistics-hosting-maintenance.sh scripts/install-production-statistics-hosting.sh
           npm ci
           npm run lint
