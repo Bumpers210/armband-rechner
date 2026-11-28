@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { JsonLd } from "@/components/json-ld";
-import { CART_MAX_QUANTITY, money, readCart, replaceCart, shopApiOrigin, shopContext } from "@/lib/cart-client";
+import { CART_MAX_QUANTITY, CART_QUANTITY_NOTICE, money, readCart, replaceCart, shopApiOrigin, shopContext } from "@/lib/cart-client";
 import type { ProductStructuredData } from "@/lib/product-seo";
 import type { MerchantOfferPolicies } from "@/lib/merchant-policies";
 
@@ -86,7 +86,7 @@ export function ShopBuyNow({ productId, structuredProduct, offerPolicies, childr
     <button className="shop-buy-button" type="button" disabled={busy || loadFailed || !product?.available || !Number.isInteger(quantity) || quantity < 1 || quantity > CART_MAX_QUANTITY || quantity > product.availableQuantity}
       onClick={() => void add()}>{busy ? "Wird hinzugefügt …" : "In den Warenkorb"}</button>
     {children}
-    <p>Maximal {CART_MAX_QUANTITY} Armbänder insgesamt je Bestellung.</p>
+    <p>{CART_QUANTITY_NOTICE}</p>
     <p><Link href="/warenkorb/">Warenkorb ansehen</Link></p>
   </section>;
 }

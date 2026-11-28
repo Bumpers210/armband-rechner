@@ -14,7 +14,7 @@ function bundles(target = 'test') {
   vm.runInNewContext(output, { exports, process: { env: { NEXT_PUBLIC_DAILY_VISITORS_ENABLED: 'false' } }, require(name) {
     if (name === '@/lib/legal-bundles.mjs') return legal;
     if (name === '@/config/site-target') return { siteTarget: { name: target } };
-    if (name === '@/content/daily-visitors-legal-v8.json') return { default: JSON.parse(readFileSync(new URL('../../content/daily-visitors-legal-v8.json', import.meta.url), 'utf8')) };
+    if (name === '@/content/daily-visitors-legal-v9.json') return { default: JSON.parse(readFileSync(new URL('../../content/daily-visitors-legal-v9.json', import.meta.url), 'utf8')) };
     throw new Error('Unexpected import');
   } });
   return exports;
@@ -49,6 +49,34 @@ test('Historische Bundles und bisheriger Entwurf behalten ihren exakten Hash', (
   }
 });
 
+test('Artikel-Folgefassung bindet v8 lokal und erhaelt v7 unveraendert im Archiv', () => {
+  const content = bundles('production');
+  const draft = content.cartArticleUnitLegalDraftV8;
+  const active = content.getActiveLegalBundle();
+  assert.equal(draft.id, 'cmj-production-legal-2026-11-28-v8');
+  assert.equal(draft.status, 'awaiting_external_approval');
+  assert.doesNotThrow(() => legal.validateLegalBundle(draft, 'production'));
+  assert.throws(() => legal.assertCheckoutLegalBundle(draft, 'production'), /nicht freigegeben/);
+  assert.equal(content.cartProductionLegalBundleV7.contentHash, 'ed7713ce8d6c9f16b320f1376303df7f38c306177793a9c5beeb548b9455d752');
+  assert.equal(active.id, draft.id);
+  assert.equal(active.contentHash, '0854170422bbb0540a14884682b1a9bbbdb352290eb3c02626234d0954b9f079');
+  assert.equal(active.status, 'approved');
+  assert.doesNotThrow(() => legal.assertCheckoutLegalBundle(active, 'production'));
+  assert.deepEqual(active.texts, draft.texts);
+  assert.ok(content.legalBundlesByTarget.production.includes(content.cartProductionLegalBundleV7));
+  assert.ok(!content.legalBundlesByTarget.production.includes(draft));
+  assert.deepEqual(draft.texts.privacy, active.texts.privacy);
+  assert.deepEqual(draft.texts.withdrawal, active.texts.withdrawal);
+  const terms = JSON.stringify(draft.texts.terms);
+  const shipping = JSON.stringify(draft.texts.shipping);
+  assert.match(terms, /höchstens 10 Artikel/);
+  assert.match(terms, /Ein Set zählt als ein Artikel/);
+  assert.match(shipping, /2,70 € je Bestellung mit insgesamt höchstens 10 Artikeln/);
+  assert.match(shipping, /Ein Set zählt als ein Artikel/);
+  assert.doesNotMatch(terms + shipping, /10 Armbänder/);
+  assert.notEqual(draft.contentHash, active.contentHash);
+});
+
 test('Testarchiv erhaelt v3 neben der neuen v4 ohne Produktionsfassungen', () => {
   const content = bundles();
   assert.deepEqual(Array.from(content.legalBundlesByTarget.test, b => b.version), ['v4', 'v3', 'v2']);
@@ -64,9 +92,9 @@ test('Freigegebene v7-Texte werden mit neuem technischen Hash produktiv gebunden
   assert.equal(draft.id, 'cmj-production-legal-2026-10-25-v7');
   assert.equal(draft.status, 'awaiting_external_approval');
   assert.throws(() => legal.assertCheckoutLegalBundle(draft, 'production'), /nicht freigegeben/);
-  const approved = content.cartProductionLegalBundle;
+  const approved = content.cartProductionLegalBundleV7;
   assert.equal(draft.contentHash, '55b56a713077bf4697341392d1676c57667a198d371ab8e6f39b03e75a6c6501');
-  assert.equal(content.getActiveLegalBundle(), approved);
+  assert.notEqual(content.getActiveLegalBundle(), approved);
   assert.deepEqual(approved.texts, draft.texts);
   assert.equal(approved.id, draft.id);
   assert.notEqual(approved.contentHash, draft.contentHash);

@@ -24,7 +24,7 @@ on:
       - "website/content/site-content.ts"
       - "website/content/legal-bundles.ts"
       - "website/content/daily-visitors-policy.json"
-      - "website/content/daily-visitors-legal-v8.json"
+      - "website/content/daily-visitors-legal-v9.json"
       - "website/tests/node/daily-visitors*.test.mjs"
       - "website/product-offer-hosting/**"
       - "website/tests/php/product-offer-renderer-test.php"

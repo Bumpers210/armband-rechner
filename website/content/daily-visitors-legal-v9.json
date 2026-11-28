@@ -1,17 +1,17 @@
 {
-  "id": "cmj-production-legal-2026-11-28-v8",
+  "id": "cmj-production-legal-2026-11-28-v9",
+  "version": "v9",
   "environment": "production",
-  "version": "v8",
   "status": "approved",
-  "archiveUrl": "/legal-archive/production/cmj-production-legal-2026-11-28-v8/",
+  "archiveUrl": "/legal-archive/production/cmj-production-legal-2026-11-28-v9/",
   "createdAt": "2026-11-28T00:00:00.000Z",
   "texts": {
     "terms": [
       {
         "heading": "1. Geltungsbereich",
         "paragraphs": [
-          "Diese Shopbedingungen gelten für Bestellungen von Verbrauchern über den Online-Shop von Carmaja-Perlen. Im Warenkorb können mehrere Armbänder und Mengen gemeinsam bestellt werden. Kein Kundenkonto und keine Gutscheine.",
-          "Pro Bestellung sind insgesamt höchstens 10 Armbänder möglich, über alle Positionen und Mengen zusammen. Größere Warenkörbe müssen vor der Zahlung angepasst werden; sie werden nicht automatisch gekürzt oder aufgeteilt."
+          "Diese Shopbedingungen gelten für Bestellungen von Verbrauchern über den Online-Shop von Carmaja-Perlen. Im Warenkorb können mehrere Artikel und Mengen gemeinsam bestellt werden. Kein Kundenkonto und keine Gutscheine.",
+          "Pro Bestellung sind insgesamt höchstens 10 Artikel möglich, über alle Positionen und Mengen zusammen. Ein Set zählt als ein Artikel. Größere Warenkörbe müssen vor der Zahlung angepasst werden; sie werden nicht automatisch gekürzt oder aufgeteilt."
         ]
       },
       {
@@ -176,7 +176,7 @@
         "paragraphs": [
           "Wir liefern ausschließlich innerhalb Deutschlands als Maxibrief der Deutschen Post bis 1.000 g. Selbstabholung und Lieferung an Packstationen werden nicht angeboten.",
           "Versandkosten je Bestellung: 2,70 €. Lieferzeit: voraussichtlich 2 bis 4 Werktage nach endgültiger Zahlungsbestätigung. Die Basis-Sendungsverfolgung enthält regelmäßig keinen Zustellnachweis; Haftung oder Versicherung sind nicht enthalten. Ihre gesetzlichen Ansprüche gegen uns werden dadurch nicht beschränkt.",
-          "Versand einmalig 2,70 € je Bestellung mit insgesamt höchstens 10 Armbändern, als gemeinsame Sendung ohne Teillieferungen."
+          "Versand einmalig 2,70 € je Bestellung mit insgesamt höchstens 10 Artikeln, als gemeinsame Sendung ohne Teillieferungen. Ein Set zählt als ein Artikel."
         ]
       },
       {
@@ -196,5 +196,5 @@
       }
     ]
   },
-  "contentHash": "96f08891e90800ff92d53e3db57dbafbbe68995c41a72451094c24fe89dbf670"
+  "contentHash": "daa702750bd40f6ad13352b9223a47c53b1d7e4185c9d11441845c23b9357a2d"
 }

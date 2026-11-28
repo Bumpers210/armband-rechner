@@ -1,6 +1,6 @@
 # Tagesbesucher: laufender IONOS-Betriebsnachweis
 
-Stand: 28. November 2026, 18:46 UTC. **In Bearbeitung, noch nicht live.**
+Stand: 28. November 2026, 19:05 UTC. **In Bearbeitung, noch nicht live.**
 
 Der Auftrag zur autonomen Statistik-Liveschaltung ersetzt die früheren
 Vorbereitungsbeschränkungen ausschließlich für dieses Statistikpaket. Die
@@ -55,7 +55,7 @@ konfiguration eingebunden. Kontrollzahlen und künstliche Altstatistik unveränd
 | Wächterausfall | Nur neuer Testwächter pausiert; Healthchecks wechselte 18:13 UTC auf DOWN; Email-Integration meldet Delivered; Betreiber bestätigt „Warnmail angekommen“ | Ausfallerkennung und Warnungsempfang bestanden |
 | Wiederanlauf | Testwächter wieder aktiviert; echte Läufe 18:18:33 und 18:23:30 UTC, Exit 0, 1.091/1.071 ms; Healthchecks UP; Betreiber bestätigt „Entwarnung angekommen“ | Wiederanlauf und Entwarnungsempfang bestanden |
 | Zwei Bereinigungsläufe | Erster automatischer Lauf 18:27:51 UTC, Exit 0, 1.014 ms; zweiter Lauf und Intervall noch offen | teilweise |
-| Bereinigungsausfall | Nur eigener Test-Bereinigungsjob seit etwa 18:31 UTC pausiert, Wächter weiter aktiv; reale Überschreitung nach 18:57:50 UTC noch abzuwarten | läuft |
+| Bereinigungsausfall | Letzte Wartung 18:27:50 UTC, echter Fehler um 18:58:32 und 19:03:35 UTC; begrenzte Wiederholung, 3.365/3.346 ms; künstliche Erfassung gesperrt, Zähler bytegleich | technische Sperre/Alarm bestanden; Wiederanlauf läuft |
 | Berliner Mitternacht | Erst nach tatsächlichem Tageswechsel am 29. November, spätestens 00:15 Berlin prüfbar; keine Zeitmanipulation | offen |
 | Cleanup | Eigene Testjobs und Fixture für noch laufende Nachweise erhalten; endgültige Entfernung erst danach | offen |
 
@@ -75,9 +75,13 @@ eine Ausführung exakt an einer kalendarischen Viertelstunde; Intervall und
 Mitternachtsfrist werden anhand tatsächlicher Laufzeiten geprüft. Der Wächter
 lief nach seiner Wiederaktivierung bereits zweimal mit 297 Sekunden Abstand.
 Weitere echte Wächterläufe folgten 18:28:30, 18:33:30, 18:38:33 und 18:43 UTC.
-Für den getrennten Bereinigungsausfall ist ausschließlich der neue Test-
-Bereinigungsjob vorübergehend pausiert. Bestehende Backup-, Shop- und Test-
-Warenkorbjobs bleiben aktiv und unverändert.
+Für den getrennten Bereinigungsausfall wurde ausschließlich der neue Test-
+Bereinigungsjob vorübergehend pausiert. Healthchecks meldete 18:58 UTC DOWN,
+die Mailintegration Delivered; der zweite Fehlerlauf erzeugte keinen zweiten
+Statuswechsel. Nach diesen beiden Beobachtungen wurde der Test-Bereinigungsjob
+gegen 19:04 UTC wieder aktiviert und um 19:05 UTC mit unverändertem Befehl und
+Intervall gespeichert. Bestehende Backup-, Shop- und Test-Warenkorbjobs bleiben
+aktiv und unverändert.
 
 ## Lokale Regression
 
@@ -118,13 +122,24 @@ PHP-Retest: 58 Betriebs-, 95 Tagesbesucher- und 93 Berichtsprüfungen bestanden;
 fünf POSIX-Prüfungen bleiben dem neuen Linux-CI-Lauf vorbehalten. Kein Eingriff
 in laufende Produktionsdaten oder den produktiven Helper.
 
+PR #131 erhielt während der CI einen echten Integrationskonflikt durch PR #130
+auf `main` (`8f55ad9`). Dessen Artikel-/Set-Änderungen und alle freigegebenen
+v8-/historischen v7-Texte bleiben vollständig erhalten. Nach fachlicher
+Konfliktauflösung: 330 Node-Prüfungen, 328 bestanden, zwei lokale Apache-Skips;
+Deployment-Shelltests, Website-Lint, Testbuild und deaktivierter Produktionsbuild
+samt Exportprüfung bestanden. Neue Statistik-Datenschutzfassung: v9.
+
 ## Noch vor Live erforderlich
 
 Die bereits bestätigten Datenschutztexte sind lokal vollständig in der
-unveränderlichen Kandidatenfassung `content/daily-visitors-legal-v8.json`
+unveränderlichen Kandidatenfassung `content/daily-visitors-legal-v9.json`
 gebunden. Status `approved` bezieht sich auf die bestätigte Textfreigabe,
 **nicht auf eine aktivierte Messung oder bestandene Betriebsabnahme**.
-AGB, Widerruf und Versand bleiben exakt v7; alte Fassungen bleiben unverändert.
+AGB, Widerruf und Versand bleiben exakt auf der inzwischen integrierten
+Artikel-/Set-Fassung v8 aus PR #130; alte Fassungen bleiben unverändert.
+Der ursprüngliche Statistik-v8-Kandidat wurde nie aktiviert und vor dem Merge
+durch v9 ersetzt, um keine bereits vergebene Bundle-ID mit anderem Inhalt zu
+belegen. Die bestätigten Statistiktexte selbst wurden dabei nicht geändert.
 Nur die widersprechende Aussage über ausschließlich notwendige bzw. keine
 Analysecookies wird angepasst, danach die freigegebene Statistikrevision exakt
 einmal ergänzt. Nur der ausdrücklich gesetzte Statistik-Buildschalter wählt
@@ -135,7 +150,7 @@ Produktions-Buildgate bleibt durch `approved_pending_operations` gesperrt.
 1. Die bestätigte Warn-/Entwarnungszustellung um echte Cronintervalle,
    längeren Wartungsausfall und Berliner Mitternacht vervollständigen.
 2. Eigene Testressourcen kontrolliert bereinigen und Abwesenheit prüfen.
-3. Vorbereitete Datenschutzfassung v8 nach Betriebsabnahme aktiv binden und
+3. Vorbereitete Datenschutzfassung v9 nach Betriebsabnahme aktiv binden und
    ihre Übereinstimmung mit Website, Archiv und neuer Checkout-Zuordnung prüfen;
    alte Archive und Bestell-Snapshots unverändert erhalten.
 4. Scheduleränderung über Versionskontrolle und CI absichern. Private

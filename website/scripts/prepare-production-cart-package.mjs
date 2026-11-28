@@ -38,12 +38,13 @@ export function approvedLegalBundle() {
   } }).outputText, { exports, process: { env: { NEXT_PUBLIC_DAILY_VISITORS_ENABLED: 'false' } }, require(name) {
     if (name === '@/lib/legal-bundles.mjs') return legal;
     if (name === '@/config/site-target') return { siteTarget: { name: 'production' } };
-    if (name === '@/content/daily-visitors-legal-v8.json') return { default: JSON.parse(readFileSync(path.join(websiteRoot, 'content/daily-visitors-legal-v8.json'), 'utf8')) };
+    if (name === '@/content/daily-visitors-legal-v9.json') return { default: JSON.parse(readFileSync(path.join(websiteRoot, 'content/daily-visitors-legal-v9.json'), 'utf8')) };
     throw new Error('Unexpected legal dependency');
   } });
-  const draft = exports.cartProductionLegalDraft;
+  const draft = exports.cartArticleUnitLegalDraftV8;
   const bundle = exports.getActiveLegalBundle();
-  if (draft.contentHash !== '55b56a713077bf4697341392d1676c57667a198d371ab8e6f39b03e75a6c6501'
+  if (draft.contentHash !== '3add741200cffb5556f50524dd727f88cd64b3b446f0234893a0b88d8fd1b900'
+    || bundle.contentHash !== '0854170422bbb0540a14884682b1a9bbbdb352290eb3c02626234d0954b9f079'
     || JSON.stringify(bundle.texts) !== JSON.stringify(draft.texts)
     || bundle.id !== draft.id || bundle.contentHash === draft.contentHash) {
     throw new Error('Approved review text or promotion binding changed');

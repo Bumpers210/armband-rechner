@@ -36,7 +36,10 @@ foreach ([[10], [6,4], [1,9], [9,1]] as $quantities) {
 foreach ([[11], [6,5], [5,6], [4294967295]] as $quantities) {
     $boundary = array_map(fn ($quantity, $i) => ['productId' => $i === 0 ? $a : $b, 'quantity' => $quantity], $quantities, array_keys($quantities));
     try { carmaja_cart_items($boundary); throw new RuntimeException('Limit not enforced'); }
-    catch (CarmajaCommerceException $error) { cart_assert($error->errorCode === 'cart_quantity_limit' && $error->httpStatus === 422, 'Gesamtmengengrenze mit eigenem Fehlercode: ' . implode('+', $quantities)); }
+    catch (CarmajaCommerceException $error) {
+        cart_assert($error->errorCode === 'cart_quantity_limit' && $error->httpStatus === 422, 'Gesamtmengengrenze mit eigenem Fehlercode: ' . implode('+', $quantities));
+        cart_assert($error->getMessage() === 'Maximal 10 Artikel je Bestellung. Ein Set zählt als ein Artikel. Bitte die Gesamtmenge reduzieren.', 'Artikelhinweis mit Set-Zaehlweise statt physischer Armbandzahl');
+    }
 }
 cart_assert(carmaja_cart_items([]) === [], 'Warenkorb bleibt leerbar');
 cart_assert(carmaja_cart_items([['productId'=>$a,'quantity'=>6],['productId'=>$a,'quantity'=>4]]) === [['productId'=>$a,'quantity'=>10]], 'Doppelte Produkt-ID bis zehn zusammengefuehrt');

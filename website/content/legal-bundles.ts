@@ -5,7 +5,7 @@ import {
   type LegalBundleTexts,
 } from "@/lib/legal-bundles.mjs";
 import { siteTarget } from "@/config/site-target";
-import dailyVisitorsLegalV8 from "@/content/daily-visitors-legal-v8.json";
+import dailyVisitorsLegalV9 from "@/content/daily-visitors-legal-v9.json";
 
 const testTexts: LegalBundleTexts = {
   terms: [
@@ -450,7 +450,7 @@ export const cartProductionLegalDraft: LegalBundle = createLegalBundle({
 
 // Technical promotion of the externally approved v7 texts. The review draft
 // above retains its exact hash; status is hash-relevant and is not overwritten.
-export const cartProductionLegalBundle: LegalBundle = createLegalBundle({
+export const cartProductionLegalBundleV7: LegalBundle = createLegalBundle({
   id: cartProductionLegalDraft.id,
   environment: cartProductionLegalDraft.environment,
   version: cartProductionLegalDraft.version,
@@ -460,13 +460,44 @@ export const cartProductionLegalBundle: LegalBundle = createLegalBundle({
   texts: cartProductionLegalDraft.texts,
 });
 
+// Keep the review draft immutable; approval is represented by a separate bundle.
+export const cartArticleUnitLegalDraftV8: LegalBundle = createLegalBundle({
+  id: "cmj-production-legal-2026-11-28-v8", environment: "production", version: "v8", status: "awaiting_external_approval",
+  archiveUrl: "/legal-archive/production/cmj-production-legal-2026-11-28-v8/", createdAt: "2026-11-28T00:00:00.000Z",
+  texts: {
+    ...cartProductionLegalBundleV7.texts,
+    terms: cartProductionLegalBundleV7.texts.terms.map((section) => ({
+      ...section, paragraphs: section.paragraphs.map((text) => text === cartQuantityLimitNotice
+        ? "Pro Bestellung sind insgesamt höchstens 10 Artikel möglich, über alle Positionen und Mengen zusammen. Ein Set zählt als ein Artikel. Größere Warenkörbe müssen vor der Zahlung angepasst werden; sie werden nicht automatisch gekürzt oder aufgeteilt."
+        : text.replace("mehrere Armbänder und Mengen gemeinsam bestellt", "mehrere Artikel und Mengen gemeinsam bestellt")),
+    })),
+    shipping: cartProductionLegalBundleV7.texts.shipping.map((section) => ({
+      ...section, paragraphs: section.paragraphs.map((text) => text.replace(
+        "Versand einmalig 2,70 € je Bestellung mit insgesamt höchstens 10 Armbändern, als gemeinsame Sendung ohne Teillieferungen.",
+        "Versand einmalig 2,70 € je Bestellung mit insgesamt höchstens 10 Artikeln, als gemeinsame Sendung ohne Teillieferungen. Ein Set zählt als ein Artikel.",
+      )),
+    })),
+  },
+});
+
+// Owner-authorized local transition on 2026-11-28; no publication authorization.
+export const cartProductionLegalBundle: LegalBundle = createLegalBundle({
+  id: cartArticleUnitLegalDraftV8.id,
+  environment: cartArticleUnitLegalDraftV8.environment,
+  version: cartArticleUnitLegalDraftV8.version,
+  status: "approved",
+  archiveUrl: cartArticleUnitLegalDraftV8.archiveUrl,
+  createdAt: cartArticleUnitLegalDraftV8.createdAt,
+  texts: cartArticleUnitLegalDraftV8.texts,
+});
+
 export const legalBundlesByTarget = {
   test: [cartTestLegalBundle, cartTestLegalBundleV3, testLegalBundle],
   // The approved privacy text is selected only with the separately gated build
   // flag. next.config.ts still rejects activation before operational approval.
   production: [
-    ...(process.env.NEXT_PUBLIC_DAILY_VISITORS_ENABLED === "true" ? [dailyVisitorsLegalV8 as LegalBundle] : []),
-    cartProductionLegalBundle, productionLegalBundleV5, productionLegalBundleV4, productionLegalBundle,
+    ...(process.env.NEXT_PUBLIC_DAILY_VISITORS_ENABLED === "true" ? [dailyVisitorsLegalV9 as LegalBundle] : []),
+    cartProductionLegalBundle, cartProductionLegalBundleV7, productionLegalBundleV5, productionLegalBundleV4, productionLegalBundle,
   ],
 } as const;
 

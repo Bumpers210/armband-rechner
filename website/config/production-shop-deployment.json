@@ -58,7 +58,7 @@
     "shippingAmountMinor": 270,
     "shippingMinBusinessDays": 2,
     "shippingMaxBusinessDays": 4,
-    "legalBundleId": "cmj-production-legal-2026-10-25-v7"
+    "legalBundleId": "cmj-production-legal-2026-11-28-v8"
   },
   "productManagement": {
     "page": "/artikelverwaltung/",

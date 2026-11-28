@@ -7,7 +7,7 @@ import * as legal from '../../lib/legal-bundles.mjs';
 import { assertDailyVisitorsPublication } from '../../lib/daily-visitors-publication.mjs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
-const candidate = JSON.parse(read('../../content/daily-visitors-legal-v8.json'));
+const candidate = JSON.parse(read('../../content/daily-visitors-legal-v9.json'));
 const policy = JSON.parse(read('../../content/daily-visitors-policy.json'));
 function loadBundles(enabled = false, target = 'production') {
   const exports = {};
@@ -16,7 +16,7 @@ function loadBundles(enabled = false, target = 'production') {
 }).outputText, { exports, process: { env: { NEXT_PUBLIC_DAILY_VISITORS_ENABLED: enabled ? 'true' : 'false' } }, require(name) {
   if (name === '@/lib/legal-bundles.mjs') return legal;
   if (name === '@/config/site-target') return { siteTarget: { name: target } };
-  if (name === '@/content/daily-visitors-legal-v8.json') return { default: candidate };
+  if (name === '@/content/daily-visitors-legal-v9.json') return { default: candidate };
   throw new Error('Unexpected legal import');
 } });
   return exports;
@@ -24,9 +24,9 @@ function loadBundles(enabled = false, target = 'production') {
 const exports = loadBundles();
 const previous = JSON.parse(JSON.stringify(exports.cartProductionLegalBundle));
 
-test('Prepared privacy v8 is immutable and does not activate collection or replace v7', () => {
-  assert.equal(candidate.id, 'cmj-production-legal-2026-11-28-v8');
-  assert.equal(candidate.version, 'v8');
+test('Prepared privacy v9 is immutable and does not activate collection or replace article v8', () => {
+  assert.equal(candidate.id, 'cmj-production-legal-2026-11-28-v9');
+  assert.equal(candidate.version, 'v9');
   assert.equal(candidate.status, 'approved');
   assert.equal(policy.approval.status, 'confirmed_by_operator');
   assert.equal(policy.status, 'approved_pending_operations');
@@ -37,7 +37,8 @@ test('Prepared privacy v8 is immutable and does not activate collection or repla
 });
 
 test('Old legal snapshots and all non-privacy shop terms are unchanged', () => {
-  assert.equal(previous.contentHash, 'ed7713ce8d6c9f16b320f1376303df7f38c306177793a9c5beeb548b9455d752');
+  assert.equal(previous.contentHash, '0854170422bbb0540a14884682b1a9bbbdb352290eb3c02626234d0954b9f079');
+  assert.equal(exports.cartProductionLegalBundleV7.contentHash, 'ed7713ce8d6c9f16b320f1376303df7f38c306177793a9c5beeb548b9455d752');
   for (const name of ['terms', 'withdrawal', 'shipping']) {
     assert.deepEqual(candidate.texts[name], previous.texts[name]);
   }
@@ -70,10 +71,10 @@ test('New privacy snapshot cannot be silently altered or substituted', () => {
   assert.doesNotThrow(() => legal.assertLegalSnapshotMatchesBundle(legal.legalBundleSnapshot(candidate), candidate, 'production'));
 });
 
-test('Only explicit rollout selects v8; archives retain old bundles and test target stays test-only', () => {
+test('Only explicit rollout selects v9; archives retain article v8 and test target stays test-only', () => {
   const enabled = loadBundles(true);
   assert.equal(enabled.getActiveLegalBundle().id, candidate.id);
-  assert.deepEqual(Array.from(enabled.legalBundlesByTarget.production, b => b.version), ['v8', 'v7', 'v5', 'v4', 'v3']);
+  assert.deepEqual(Array.from(enabled.legalBundlesByTarget.production, b => b.version), ['v9', 'v8', 'v7', 'v5', 'v4', 'v3']);
   assert.equal(enabled.cartProductionLegalBundle.contentHash, previous.contentHash);
   assert.equal(loadBundles(true, 'test').getActiveLegalBundle().environment, 'test');
   const workflow = read('../../../.github/workflows/deploy-website.yml');

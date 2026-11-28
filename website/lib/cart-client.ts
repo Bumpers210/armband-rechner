@@ -3,7 +3,8 @@ export const shopApiOrigin = process.env.CARMAJA_SHOP_API_ORIGIN ??
 export type CartItem = { productId: string; quantity: number; name?: string; priceMinor?: number; previousPriceMinor?: number | null; priceChanged?: boolean; availableQuantity?: number; buyable: boolean };
 export type Cart = { cartVersion: number; items: CartItem[]; totalMinor: number | null; shippingMinor: number; canCheckout: boolean; checkoutContextToken?: string; quantityLimitExceeded?: boolean };
 export const CART_MAX_QUANTITY = 10;
-export const CART_QUANTITY_MESSAGE = "Maximal 10 Armbänder je Bestellung. Bitte die Gesamtmenge reduzieren.";
+export const CART_QUANTITY_NOTICE = `Maximal ${CART_MAX_QUANTITY} Artikel je Bestellung. Ein Set zählt als ein Artikel.`;
+export const CART_QUANTITY_MESSAGE = `${CART_QUANTITY_NOTICE} Bitte die Gesamtmenge reduzieren.`;
 export const cartQuantity = (items: Array<{quantity: number}>) => items.reduce((sum, item) => sum + item.quantity, 0);
 export const money = (amount: number) => new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(amount / 100);
 let contextRequest: Promise<{csrfToken: string}> | null = null;

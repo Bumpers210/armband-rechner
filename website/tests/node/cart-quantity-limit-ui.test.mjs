@@ -133,7 +133,7 @@ test('Produktseite verwendet die gemeinsame Mengenpruefung und begrenzt das einz
   assert.match(source, /Math\.min\(CART_MAX_QUANTITY, product\?\.availableQuantity/);
   assert.match(source, /quantity > CART_MAX_QUANTITY/);
   assert.match(source, /await replaceCart\(cart, items\)/);
-  assert.match(source, /Armbänder insgesamt je Bestellung/);
+  assert.match(source, /<p>\{CART_QUANTITY_NOTICE\}<\/p>/);
 });
 
 test('Warenkorb zeigt das kleine Hauptbild zum passenden Artikel und verlinkt die Detailseite', async () => {
@@ -150,6 +150,43 @@ test('Warenkorb zeigt das kleine Hauptbild zum passenden Artikel und verlinkt di
   assert.match(text(tree), /Bild nicht verfügbar/);
   assert.match(text(tree), /56,00\s*€/);
   assert.equal(h.calls.filter(call => call.method === 'PUT').length, 0);
+});
+
+test('Set und Einzelarmband zeigen Artikelpreise und Artikelmengen mit unveraenderten API-Summen', async () => {
+  const h = harness([2, 1]);
+  Object.assign(h.cart.items[0], { name: 'Rosenquarz Set', priceMinor: 5650 });
+  Object.assign(h.cart.items[1], { name: 'Sodalith Armband', priceMinor: 3150 });
+  Object.assign(h.cart, { totalMinor: 14720 });
+  const before = JSON.stringify(h.cart);
+  const tree = await loadCart(h);
+  const items = nodes(tree, node => node.props?.className === 'cart-item');
+  assert.match(text(items[0]), /56,50\s*€ je Artikel/);
+  assert.match(text(items[0]), /Positionssumme113,00\s*€/);
+  assert.match(text(items[1]), /31,50\s*€ je Artikel/);
+  const summary = nodes(tree, node => node.type === 'dl')[0];
+  assert.match(text(summary), /Artikel3Warenwert144,50\s*€Versand einmalig2,70\s*€Gesamt147,20\s*€/);
+  assert.doesNotMatch(text(tree), /je Armband/);
+  assert.match(text(tree), /Maximal 10 Artikel je Bestellung\. Ein Set zählt als ein Artikel\./);
+  assert.equal(button(tree, 'Weiter zur Zahlung').props.disabled, false);
+  assert.equal(JSON.stringify(h.cart), before);
+  assert.equal(h.calls.filter(call => ['PUT', 'POST'].includes(call.method)).length, 0);
+});
+
+test('Zehn Sets sind zehn Artikel; das elfte wird vor jedem Schreibzugriff abgewiesen', async () => {
+  const h = harness([10]);
+  h.cart.items[0].name = 'Rosenquarz Set';
+  const tree = await loadCart(h);
+  assert.match(text(tree), /Artikel10Warenwert/);
+  assert.equal(button(tree, 'Weiter zur Zahlung').props.disabled, false);
+  const tenSets = [{ productId: h.cart.items[0].productId, quantity: 10 }];
+  await h.client.replaceCart(h.cart, tenSets);
+  assert.deepEqual(JSON.parse(h.calls.find(call => call.method === 'PUT').body).items, tenSets);
+  const callsBefore = h.calls.length;
+  await assert.rejects(h.client.replaceCart(h.cart, [{ ...tenSets[0], quantity: 11 }]), error => {
+    assert.equal(error.message, 'Maximal 10 Artikel je Bestellung. Ein Set zählt als ein Artikel. Bitte die Gesamtmenge reduzieren.');
+    return true;
+  });
+  assert.equal(h.calls.length, callsBefore);
 });
 
 test('Fehlendes oder nicht ladbares Artikelbild aendert weder Warenkorb noch Kaufberechtigung', async () => {
