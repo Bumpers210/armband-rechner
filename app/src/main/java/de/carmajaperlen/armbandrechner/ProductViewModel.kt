@@ -149,6 +149,7 @@ class ProductViewModel(
     }
 
     fun updateSelectedEditor(field: ProductEditorField, value: TextFieldValue) {
+        if (isPublicationPending()) return
         val editor = _uiState.value.selectedEditor ?: return
         draftSession.markChanged(editor.draftId)
         _uiState.value = _uiState.value.copy(
@@ -172,6 +173,7 @@ class ProductViewModel(
     private fun updateDescriptionEditor(
         transform: (RichDescriptionEditorState) -> RichDescriptionEditorState,
     ) {
+        if (isPublicationPending()) return
         val editor = _uiState.value.selectedEditor ?: return
         draftSession.markChanged(editor.draftId)
         _uiState.value = _uiState.value.copy(
@@ -185,6 +187,7 @@ class ProductViewModel(
     }
 
     fun saveSelected() {
+        if (isPublicationPending()) return
         val snapshot = selectedDraftSnapshot() ?: return
         runBusy {
             saveAndReplace(snapshot)
@@ -196,6 +199,7 @@ class ProductViewModel(
     }
 
     fun addImages(uris: List<Uri>) {
+        if (isPublicationPending()) return
         val draft = _uiState.value.selectedDraft ?: return
         val editorName = _uiState.value.selectedEditor?.name?.text?.trim().orEmpty()
         if (uris.isEmpty()) return
@@ -276,6 +280,7 @@ class ProductViewModel(
     }
 
     fun syncSelected() {
+        if (isPublicationPending()) return
         val draft = selectedDraftSnapshot() ?: return
         runBusy {
             val local = saveAndReplace(draft)
@@ -290,7 +295,8 @@ class ProductViewModel(
     }
 
     fun requestPublicationPreview() {
-        val draft = selectedDraftSnapshot() ?: return
+        val pendingDraft = _uiState.value.selectedDraft?.takeIf { it.pendingPublication != null }
+        val draft = pendingDraft ?: selectedDraftSnapshot() ?: return
         val validation = draft.validateForPublish()
         if (validation.isNotEmpty()) {
             _uiState.value = _uiState.value.copy(fieldErrors = validation)
@@ -319,14 +325,28 @@ class ProductViewModel(
         }
 
         runBusy {
-            var current = saveAndReplace(draft)
-            current = saveAndReplace(
-                current.prepareForPublish { UUID.randomUUID().toString() },
+            // The preview may predate a failed attempt. Use the request already saved for this draft.
+            val pendingDraft = _uiState.value.drafts.firstOrNull {
+                it.draftId == draft.draftId && it.pendingPublication != null
+            }
+            val current = (pendingDraft ?: draft).prepareForPublish(
+                synchronize = { syncDraft(saveAndReplace(it)) },
+                persist = ::saveAndReplace,
+                operationIdFactory = { UUID.randomUUID().toString() },
             )
-            val operationId = requireNotNull(current.pendingPublishOperationId)
-            current = syncDraft(current)
-            val result = withContext(Dispatchers.IO) {
-                apiClient.publish(requireBaseUrl(), requireToken(), current, operationId)
+            val request = requireNotNull(current.pendingPublication)
+            val result = try {
+                withContext(Dispatchers.IO) {
+                    apiClient.publish(requireBaseUrl(), requireToken(), current, request)
+                }
+            } catch (conflict: ProductConflictException) {
+                if (conflict.errorCode == "product_version_conflict" ||
+                    conflict.errorCode == "collection_restore_required"
+                ) {
+                    saveAndReplace(current.copy(pendingPublication = null))
+                    _uiState.value = _uiState.value.copy(publicationPreview = null)
+                }
+                throw conflict
             }
             saveAndReplace(
                 current.copy(
@@ -336,7 +356,7 @@ class ProductViewModel(
                     productVersion = result.productVersion,
                     sourceHash = result.sourceHash,
                     salesEnabled = result.available,
-                    pendingPublishOperationId = null,
+                    pendingPublication = null,
                 ),
             )
             _uiState.value = _uiState.value.copy(
@@ -414,6 +434,7 @@ class ProductViewModel(
                     productVersion = result.productVersion,
                     sourceHash = result.sourceHash,
                     salesEnabled = result.available,
+                    pendingPublication = null,
                     pendingArchiveOperationId = null,
                     pendingRestoreOperationId = null,
                 ),
@@ -565,6 +586,14 @@ class ProductViewModel(
         } else {
             updated
         }
+    }
+
+    private fun isPublicationPending(): Boolean {
+        if (_uiState.value.selectedDraft?.pendingPublication == null) return false
+        _uiState.value = _uiState.value.copy(
+            error = "Bitte zuerst die ausstehende Veröffentlichung erneut versuchen.",
+        )
+        return true
     }
 
     private fun requireBaseUrl(): String {

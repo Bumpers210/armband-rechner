@@ -59,9 +59,20 @@ internal class ProductSynchronizer(
         }
 
         val verified = api.getDraft(current.draftId)
-        current = persist(applyServerUpdate(current, verified))
-        verifyComplete(current, verified, desiredImageIds)
-        return current
+        if (verified.version != current.version || !verified.matchesSnapshot(current)) {
+            throw ProductSynchronizationConflictException(
+                current,
+                verified,
+                ProductConflictException(
+                    errorCode = "version_conflict",
+                    fields = mapOf("currentVersion" to verified.version.toString()),
+                    message = "Der Entwurf wurde während der Synchronisierung geändert.",
+                ),
+            )
+        }
+        val confirmed = applyServerUpdate(current, verified)
+        verifyComplete(confirmed, verified, desiredImageIds)
+        return persist(confirmed)
     }
 
     private suspend fun saveMetadata(draft: ProductDraft): ProductDraft {
@@ -92,7 +103,7 @@ internal class ProductSynchronizer(
         } catch (conflict: ProductConflictException) {
             val server = api.getDraft(draft.draftId)
 
-            if (server.images.any { it.imageId == image.imageId }) {
+            if (server.matchesSnapshot(draft) && server.images.any { it.imageId == image.imageId }) {
                 return persist(applyServerUpdate(draft, server))
             }
 
@@ -140,6 +151,7 @@ internal class ProductSynchronizer(
 
         return conflict.currentVersion == local.version + 1 &&
             server.version == conflict.currentVersion &&
+            server.matchesSnapshot(local) &&
             server.matchesMetadata(local) &&
             serverIds == confirmedLocalIds
     }
@@ -167,6 +179,9 @@ internal class ProductSynchronizer(
         }
     }
 }
+
+private fun ProductServerUpdate.matchesSnapshot(draft: ProductDraft): Boolean =
+    productVersion == draft.productVersion && sourceHash == draft.sourceHash
 
 internal fun applyServerUpdate(
     draft: ProductDraft,

@@ -39,7 +39,7 @@ function product(sequence, salesEnabled) {
   const title = `Öffentlicher Produktname ${sequence}`;
   const description = sequence === 1
     ? `${title}\n\n<script>alert("nicht ausführen")</script> Sicherer Text.\n\nZweiter Absatz.`
-    : `Öffentliche Produktbeschreibung ${sequence}.`;
+    : `Produktname ${sequence}`;
   const descriptionDocument = sequence === 1
     ? {
         version: 1,
@@ -241,7 +241,9 @@ test(
       assert.ok(overviewHtml.includes("<dt>Materialien</dt>"));
       assert.ok(overviewHtml.includes("<dt>Metallelemente</dt>"));
       assert.ok(overviewHtml.includes("17,5 cm"));
-      assert.ok(!overviewHtml.includes("Öffentliche Produktbeschreibung 3."));
+      assert.match(overviewHtml, /<a href="\/armbaender\/testarmband-2\/">Öffentlicher Produktname 2<\/a>/);
+      assert.match(overviewHtml, /<a href="\/armbaender\/testarmband-3\/">Öffentlicher Produktname 3<\/a>/);
+      assert.doesNotMatch(overviewHtml, /<p>Produktname [23]<\/p>/);
       assert.ok(overviewHtml.includes("Nicht verfügbar"));
       assert.ok(detailHtml.includes("17,5 cm"));
       assert.ok(!detailHtml.includes("cm cm"));
@@ -258,7 +260,7 @@ test(
       );
       assert.match(
         legacyDetailHtml,
-        /<div class="product-lede"><p>Öffentliche Produktbeschreibung 2\.<\/p><\/div>/,
+        /<div class="product-lede"><p>Produktname 2<\/p><\/div>/,
       );
       assert.ok(detailHtml.includes('href="/material-pflege/"'));
       assert.ok(detailHtml.includes("Hinweise zu Material &amp; Pflege"));

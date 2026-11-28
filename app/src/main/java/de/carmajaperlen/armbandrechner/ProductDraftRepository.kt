@@ -174,7 +174,12 @@ class ProductDraftRepository(
             .put("updatedAtMillis", draft.updatedAtMillis)
             .put("serverUpdatedAt", draft.serverUpdatedAt)
             .put("pendingV2SaveOperationId", draft.pendingV2SaveOperationId)
-            .put("pendingPublishOperationId", draft.pendingPublishOperationId)
+            .put("pendingPublication", draft.pendingPublication?.let { request ->
+                JSONObject()
+                    .put("operationId", request.operationId)
+                    .put("productVersion", request.productVersion)
+                    .put("sourceHash", request.sourceHash)
+            })
             .put("pendingArchiveOperationId", draft.pendingArchiveOperationId)
             .put("pendingRestoreOperationId", draft.pendingRestoreOperationId)
     }
@@ -218,7 +223,13 @@ class ProductDraftRepository(
             updatedAtMillis = json.optLong("updatedAtMillis"),
             serverUpdatedAt = json.optStringOrNull("serverUpdatedAt"),
             pendingV2SaveOperationId = json.optStringOrNull("pendingV2SaveOperationId"),
-            pendingPublishOperationId = json.optStringOrNull("pendingPublishOperationId"),
+            pendingPublication = json.optJSONObject("pendingPublication")?.let { request ->
+                ProductPublicationRequest(
+                    operationId = request.getString("operationId"),
+                    productVersion = request.getInt("productVersion"),
+                    sourceHash = request.getString("sourceHash"),
+                )
+            },
             pendingArchiveOperationId = json.optStringOrNull("pendingArchiveOperationId")
                 ?: json.optStringOrNull("pendingDisableOperationId"),
             pendingRestoreOperationId = json.optStringOrNull("pendingRestoreOperationId"),

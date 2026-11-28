@@ -1722,6 +1722,90 @@ carmaja_api_test('GitHub-Adapter lehnt geänderten Remote-HEAD ab', static funct
     carmaja_api_test_same(0, $patchCalls, 'Geänderter Remote-HEAD darf nicht gepatcht werden.');
 });
 
+carmaja_api_test('GitHub-Adapter baut bei einem Ref-Konflikt auf dem neuen HEAD auf', static function (): void {
+    carmaja_api_test_fixture();
+    putenv('CARMAJA_GITHUB_ADAPTER_ENABLED=true');
+    putenv('CARMAJA_GITHUB_REPOSITORY=' . CARMAJA_TEST_REPOSITORY);
+    putenv('CARMAJA_GITHUB_BRANCH=' . CARMAJA_TEST_BRANCH);
+    $product = carmaja_api_test_public_product('019fa2e6-cf3c-7073-9275-7d3b566f5491', 'CP-2026-0002');
+    $otherProduct = carmaja_api_test_public_product('019fa2e6-cf3c-7073-9275-7d3b566f5492', 'CP-2026-0003');
+    unset($otherProduct['_imageBlobs']);
+    $initialHead = str_repeat('a', 40);
+    $concurrentHead = str_repeat('b', 40);
+    $discardedCommit = str_repeat('c', 40);
+    $rebuiltCommit = str_repeat('d', 40);
+    $head = $initialHead;
+    $parents = [];
+    $contentRefs = [];
+    $productsByTree = [];
+    $patches = [];
+
+    $GLOBALS['CARMAJA_API_GITHUB_REQUEST_ADAPTER'] = static function (
+        string $method,
+        string $path,
+        ?array $body
+    ) use (
+        &$head, &$parents, &$contentRefs, &$productsByTree, &$patches,
+        $initialHead, $concurrentHead, $discardedCommit, $rebuiltCommit, $otherProduct
+    ): array {
+        if ($method === 'GET' && str_contains($path, '/git/ref/heads/')) {
+            return ['object' => ['sha' => $head]];
+        }
+        if ($method === 'GET' && str_contains($path, '/git/commits/')) {
+            return ['tree' => ['sha' => str_repeat('e', 40)]];
+        }
+        if ($method === 'GET' && str_contains($path, '/contents/')) {
+            $ref = substr($path, strpos($path, '?ref=') + 5);
+            $contentRefs[] = $ref;
+            return ['content' => base64_encode(json_encode([
+                'version' => 1,
+                'products' => $ref === $concurrentHead ? [$otherProduct] : [],
+            ], JSON_THROW_ON_ERROR))];
+        }
+        if ($method === 'POST' && str_ends_with($path, '/git/blobs')) {
+            return ['sha' => str_repeat('f', 40)];
+        }
+        if ($method === 'POST' && str_ends_with($path, '/git/trees')) {
+            $productsByTree[] = json_decode($body['tree'][0]['content'], true, 512, JSON_THROW_ON_ERROR)['products'];
+            return ['sha' => str_repeat('e', 40)];
+        }
+        if ($method === 'POST' && str_ends_with($path, '/git/commits')) {
+            $parents[] = $body['parents'][0];
+            return ['sha' => count($parents) === 1 ? $discardedCommit : $rebuiltCommit];
+        }
+        if ($method === 'PATCH') {
+            $patches[] = $body;
+            if ($body['sha'] === $discardedCommit) {
+                $head = $concurrentHead;
+                throw new CarmajaApiException(502, 'Ref wurde zwischenzeitlich geändert.', ['statusCode' => 422]);
+            }
+            $head = $rebuiltCommit;
+            return ['object' => ['sha' => $head]];
+        }
+        if ($method === 'GET' && str_ends_with($path, '/compare/' . $discardedCommit . '...' . $concurrentHead)) {
+            return ['status' => 'diverged', 'merge_base_commit' => ['sha' => $initialHead]];
+        }
+        throw new CarmajaApiTestFailure('Unerwarteter GitHub-Mock-Aufruf.');
+    };
+
+    $operation = [
+        'operationId' => 'github-ref-race-0001',
+        'requestHash' => hash('sha256', 'github-ref-race-0001'),
+    ];
+    $result = carmaja_api_github_publish_adapter($product, $operation);
+    carmaja_api_test_same($rebuiltCommit, $result['commitSha'], 'Neuer Commit fehlt.');
+    carmaja_api_test_same([$initialHead, $concurrentHead], $parents, 'Commits haben eine falsche Basis.');
+    carmaja_api_test_same($parents, $contentRefs, 'Produktdaten wurden nicht von der Commit-Basis gelesen.');
+    carmaja_api_test_same(
+        [$otherProduct['sku'], $product['sku']],
+        array_column($productsByTree[1], 'sku'),
+        'Parallele Produktänderung ging verloren.'
+    );
+    carmaja_api_test_same([false, false], array_column($patches, 'force'), 'Ref-Schutz fehlt.');
+    carmaja_api_test_same($result, carmaja_api_github_publish_adapter($product, $operation), 'Retry weicht ab.');
+    carmaja_api_test_same(2, count($parents), 'Retry hat einen weiteren Commit erzeugt.');
+});
+
 carmaja_api_test(
     'GitHub-Adapter setzt nach verlorener PATCH-Antwort keinen zweiten Commit',
     static function (): void {
@@ -2793,16 +2877,55 @@ carmaja_api_test('V4 veröffentlicht, archiviert und stellt dieselbe Kollektion 
         'expectedSourceHash' => $uploaded['sourceHash'],
         'operationId' => 'v4-collection-publish-0001',
     ];
+    $GLOBALS['CARMAJA_API_PUBLISH_ADAPTER_V3'] = static function (
+        array $publicProduct,
+        array $operation
+    ) use ($productId): array {
+        $probe = fopen(carmaja_api_lock_path('draft-' . $productId), 'c');
+        carmaja_api_test_assert(is_resource($probe), 'Produkt-Lock lässt sich nicht prüfen.');
+        try {
+            carmaja_api_test_same(
+                false,
+                flock($probe, LOCK_EX | LOCK_NB),
+                'Ein zweiter Lebenszyklus-Vorgang kann den Website-Publisher überholen.'
+            );
+        } finally {
+            fclose($probe);
+        }
+        return carmaja_api_local_publish_adapter_v3($publicProduct, $operation);
+    };
     $published = carmaja_api_v4_publish_product($productId, $publishBody, carmaja_api_test_actor());
     $publishedAgain = carmaja_api_v4_publish_product($productId, $publishBody, carmaja_api_test_actor());
+    unset($GLOBALS['CARMAJA_API_PUBLISH_ADAPTER_V3']);
     carmaja_api_test_same($published, $publishedAgain, 'Veröffentlichung ist nicht idempotent.');
     carmaja_api_test_same(true, $published['product']['available'], 'Veröffentlichte Kollektion ist nicht verfügbar.');
     $sku = $published['product']['sku'];
     $slug = $published['product']['slug'];
 
+    $changedRequest = $publishBody;
+    $changedRequest['expectedSourceHash'] = str_repeat('0', 64);
+    carmaja_api_test_exception(
+        static fn (): array => carmaja_api_v4_publish_product($productId, $changedRequest, carmaja_api_test_actor()),
+        409,
+        'product_version_conflict'
+    );
+
+    $replacementImageId = '67676767-6767-4676-8676-676767676768';
+    $edited = $body;
+    $edited['expectedProductVersion'] = $published['product']['productVersion'];
+    $edited['images'][0]['imageId'] = $replacementImageId;
+    $savedWithoutNewImage = carmaja_api_v4_put_product(
+        $productId, $edited, carmaja_api_test_actor(), 'v4-collection-edit-0001'
+    );
+    carmaja_api_test_same([], $savedWithoutNewImage['images'], 'Das Ersatzbild darf noch nicht hochgeladen sein.');
+    carmaja_api_test_same(
+        $saved,
+        carmaja_api_v4_put_product($productId, $body, carmaja_api_test_actor(), 'v4-collection-save-0001'),
+        'Ein PUT-Retry muss seine ursprüngliche Version statt einer fremden Aktualisierung zurückgeben.'
+    );
     $archiveBody = [
-        'expectedProductVersion' => $published['product']['productVersion'],
-        'expectedSourceHash' => $published['product']['sourceHash'],
+        'expectedProductVersion' => $savedWithoutNewImage['productVersion'],
+        'expectedSourceHash' => $savedWithoutNewImage['sourceHash'],
         'operationId' => 'v4-collection-archive-0001',
     ];
     $archivePublishAttempts = 0;
@@ -2849,6 +2972,15 @@ carmaja_api_test('V4 veröffentlicht, archiviert und stellt dieselbe Kollektion 
     carmaja_api_test_same([], $publicAfterArchive['products'], 'Archivierte Kollektion blieb öffentlich.');
     carmaja_api_test_assert(is_file($uploadedDraft['images'][0]['path']), 'Privates Bild wurde beim Archivieren gelöscht.');
 
+    carmaja_api_test_prepare_image_upload(
+        $archived['product']['version'], $replacementImageId, [$replacementImageId], $source, 'Dauerhafte Kollektion'
+    );
+    $GLOBALS['CARMAJA_API_ALLOW_LOCAL_UPLOADS_FOR_TESTS'] = true;
+    try {
+        carmaja_api_upload_images($productId, $_POST, carmaja_api_test_actor());
+    } finally {
+        unset($GLOBALS['CARMAJA_API_ALLOW_LOCAL_UPLOADS_FOR_TESTS']);
+    }
     $restoreBody = [
         'expectedProductVersion' => $archived['product']['productVersion'],
         'expectedSourceHash' => $archived['product']['sourceHash'],

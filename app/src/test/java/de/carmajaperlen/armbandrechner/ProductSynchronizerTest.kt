@@ -100,6 +100,24 @@ class ProductSynchronizerTest {
     }
 
     @Test
+    fun finalReadRejectsMetadataFromAnotherDeviceEvenWithMatchingImages() = runTest {
+        val draft = productDraft(imageCount = 1)
+        val api = FakeSynchronizationApi(draft).apply {
+            changeMetadataOnNextRead = true
+        }
+        val persisted = mutableListOf<ProductDraft>()
+        val error = expectThrows<ProductSynchronizationConflictException> {
+            synchronizer(api, persisted).synchronize(draft)
+        }
+
+        assertEquals("Extern geändert", error.serverUpdate.name)
+        assertEquals("Testprodukt", persisted.last().name)
+        assertEquals(1, persisted.last().productVersion)
+        assertEquals(2, error.serverUpdate.productVersion)
+        assertEquals(draft.images.map(ProductImage::imageId), error.serverUpdate.images.map(ProductServerImage::imageId))
+    }
+
+    @Test
     fun immediatelySelfCausedConflictRetriesOnlyOnce() = runTest {
         val draft = productDraft(imageCount = 1)
         val api = FakeSynchronizationApi(draft).apply {
@@ -202,6 +220,7 @@ private class FakeSynchronizationApi(
     val uploadAttempts = mutableListOf<String>()
     val uploadedImageIds = mutableListOf<String>()
     var getCalls = 0
+    var changeMetadataOnNextRead = false
     var externalConflictOnImageId: String? = null
     var selfConflictOnImageId: String? = null
     var conflictAgainOnRetry = false
@@ -233,6 +252,15 @@ private class FakeSynchronizationApi(
     override suspend fun getDraft(draftId: String): ProductServerUpdate {
         getCalls += 1
         assertEquals(server.draftId, draftId)
+        if (changeMetadataOnNextRead) {
+            changeMetadataOnNextRead = false
+            server = server.copy(
+                name = "Extern geändert",
+                version = server.version + 1,
+                productVersion = server.productVersion + 1,
+                sourceHash = "b".repeat(64),
+            )
+        }
         return server
     }
 

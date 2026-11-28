@@ -1,6 +1,7 @@
 package de.carmajaperlen.armbandrechner
 
 import java.math.BigDecimal
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -103,7 +104,7 @@ class ProductDraftTest {
     }
 
     @Test
-    fun publishPreparationMarksDraftReadyAndKeepsStableOperationId() {
+    fun retryUsesThePersistedPublicationRequestWithoutSynchronizingAgain() = runTest {
         val draft = ProductDraft(
             draftId = "019fa2e6-cf3c-7073-9275-7d3b566f54ee",
             status = ProductStatus.Draft,
@@ -123,15 +124,23 @@ class ProductDraftTest {
             updatedAtMillis = 1L,
         )
 
-        val prepared = draft.prepareForPublish { "operation-1" }
-        val retried = prepared.prepareForPublish {
-            throw AssertionError("Retry darf keine neue operationId erzeugen.")
-        }
+        val synchronizedDraft = draft.copy(version = 5, productVersion = 3, sourceHash = "a".repeat(64))
+        var savedDraft: ProductDraft? = null
+        val prepared = draft.prepareForPublish(
+            synchronize = {
+                assertEquals(ProductStatus.Ready, it.status)
+                synchronizedDraft
+            },
+            persist = { it.also { candidate -> savedDraft = candidate } },
+            operationIdFactory = { "operation-1" },
+        )
+        val retried = requireNotNull(savedDraft).prepareForPublish(
+            synchronize = { error("Retry darf keine neue Produktversion speichern.") },
+            persist = { error("Retry darf den gespeicherten Auftrag nicht ändern.") },
+            operationIdFactory = { error("Retry darf keine neue operationId erzeugen.") },
+        )
 
-        assertEquals(ProductStatus.Ready, prepared.status)
-        assertEquals("operation-1", prepared.pendingPublishOperationId)
-        assertEquals("operation-1", retried.pendingPublishOperationId)
-        assertEquals(draft.draftId, retried.draftId)
-        assertEquals(draft.version, retried.version)
+        assertEquals(ProductPublicationRequest("operation-1", 3, "a".repeat(64)), prepared.pendingPublication)
+        assertEquals(prepared, retried)
     }
 }

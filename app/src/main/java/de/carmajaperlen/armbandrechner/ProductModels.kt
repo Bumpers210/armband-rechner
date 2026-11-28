@@ -74,7 +74,7 @@ data class ProductDraft(
     val updatedAtMillis: Long,
     val serverUpdatedAt: String? = null,
     val pendingV2SaveOperationId: String? = null,
-    val pendingPublishOperationId: String? = null,
+    val pendingPublication: ProductPublicationRequest? = null,
     val pendingArchiveOperationId: String? = null,
     val pendingRestoreOperationId: String? = null,
 ) {
@@ -169,13 +169,26 @@ internal fun normalizeSpacerLabel(value: String): String {
     }
 }
 
-internal fun ProductDraft.prepareForPublish(
+data class ProductPublicationRequest(
+    val operationId: String,
+    val productVersion: Int,
+    val sourceHash: String,
+)
+
+internal suspend fun ProductDraft.prepareForPublish(
+    synchronize: suspend (ProductDraft) -> ProductDraft,
+    persist: suspend (ProductDraft) -> ProductDraft,
     operationIdFactory: () -> String,
 ): ProductDraft {
-    return copy(
-        status = ProductStatus.Ready,
-        pendingPublishOperationId = pendingPublishOperationId ?: operationIdFactory(),
+    if (pendingPublication != null) return this
+    val readyDraft = if (status == ProductStatus.Draft) copy(status = ProductStatus.Ready) else this
+    val synchronized = synchronize(readyDraft)
+    val request = ProductPublicationRequest(
+        operationId = operationIdFactory(),
+        productVersion = synchronized.productVersion,
+        sourceHash = requireNotNull(synchronized.sourceHash),
     )
+    return persist(synchronized.copy(pendingPublication = request))
 }
 
 const val PRODUCT_MODEL_VERSION = 3

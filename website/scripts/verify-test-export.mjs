@@ -225,11 +225,11 @@ assert(
 for (const product of enabled) {
   const detailPath = `armbaender/${product.slug}/index.html`;
   const detailHtml = await readOutput(detailPath);
+  const title = escapeHtmlText(product.publicTitle);
 
   assert(
-    overviewHtml.includes(product.publicTitle) &&
-      !overviewHtml.includes(escapeHtmlText(product.description)) &&
-      detailHtml.includes(product.publicTitle) &&
+    overviewHtml.includes(`<a href="/armbaender/${product.slug}/">${title}</a>`) &&
+      detailHtml.includes(title) &&
       visibleDescriptionFragments(product).every((fragment) =>
         detailHtml.includes(escapeHtmlText(fragment)),
       ),
@@ -279,14 +279,14 @@ for (const product of enabled) {
 for (const product of unavailable) {
   const detailPath = `armbaender/${product.slug}/index.html`;
   const detailHtml = await readOutput(detailPath);
+  const title = escapeHtmlText(product.publicTitle);
 
   assert(
     await exists(detailPath),
     `Nicht verfügbare Detailseite fehlt: ${product.sku}`,
   );
   assert(
-    overviewHtml.includes(product.publicTitle) &&
-      !overviewHtml.includes(escapeHtmlText(product.description)) &&
+    overviewHtml.includes(`<a href="/armbaender/${product.slug}/">${title}</a>`) &&
       overviewHtml.includes("Nicht verfügbar") &&
       detailHtml.includes("Nicht verfügbar") &&
       detailHtml.includes('href="/material-pflege/"') &&

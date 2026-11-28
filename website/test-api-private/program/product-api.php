@@ -2573,12 +2573,25 @@ function carmaja_api_github_publish_adapter(
                 ]);
                 carmaja_api_write_json_atomic($adapterPath, $stored);
             };
-            $commitSha = carmaja_api_commit_public_product(
-                $publicProduct,
-                $operation,
-                $stored,
-                $persistPrepared
-            );
+            try {
+                $commitSha = carmaja_api_commit_public_product(
+                    $publicProduct,
+                    $operation,
+                    $stored,
+                    $persistPrepared
+                );
+            } catch (CarmajaApiException $error) {
+                if ($error->errorCode !== 'github_head_changed') {
+                    throw $error;
+                }
+                // The prepared commit is not on the branch. Reapply the product to the new head.
+                $commitSha = carmaja_api_commit_public_product(
+                    $publicProduct,
+                    $operation,
+                    [],
+                    $persistPrepared
+                );
+            }
             $result = [
                 'commitSha' => $commitSha,
                 'deploymentStatus' => 'queued',
@@ -2645,16 +2658,28 @@ function carmaja_api_complete_prepared_github_commit(
     }
 
     if ($currentHeadSha === $baseHeadSha) {
-        carmaja_api_github_request(
-            'PATCH',
-            $repoPathPrefix . '/git/refs/heads/' . rawurlencode($branch),
-            [
-                'sha' => $preparedCommitSha,
-                'force' => false,
-            ]
-        );
-
-        return $preparedCommitSha;
+        try {
+            carmaja_api_github_request(
+                'PATCH',
+                $repoPathPrefix . '/git/refs/heads/' . rawurlencode($branch),
+                [
+                    'sha' => $preparedCommitSha,
+                    'force' => false,
+                ]
+            );
+            return $preparedCommitSha;
+        } catch (CarmajaApiException $error) {
+            if (!in_array($error->fields['statusCode'] ?? null, [409, 422], true)) {
+                throw $error;
+            }
+            $currentHeadSha = carmaja_api_github_ref_head($repoPathPrefix, $branch);
+            if ($currentHeadSha === $baseHeadSha) {
+                throw $error;
+            }
+            if ($currentHeadSha === $preparedCommitSha) {
+                return $preparedCommitSha;
+            }
+        }
     }
 
     $comparison = carmaja_api_github_request(
@@ -2727,7 +2752,7 @@ function carmaja_api_commit_public_product(
     $baseTree = (string) ($headCommit['tree']['sha'] ?? '');
     $content = carmaja_api_github_request(
         'GET',
-        $repoPathPrefix . '/contents/website/content/products.json?ref=' . rawurlencode($branch)
+        $repoPathPrefix . '/contents/website/content/products.json?ref=' . rawurlencode($headSha)
     );
     $productModelVersion = $publicProduct['productModelVersion'] ?? null;
     $isVersionedProduct = in_array($productModelVersion, [2, 3], true);

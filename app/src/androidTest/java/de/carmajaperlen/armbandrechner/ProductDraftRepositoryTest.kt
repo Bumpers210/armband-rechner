@@ -68,6 +68,14 @@ class ProductDraftRepositoryTest {
     }
 
     @Test
+    fun pendingPublicationSurvivesReloadWithItsOriginalVersionAndHash() = runBlocking {
+        val request = ProductPublicationRequest(UUID.randomUUID().toString(), 3, "a".repeat(64))
+        repository.saveDraft(testDraft().copy(pendingPublication = request))
+
+        assertEquals(request, repository.loadDrafts().single().pendingPublication)
+    }
+
+    @Test
     fun temporaryImagesAreDiscardedWithoutPersistingNewDraft() = runBlocking {
         val draft = testDraft()
 

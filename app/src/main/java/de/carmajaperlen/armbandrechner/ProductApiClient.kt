@@ -179,8 +179,17 @@ open class ProductApiClient {
         return response.getJSONObject("product").toServerUpdate()
     }
 
-    open fun publish(baseUrl: String, token: String, draft: ProductDraft, operationId: String): PublishResult {
-        return lifecycle(baseUrl, token, draft, operationId, "publish")
+    open fun publish(
+        baseUrl: String,
+        token: String,
+        draft: ProductDraft,
+        request: ProductPublicationRequest,
+    ): PublishResult {
+        return lifecycle(
+            baseUrl, token, draft, request.operationId, "publish",
+            expectedProductVersion = request.productVersion,
+            expectedSourceHash = request.sourceHash,
+        )
     }
 
     open fun archive(baseUrl: String, token: String, draft: ProductDraft, operationId: String): PublishResult {
@@ -197,8 +206,10 @@ open class ProductApiClient {
         draft: ProductDraft,
         operationId: String,
         action: String,
+        expectedProductVersion: Int = draft.productVersion,
+        expectedSourceHash: String? = draft.sourceHash,
     ): PublishResult {
-        val sourceHash = draft.sourceHash
+        val sourceHash = expectedSourceHash
             ?: throw ProductApiException(
                 409,
                 "source_hash_missing",
@@ -210,7 +221,7 @@ open class ProductApiClient {
             method = "POST",
             token = token,
             body = JSONObject()
-                .put("expectedProductVersion", draft.productVersion)
+                .put("expectedProductVersion", expectedProductVersion)
                 .put("expectedSourceHash", sourceHash)
                 .put("operationId", operationId),
             headers = mapOf(APP_VERSION_CODE_HEADER to BuildConfig.VERSION_CODE.toString()),

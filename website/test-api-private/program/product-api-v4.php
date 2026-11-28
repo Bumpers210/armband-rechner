@@ -49,8 +49,12 @@ function carmaja_api_v4_allowed_put_fields(): array
 
 function carmaja_api_v4_product_response_from_draft(array $draft): array
 {
-    $response = carmaja_api_v3_product_response_from_draft($draft);
-    $response['available'] = ($draft['status'] ?? null) === 'published';
+    return carmaja_api_v4_product_response(carmaja_api_v3_product_response_from_draft($draft));
+}
+
+function carmaja_api_v4_product_response(array $response): array
+{
+    $response['available'] = ($response['status'] ?? null) === 'published';
     unset($response['salesEnabled']);
     return $response;
 }
@@ -84,18 +88,14 @@ function carmaja_api_v4_put_product(
     $v3Body = $body;
     $v3Body['salesEnabled'] = false;
     $key = carmaja_api_v2_validate_idempotency_key($idempotencyKey);
-    carmaja_api_v3_put_product(
+    $saved = carmaja_api_v3_put_product(
         $productId,
         $v3Body,
         $actor,
         'v4-' . hash('sha256', $key),
         true
     );
-    $saved = carmaja_api_load_draft($productId);
-    if (!is_array($saved)) {
-        throw new CarmajaApiException(500, 'Gespeicherte Kollektion fehlt.', [], 'draft_missing_after_save');
-    }
-    return carmaja_api_v4_product_response_from_draft($saved);
+    return carmaja_api_v4_product_response($saved);
 }
 
 function carmaja_api_v4_list_products(): array
@@ -196,6 +196,16 @@ function carmaja_api_v4_transition_product(
         $operationField = 'lastV4' . ucfirst($action) . 'OperationId';
         $sameOperation = ($draft['lastV4LifecycleOperationId'] ?? null) === $operationId
             && ($draft['lastV4LifecycleAction'] ?? null) === $action;
+        if ($sameOperation
+            && ((int) ($draft['productVersion'] ?? 0) !== $expectedVersion
+                || ($draft['lastV4LifecycleRequestHash'] ?? $requestHash) !== $requestHash)) {
+            throw new CarmajaApiException(
+                409,
+                'Produktversion oder Veröffentlichungsanfrage wurde zwischenzeitlich geändert.',
+                [],
+                'product_version_conflict'
+            );
+        }
         if (!$sameOperation) {
             $current = carmaja_api_v3_product_from_draft($draft);
             if ($current['productVersion'] !== $expectedVersion
@@ -236,28 +246,34 @@ function carmaja_api_v4_transition_product(
             $draft[$operationField] = $operationId;
             $draft['lastV4LifecycleOperationId'] = $operationId;
             $draft['lastV4LifecycleAction'] = $action;
+            $draft['lastV4LifecycleRequestHash'] = $requestHash;
         }
 
-        $public = carmaja_api_v3_public_product_with_blobs($draft);
         if ($action === 'archive') {
+            $public = carmaja_api_v3_product_from_draft($draft);
+            // Removal is keyed by product ID and SKU. It needs no draft image files.
+            unset($public['images']);
             $public['_removePublic'] = true;
             carmaja_api_v4_run_collection_projection($public, $action, $operationId, $requestHash);
             if (!$sameOperation) {
                 $draft = carmaja_api_save_draft($draft);
             }
         } else {
+            $public = carmaja_api_v3_public_product_with_blobs($draft);
             if (!$sameOperation) {
                 $draft = carmaja_api_save_draft($draft);
             }
             carmaja_api_v4_run_collection_projection($public, $action, $operationId, $requestHash);
         }
-        return ['draft' => $draft, 'public' => $public];
+        // Keep the per-draft lock through publication so a later action cannot overtake it.
+        $publishResult = carmaja_api_run_publish_adapter_v3($public, [
+            'operationId' => $operationId,
+            'requestHash' => $requestHash,
+        ]);
+        return ['draft' => $draft, 'publishResult' => $publishResult];
     });
 
-    $publishResult = carmaja_api_run_publish_adapter_v3($prepared['public'], [
-        'operationId' => $operationId,
-        'requestHash' => $requestHash,
-    ]);
+    $publishResult = $prepared['publishResult'];
     carmaja_api_audit_best_effort('product_v4_' . $action, [
         'productId' => $productId,
         'productVersion' => $expectedVersion,

@@ -56,6 +56,7 @@ test("Navigation, Sitemap und Produktseiten verwenden das Mehrseitenlayout", asy
     /<Heading>[\s\S]*<Link href=\{`\/armbaender\/\$\{product\.slug\}\/`\}>[\s\S]*\{product\.publicTitle\}/,
   );
   assert.doesNotMatch(productList, /Details ansehen/);
+  assert.doesNotMatch(productList, /product\.(?:description|descriptionDocument)\b/);
   assert.match(detail, /ProductImageGallery/);
   assert.match(detail, /href="\/material-pflege\/"/);
   assert.doesNotMatch(detail, /siteContent\.care|product-care|care-heading/);
