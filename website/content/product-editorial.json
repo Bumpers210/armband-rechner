@@ -257,5 +257,156 @@
         "nichts Passendes"
       ]
     ]
+  },
+  "CP-2026-0024": {
+    "sourceHash": "eb1b863197ddc36559e8ca959cfd14fbb106379a1a5dd7deada7372f48020fb8",
+    "title": "Rosenquarz Set",
+    "displaySize": "Erwachsene: ca. 18,5 cm · Kinder: ca. 14,5 cm",
+    "alts": [
+      "Zwei hellrosa Rosenquarz-Armbänder mit silberfarbenen Akzenten an einem größeren und einem kleineren Handgelenk"
+    ],
+    "spelling": [
+      [
+        "Bitte beachten Sie das die",
+        "Bitte beachten Sie, dass die"
+      ]
+    ]
+  },
+  "CP-2026-0025": {
+    "sourceHash": "c626a3f33de72a2ba54c06901c98eab59559d339bdb217e5589a7071ed76ad5c",
+    "title": "Amazonit Set",
+    "displaySize": "Erwachsene: ca. 18,5 cm · Kinder: ca. 14,5 cm",
+    "alts": [
+      "Zwei Amazonit-Armbänder mit hellblauen, mintfarbenen und cremefarbenen Perlen an ineinanderliegenden Händen"
+    ],
+    "spelling": [
+      [
+        "Bitte beachten Sie das die",
+        "Bitte beachten Sie, dass die"
+      ]
+    ]
+  },
+  "CP-2026-0026": {
+    "sourceHash": "6e7df660b7a2e80bcc2a46ec66d65224630380a4b7ae212430ecfd4ed6327d64",
+    "title": "Amethyst Set",
+    "displaySize": "Erwachsene: ca. 18,5 cm · Kinder: ca. 14,5 cm",
+    "alts": [
+      "Zwei violette Amethyst-Armbänder mit goldfarbenen Zwischenelementen an übereinanderliegenden Händen"
+    ],
+    "spelling": [
+      [
+        "Bitte beachten Sie das die",
+        "Bitte beachten Sie, dass die"
+      ]
+    ]
+  },
+  "CP-2026-0027": {
+    "sourceHash": "963f6613f8f3f3deafae251093407a38aa1d7b0a0867a73270bd858f830c446f",
+    "title": "Karneol Set",
+    "displaySize": "Erwachsene: ca. 18,5 cm · Kinder: ca. 14,5 cm",
+    "alts": [
+      "Zwei rotorange Karneol-Armbänder mit goldfarbenen Akzenten an benachbarten Handgelenken"
+    ],
+    "spelling": [
+      [
+        "Bitte beachten Sie das die",
+        "Bitte beachten Sie, dass die"
+      ]
+    ]
+  },
+  "CP-2026-0028": {
+    "sourceHash": "9c13c2f06072b36953d1733b43f67c0fe5344c219c688fed6634c08408ed0ba5",
+    "title": "Bergkristall Set",
+    "displaySize": "Erwachsene: ca. 18,5 cm · Kinder: ca. 14,5 cm",
+    "alts": [
+      "Zwei Armbänder aus durchsichtigen Bergkristallperlen mit silberfarbenen Akzenten an übereinanderliegenden Händen"
+    ],
+    "spelling": [
+      [
+        "Bitte beachten Sie das die",
+        "Bitte beachten Sie, dass die"
+      ]
+    ]
+  },
+  "CP-2026-0029": {
+    "sourceHash": "8e129b1a0ca3d104f16a3cc877a6ca24592e574444b650a7d814735c525cdfb0",
+    "title": "Afrikanischer Türkis Set",
+    "displaySize": "Erwachsene: ca. 18,5 cm · Kinder: ca. 14,5 cm",
+    "alts": [
+      "Zwei Armbänder aus grün gemusterten Perlen mit goldfarbenen Zwischenelementen an übereinanderliegenden Händen"
+    ],
+    "spelling": [
+      [
+        "Bitte beachten Sie das die",
+        "Bitte beachten Sie, dass die"
+      ]
+    ]
+  },
+  "CP-2026-0030": {
+    "sourceHash": "1573d46a99acee44672721be1992d1211612584734f6b3c7e1142ab78d518acd",
+    "title": "Serpentin Set",
+    "displaySize": "Erwachsene: ca. 18,5 cm · Kinder: ca. 14,5 cm",
+    "alts": [
+      "Zwei hellgrüne Serpentin-Armbänder mit silberfarbenen Akzenten an ineinanderliegenden Händen"
+    ],
+    "spelling": [
+      [
+        "Bitte beachten Sie das die",
+        "Bitte beachten Sie, dass die"
+      ]
+    ]
+  },
+  "CP-2026-0031": {
+    "sourceHash": "da3ee5838f2de085bbe18abb5e01eedeec44dd732cfb2f5341a928cce2d6d64a",
+    "title": "Fluorit Set",
+    "displaySize": "Erwachsene: ca. 18,5 cm · Kinder: ca. 14,5 cm",
+    "materials": [
+      "Fluorit"
+    ],
+    "alts": [
+      "Zwei Fluorit-Armbänder mit durchscheinenden violetten, grünlichen und klaren Perlen an ineinanderliegenden Händen"
+    ],
+    "spelling": [
+      [
+        "Bitte beachten Sie das die",
+        "Bitte beachten Sie, dass die"
+      ],
+      [
+        "Flourit",
+        "Fluorit"
+      ]
+    ]
+  },
+  "CP-2026-0032": {
+    "sourceHash": "1a1984dc184f96b992a8429ad0f5229a85d200bfa7e8d4e92770b7f004f0bf11",
+    "title": "Tigerauge/Falkenauge Set",
+    "displaySize": "Erwachsene: ca. 18,5 cm · Kinder: ca. 14,5 cm",
+    "alts": [
+      "Zwei Tigerauge-Falkenauge-Armbänder mit dunklen, braun schimmernden Perlen an ineinanderliegenden Händen"
+    ],
+    "spelling": [
+      [
+        "Bitte beachten Sie das die",
+        "Bitte beachten Sie, dass die"
+      ]
+    ]
+  },
+  "CP-2026-0033": {
+    "sourceHash": "faf9d50bd3787a4646ea3bd3cee935f6540b5c8b09202f37f9d1db13adaf0df4",
+    "title": "Sonnenstein Set",
+    "displaySize": "Erwachsene: ca. 18,5 cm · Kinder: ca. 14,5 cm",
+    "alts": [
+      "Zwei pfirsichfarbene Sonnenstein-Armbänder mit glänzenden Zwischenelementen an übereinanderliegenden Händen"
+    ],
+    "spelling": [
+      [
+        "Bitte beachten Sie das die",
+        "Bitte beachten Sie, dass die"
+      ],
+      [
+        "Gute Laune",
+        "gute Laune"
+      ]
+    ]
   }
 }
