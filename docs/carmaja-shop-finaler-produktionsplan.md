@@ -2,6 +2,20 @@
 
 ## Statistik-Liveschaltung: ausdrückliche Ausnahme am 28. November 2026
 
+**Aktuell live seit 23:29:10 Uhr Europe/Berlin.** Website und Statistikhosting
+wurden SHA-gepinnt aus `80c3d1066daf6087cb21e18a44abd3890d49186a` (PR #133)
+bereitgestellt; Workflows 46195678898 und 46194587516 erfolgreich. Datenschutz
+v9, unveränderliches Archiv und aktive Checkout-Rechtstextbindung stimmen
+überein, v8 und vorhandene Bestellnachweise bleiben erhalten. Frisches
+verschlüsseltes Backup vor der Bindung vorhanden. Produktions-Prune und
+Wächter tatsächlich ausgeführt; Einwilligung, Ablehnung, einmalige Zählung
+über Navigation/Neuladen/weitere Tabs, Widerruf und geschützte Ansicht live
+bestanden. Der eigene Smokenachweis bleibt als eine Tageszählung erhalten.
+Deployschalter wieder false, Statistik-Buildschalter und private Erfassung true.
+**Rest: echter Mitternachtsnachweis und anschließender Test-Cleanup.** Keine
+vollständige Betriebsabnahme behauptet; die ausdrücklich akzeptierte Ausnahme
+bleibt sichtbar. Produkte, Verkaufsfreigaben und Bestände wurden nicht geändert.
+
 Die Betreiberseite hat die vorzeitige Liveschaltung ausdrücklich freigegeben;
 der echte Berliner Mitternachtsnachweis bleibt offen und wird nicht als bestanden
 behauptet. Die vorherige Wartepflicht bis zum Tageswechsel ist damit ausschließlich
@@ -15,17 +29,18 @@ Testcron lief unter anderem um 19:48:47 und 20:03:43 UTC: 896 Sekunden Abstand,
 jeweils rund eine Sekunde Laufzeit. Die Testfixture bleibt bis zum echten
 Tageswechsel erhalten; bestehende Statistiken und fremde Ressourcen unverändert.
 
-Aktuelle Reihenfolge: Abschluss-PR/CI und freigegebener Merge, rückrollbare
-Statistik-/Websitebereitstellung samt Datenschutz-v9-Bindung, private produktive
-Wartung und externer Alarm, kontrollierte Aktivierung und Live-Smoke-Test.
-Danach tatsächlichen Mitternachtsrestnachweis und Test-Cleanup schließen.
+Abschluss-PR/CI, freigegebener Merge, rückrollbare Statistik-/Websitebereitstellung
+samt Datenschutz-v9-Bindung, private produktive Wartung, externer Alarm,
+kontrollierte Aktivierung und Live-Smoke-Test sind erfolgt. Als Nächstes
+tatsächlichen Mitternachtsrestnachweis und Test-Cleanup schließen.
 Bei überfälliger Wartung bleibt die automatische Erfassungssperre erhalten;
 bei fehlgeschlagener Mitternachtsbereinigung Erfassung wieder ausschalten und
 Ursache prüfen, ohne Zähler zu löschen. Keine erfundenen Ist-Stunden oder
-Behauptung einer bereits erfolgten Liveschaltung.
+Behauptung eines bereits bestandenen Mitternachtsnachweises.
 
 Die parallel auf `main` integrierten Set-/Größenangaben aus PR #132 bleiben
-unverändert erhalten. Basis dieser Vorbereitung: `8e12e9c3daedcd8c538ccd541dabb4aed1a5a698`.
+unverändert erhalten. Historische Vorbereitungsbasis: `8e12e9c3daedcd8c538ccd541dabb4aed1a5a698`;
+tatsächlich bereitgestellter Stand und Belege oben.
 
 ## Statistik-Betriebsnachweis am 28. November 2026
 

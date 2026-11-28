@@ -1,6 +1,89 @@
 # Tagesbesucher: laufender IONOS-Betriebsnachweis
 
-Stand: 28. November 2026, 21:43 UTC. **Liveschaltung vorbereitet; echter Mitternachtsnachweis offen.**
+Stand: 28. November 2026, 22:32 UTC. **Tagesbesucherstatistik live seit 22:29:10 UTC (23:29:10 Berlin); echter Mitternachtsnachweis offen.**
+
+## Produktionsbereitstellung aus PR #133
+
+PR #133 wurde nach erfolgreichen Website- und vollständigen PHP-/Paketprüfungen
+kontrolliert integriert. Geprüfter und bereitgestellter main-Stand:
+`80c3d1066daf6087cb21e18a44abd3890d49186a`.
+Die unabhängigen Artikel-/Setänderungen aus PR #132 sind enthalten und unverändert.
+
+- Statistikhosting: [46194587516](https://github.com/Bumpers210/armband-rechner/actions/runs/46194587516),
+  alle Prüf-/Installationsschritte erfolgreich; neun erlaubte Hostingdateien,
+  keine Übernahme oder Ersetzung vorhandener Statistikdaten.
+- Website: [46195678898](https://github.com/Bumpers210/armband-rechner/actions/runs/46195678898),
+  Build, manuelle SHA-Prüfung, Deployment, HTTP-Smoke und `mark_verified`
+  erfolgreich; verifiziert um 22:19:29 UTC. Beide Deploymentgates danach false.
+- Frisches verschlüsseltes Backup vor der Rechtstextbindung:
+  `20261128T221506Z-30462b0664d7`. Vorherige Server-/Offsite-Statusprüfung ohne
+  Rückstand. Kein neuer Restorelauf als Bestandteil dieses Statistikschritts behauptet.
+- Neue Datenschutzfassung `cmj-production-legal-2026-11-28-v9`: kanonischer
+  Hash lokal und serverseitig geprüft, Archiv live vorhanden und hashgebunden,
+  alle 37 Datenschutzüberschriften/-absätze auf der Live-Seite bestätigt.
+  Nur ein neuer freigegebener Eintrag in `legal_bundles`; v8 vollständig erhalten.
+  Private Shop-Runtime atomar ausschließlich bei `activeLegalBundleId` geändert;
+  alle übrigen Werte identisch, private Rückfallsicherung und Modus 0600 geprüft.
+- Privater Wartungsroot `/home/www/carmaja-production-stats-maintenance`,
+  CLI-Programme aus demselben SHA, per Hash und PHP 8.4 geprüft. Konfigurationen
+  und Laufdaten 0600, Verzeichnisse 0700, keine Secrets in öffentlichen Dateien.
+  Schreib-/Lesepfad ist `data/daily-visitors.json`; die neue Statistikdatei war leer.
+  `CARMAJA_DAILY_VISITORS_CONFIG` und `CARMAJA_DAILY_VISITORS_FILE` sind in
+  der separat gesicherten `.htaccess` gebunden; deren ursprünglicher Inhalt
+  blieb vollständig erhalten.
+- Eigene IONOS-Jobs `Carmaja-Statistics-Production-Prune` (`*/15`) und
+  `Carmaja-Statistics-Production-Observe` (`*/5`) aktiv; fünf vorhandene Jobs
+  einschließlich isolierter Mitternachtstests unverändert. Separater externer
+  Wächter `Carmaja Statistics Production`, fünf Minuten plus zwei Minuten
+  Toleranz, bestehender E-Mail-Kanal aktiv. Nur leere technische Signale.
+  Direkte Initialläufe 22:07 UTC zählen nicht als Cronnachweis. Echte Wächterläufe
+  22:11:23, 22:16:22 und 22:21:24 UTC, jeweils rund 1,1 Sekunden, Exit 0,
+  Alarmsignal angenommen. Erster automatischer Produktions-Prune 22:27:19 UTC,
+  1.019 ms, Exit 0. Der verzögerte erste Start ist ausdrücklich protokolliert;
+  daraus wird keine punktgenaue Ausführung oder bereits bewiesene produktive
+  Viertelstundenstabilität abgeleitet. Die isolierten Viertelstundenläufe sind
+  separat unten belegt; der produktive Wächter überwacht das Wartungsalter.
+- Browser: Einwilligungsoberfläche und Ablehnungsbestätigung live sichtbar,
+  Shop weiter erreichbar. Statistik ohne Anmeldung 401; privater Helper 403;
+  Erfassungsendpunkt ohne Zustimmung 204, mit gültigem Consent 200;
+  `no-store` und `noindex` bestätigt.
+  Geschützte Statistikansicht zeigt Tagesbesucher/Besuchertage getrennt von
+  historischen Seitenaufrufen.
+
+### Aktivierung und tatsächlicher Browsernachweis
+
+Erst nach erfolgreichem automatischem Produktions-Prune und mindestens zwei
+echten Wächterläufen wurden `enabled` und `privacyApproved` um 22:29:10 UTC
+atomar auf true gesetzt. Vorherige private Konfiguration rollbackfähig gesichert,
+0600 und frischer Wartungsnachweis geprüft. Website-Buildvariable
+`CARMAJA_DAILY_VISITORS_ENABLED=true` bleibt für konsistente spätere Builds
+gesetzt. Website-/Statistikhosting-/Testdeploymentgates sind wieder false;
+die Publisher- und API-Deploygates wurden nicht verändert.
+
+| Live-Prüfung | Beobachtung |
+| --- | --- |
+| Ohne Zustimmung / gespeicherte Ablehnung nach Neuladen | Endpunkt 204, keine neue Tageszählung, kein Prüfwert |
+| Zustimmung über die echte Oberfläche | Erfolgsmeldung, genau eine Tageszählung und ein Prüfwert |
+| Seitenwechsel, Neuladen und zweiter Browser-Tab | Zustimmung erhalten, weiterhin genau eine Zählung |
+| Geschützte Statistikansicht | Besuchertage 1; vorhandene Seitenaufrufe getrennt sichtbar |
+| Direkter Widerruf und erneutes Laden | Widerruf bestätigt, Ablehnung erhalten, weiterhin nur eine Zählung |
+| Fremde Origin / private Verwaltungsseite | 403 / 400, leere Antwort, keine zusätzliche Zählung |
+| Serverdatum / Cookieablauf | 28. November; Ablauf 23:00 UTC = tatsächliche nächste Berliner Mitternacht; noch kein Löschbeweis |
+
+Der eigene genehmigte Browser-Smoke-Test hat eine Tageszählung erzeugt. Diese
+wird nicht nachträglich aus der aktiven Statistik entfernt. Keine Besucherkennung
+wurde ausgegeben oder in Belege übernommen. Ergänzend 22 gezielte Node-
+Vertrags-/Datenschutztests ohne Fehler oder Skip und `git diff --check` bestanden.
+
+Der einmalige lokale Bindungshelfer und serverseitige Aktivierungs-Tempdateien
+sind entfernt. Private Rückfallsicherungen bleiben absichtlich erhalten.
+Der isolierte Test war um 22:22 UTC gesund: künstlicher Prüfwert noch vom
+28. November, letzte automatische Bereinigung 22:18:40 UTC; Tagesanzahlen und
+Legacy-Kontrollfixture unverändert. Echte Mitternacht und Test-Cleanup bleiben offen.
+Der spätere Restnachweis muss den realen Tageswechsel um 23:00 UTC und die
+Entfernung alter Prüfwerte bis 23:15 UTC erfassen, ohne Zählrequests oder direkte
+Ersatzbereinigung im Test. Bei Fehlschlag Erfassung wieder deaktivieren und
+Ursache beheben; Tagesanzahlen und Altstatistik erhalten.
 
 ## Neue ausdrückliche Freigabe vor dem Tageswechsel
 
