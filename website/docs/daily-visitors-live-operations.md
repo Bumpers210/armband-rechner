@@ -1,6 +1,89 @@
 # Tagesbesucher: laufender IONOS-Betriebsnachweis
 
-Stand: 28. November 2026, 19:05 UTC. **In Bearbeitung, noch nicht live.**
+Stand: 28. November 2026, 21:43 UTC. **Liveschaltung vorbereitet; echter Mitternachtsnachweis offen.**
+
+## Neue ausdrückliche Freigabe vor dem Tageswechsel
+
+Die Betreiberseite bestätigte: „Vorzeitige Live-Schaltung freigegeben;
+Mitternachtsnachweis bleibt offen.“ Damit entfällt ausschließlich die Wartepflicht
+vor der Liveschaltung. Der echte Mitternachtstest wird weder als bestanden
+markiert noch durch errechnete oder simulierte Zeitwerte ersetzt. Die isolierten
+Testjobs bleiben dafür aktiv; ihr endgültiger Cleanup folgt erst nach dem
+Nachweis. Bestehende Statistikdaten und andere Cronjobs bleiben erhalten.
+
+`daily-visitors-policy.json` verwendet `approved` als ausdrücklich erteilte
+Veröffentlichungsfreigabe. Das gesonderte Betriebsfeld lautet dagegen
+`accepted_with_open_midnight`, mit `midnightProof=not_run`. Es bedeutet gerade
+keine vollständige Betriebsabnahme. Der Statistik-Abschluss-PR samt Commit,
+Push und Merge nach grüner CI ist freigegeben; die zuvor verlangte Reihenfolge
+„erst echter Tageswechsel“ ist durch diese neuere Bestätigung aufgehoben.
+Weitere Build-, Datenschutz-, Archiv-, Cron- und Sicherheitsprüfungen bleiben
+unverändert erforderlich. Deploy- und Erfassungsschalter bleiben bis zur
+kontrollierten Bereitstellung aus.
+
+Bis 21:27 UTC: Bereinigung und Wächter gesund; letzte Bereinigung 21:18:41 UTC,
+1.011 ms, letzter Wächter 21:23:32 UTC, 1.074 ms. Künstliche Tagesanzahlen und
+Altstatistik unverändert, Prüfwert noch dem 28. November zugeordnet. Ein lokaler
+SSH-Überwachungsabruf lief in einen Verbindungstimeout; die anschließende
+lesende Prüfung war erfolgreich. Das war kein fehlgeschlagener Cronlauf.
+
+## Bisheriger Nachweis und zeitliche Entwicklung
+
+PR #131 ist inzwischen kontrolliert integriert: `main`
+`12e997d6fe2a50723ba64282db6c91b8af365f7e`. PR-CI und beide Merge-Läufe
+[Statistik 46179971780](https://github.com/Bumpers210/armband-rechner/actions/runs/46179971780)
+und [Website 46179971753](https://github.com/Bumpers210/armband-rechner/actions/runs/46179971753)
+sind erfolgreich; sämtliche Deploymentjobs wurden übersprungen. Die vier
+Repository-Gates für Website, Statistikhosting, Publisher und Testdeployment
+stehen weiterhin auf false. Kein Produktionsdeployment oder Aktivierungsnachweis.
+
+Erneute Betriebsprüfung um 19:23 UTC: Der Bereinigungsjob ist in IONOS aktiv,
+privater Befehl und `*/15 * * * *` sind korrekt gespeichert. Seit dem erneuten
+Aktivieren/Speichern um 19:04/19:05 ist jedoch weder ein neuer Start noch ein
+Abschluss der Bereinigung protokolliert. Letzte Wartung bleibt 18:27:50 UTC.
+Der Wächter meldet den Ausfall weiterhin korrekt; zuletzt abgeschlossener
+Lauf 19:18:35 UTC, Exit 1, 3.053 ms. Künstliche Tagesanzahlen und Altstatistik
+sind unverändert; beide Erfassungsgates bleiben false. Ursache der fehlenden
+IONOS-Ausführung nicht abschließend bestimmt. Ein versuchter Austausch nur
+dieses Testjobs wurde von der Sicherheitsprüfung vor der Löschung blockiert;
+der Dialog wurde abgebrochen, der vorhandene Job blieb zunächst unverändert.
+Die anschließende ausdrückliche Betreiberfreigabe erlaubt ausschließlich den
+Austausch dieses Testjobs. Der alte Job wurde entfernt (Abwesenheit in der neu
+geladenen Liste bestätigt) und bis 19:32 UTC ein neuer aktiver UnixCron mit
+identischem Namen, Befehl und `*/15 * * * *` angelegt. Die vier anderen Jobs
+blieben unverändert. Die abschließende Serverprüfung zeigte einen erfolgreichen
+Bereinigungslauf um 19:28:56 UTC, 1.014 ms, mit frischem Wartungsnachweis. Dieser
+Lauf liegt vor der Neuanlage und wird deshalb ausdrücklich NICHT als Nachweis
+des Ersatzjobs gewertet. Der verzögerte Wiederanlauf des alten Jobs ist damit
+beobachtet, seine Ursache bleibt ungeklärt; echte Intervalle des Ersatzjobs sind
+weiter offen. Tagesanzahlen und Altstatistik bleiben unverändert.
+Der echte Wächterlauf um 19:33:31 UTC bestätigte den gesunden Zustand in
+1.071 ms; Healthchecks zeigte den tatsächlichen Wechsel zurück auf UP.
+Für den noch offenen Timeout-Zustellnachweis wurde anschließend ausschließlich
+das isolierte Test-Kindprogramm verzögert. Der echte Cronlauf endete
+19:38:39 UTC nach 10.258 ms mit Exit 124, einem Versuch und angenommenem
+Fehlersignal. Healthchecks wechselte 19:38 UTC auf DOWN; die Email-Integration
+meldete Delivered. Das unveränderte Wartungsskript wurde unmittelbar danach
+wiederhergestellt und gegen den lokalen SHA-256 geprüft. Der tatsächliche
+Empfang dieser Timeout-Warnmail wurde separat erfragt und von der Betreiberseite
+mit „Timeout-Warnmail angekommen“ bestätigt. Der nächste echte Wächterlauf
+19:43:29 UTC endete mit Exit 0 in 1.070 ms; Healthchecks bestätigte den Wechsel
+DOWN auf UP um 19:43 UTC. Kein manueller Aufruf als Wiederanlaufersatz.
+Der Ersatz-Bereinigungscron startete erstmals tatsächlich um 19:48:46 UTC und
+endete um 19:48:47 UTC erfolgreich in 1.016 ms. Der nächste echte Wächterlauf
+19:53:31 UTC war ebenfalls gesund. Die lesende Kontrolle bestätigt unveränderte
+künstliche Tagesanzahlen und Altstatistik sowie beide Erfassungsgates auf false.
+Der zweite echte Bereinigungslauf endete um 20:03:43 UTC erfolgreich in
+1.020 ms. Abstand der beiden Abschlüsse: 896 Sekunden, vier Sekunden
+Schedulerabweichung zum vorgesehenen Viertelstundenintervall. Beide liefen
+ohne direkten Wartungsaufruf; Kontrollzahlen bleiben unverändert. Die echte
+Berliner Mitternacht ist weiterhin offen. Die automatische Erholung nach dem
+Timeout und die beiden Ersatzcronläufe ersetzen nicht die Mitternachtsabnahme.
+
+Die Betreiberseite hatte den zusätzlichen Statistik-Abschluss-PR einschließlich
+Commit, Push und Merge nach grüner CI zunächst erst nach tatsächlich bestandener
+Mitternachtsprüfung freigegeben. Diese damalige Wartebedingung wurde durch die
+oben dokumentierte spätere ausdrückliche Freigabe aufgehoben; der Nachweis bleibt offen.
 
 Der Auftrag zur autonomen Statistik-Liveschaltung ersetzt die früheren
 Vorbereitungsbeschränkungen ausschließlich für dieses Statistikpaket. Die
@@ -49,13 +132,13 @@ konfiguration eingebunden. Kontrollzahlen und künstliche Altstatistik unveränd
 | --- | --- | --- |
 | Bereitstellung | Private Dateien hashgleich; PHP 8.4 und curl verfügbar | bestanden |
 | Dateisperre | 18:02:17 UTC: begrenzter Fehler, zwei Versuche, 756 ms; freier Folgelauf erfolgreich | bestanden |
-| Timeout | 18:02:31 UTC: künstlicher Kindprozess nach 10.075 ms beendet, Exit 124; Fehler vom Alarmdienst angenommen; Originalprogramm danach wiederhergestellt | technischer Timeout bestanden; tatsächlicher Mail-Empfang noch offen |
+| Timeout | Direkter Vorversuch 18:02:31 UTC; echter Cron-Retest 19:38:39 UTC: Exit 124 nach 10.258 ms; Warnmail bestätigt, Original hashgleich wiederhergestellt, automatischer Wiederanlauf 19:43:29 UTC | bestanden |
 | Provider-Restore | 13 Tage alte künstliche Kopie zunächst gesperrt, nach Bereinigung Prüfwerte entfernt und Tagesanzahlen erhalten; Restoredateien entfernt | bestanden |
 | Echter Wächterlauf | 18:06:53 UTC, Exit 0, 1.418 ms, ohne direkten CLI-Aufruf | bestanden |
 | Wächterausfall | Nur neuer Testwächter pausiert; Healthchecks wechselte 18:13 UTC auf DOWN; Email-Integration meldet Delivered; Betreiber bestätigt „Warnmail angekommen“ | Ausfallerkennung und Warnungsempfang bestanden |
 | Wiederanlauf | Testwächter wieder aktiviert; echte Läufe 18:18:33 und 18:23:30 UTC, Exit 0, 1.091/1.071 ms; Healthchecks UP; Betreiber bestätigt „Entwarnung angekommen“ | Wiederanlauf und Entwarnungsempfang bestanden |
-| Zwei Bereinigungsläufe | Erster automatischer Lauf 18:27:51 UTC, Exit 0, 1.014 ms; zweiter Lauf und Intervall noch offen | teilweise |
-| Bereinigungsausfall | Letzte Wartung 18:27:50 UTC, echter Fehler um 18:58:32 und 19:03:35 UTC; begrenzte Wiederholung, 3.365/3.346 ms; künstliche Erfassung gesperrt, Zähler bytegleich | technische Sperre/Alarm bestanden; Wiederanlauf läuft |
+| Zwei Bereinigungsläufe | Ersatzjob: echte Abschlüsse 19:48:47 und 20:03:43 UTC, Exit 0, 1.016/1.020 ms; Abstand 896 Sekunden, dokumentierte Schedulerabweichung -4 Sekunden | bestanden; weiterer Dauerlauf bis zur Mitternachtsprobe |
+| Bereinigungsausfall | Letzte Wartung 18:27:50 UTC, echte Fehler ab 18:58:32 UTC; begrenzte Wiederholung, Erfassung gesperrt, Zähler bytegleich. Automatische Bereinigung 19:28:56 UTC und gesunder Wächter 19:33:31 UTC | technische Sperre, Alarm und automatischer Wiederanlauf bestanden; Schedulerstabilität weiter prüfen |
 | Berliner Mitternacht | Erst nach tatsächlichem Tageswechsel am 29. November, spätestens 00:15 Berlin prüfbar; keine Zeitmanipulation | offen |
 | Cleanup | Eigene Testjobs und Fixture für noch laufende Nachweise erhalten; endgültige Entfernung erst danach | offen |
 
@@ -129,6 +212,25 @@ Konfliktauflösung: 330 Node-Prüfungen, 328 bestanden, zwei lokale Apache-Skips
 Deployment-Shelltests, Website-Lint, Testbuild und deaktivierter Produktionsbuild
 samt Exportprüfung bestanden. Neue Statistik-Datenschutzfassung: v9.
 
+Nach dem Merge wurde eine eng begrenzte Regression im lokalen
+`test-cart-legal-transition.mjs` nachgewiesen: Dessen VM-Lader kannte weder die
+neue Datenschutzdatei noch den ausdrücklich deaktivierten Statistikschalter.
+Nur der Testladeweg wurde ergänzt; ein neuer Node-Test führt ausschließlich
+den echten lesenden Lader aus, ohne private Konfiguration, PHP-Kindprozess
+oder Datenbankzugriff. Aktueller lokaler Retest: 331 Node-Prüfungen, 329 bestanden,
+zwei optionale Apache-Prüfungen lokal übersprungen; sämtliche Deployment-
+Shelltests, Testbuild/Export, Lint und `git diff --check` bestanden. Zusätzlich
+16 Scheduler-, 58 Betriebs- und 95 Tagesbesucher-PHP-Prüfungen bestanden;
+unveränderte POSIX-Prüfungen bleiben dem Linux-CI-Nachweis vorbehalten.
+Abschließende Regression nach Übernahme des aktuellen main mit PR #132 und
+der ausdrücklichen Ausnahme: 332 Node-Prüfungen, 330 bestanden, zwei optionale
+Apache-Skips, keine Fehler. Alle Deployment-Shelltests, Website-Lint, Testbuild
+mit Exportprüfung, lokaler Produktionsbuild mit aktiviertem Statistikschalter
+und Datenschutz-v9-Archiv sowie `git diff --check` bestanden. Dies sind lokale
+Build-/Vertragsnachweise, keine produktive Aktivierung. Die unveränderten
+PHP-Suites sind oben separat ausgewiesen. Der korrigierte Testladeweg und
+diese Fortschreibung werden im freigegebenen Abschluss-PR gesichert.
+
 ## Noch vor Live erforderlich
 
 Die bereits bestätigten Datenschutztexte sind lokal vollständig in der
@@ -145,19 +247,23 @@ Analysecookies wird angepasst, danach die freigegebene Statistikrevision exakt
 einmal ergänzt. Nur der ausdrücklich gesetzte Statistik-Buildschalter wählt
 die neue Fassung und ihr Archiv. Ohne Schalter bleiben aktive Fassung und
 Archive unverändert; keine Shop-Runtime oder Datenbank wurde verändert. Das
-Produktions-Buildgate bleibt durch `approved_pending_operations` gesperrt.
+Produktions-Buildgate verlangt weiterhin die bestätigte Freigabe und die
+vollständige Datenschutzbindung. Die oben dokumentierte Ausnahme setzt den
+Freigabestatus auf `approved`, aber nicht den offenen Mitternachtsnachweis.
 
-1. Die bestätigte Warn-/Entwarnungszustellung um echte Cronintervalle,
-   längeren Wartungsausfall und Berliner Mitternacht vervollständigen.
-2. Eigene Testressourcen kontrolliert bereinigen und Abwesenheit prüfen.
-3. Vorbereitete Datenschutzfassung v9 nach Betriebsabnahme aktiv binden und
-   ihre Übereinstimmung mit Website, Archiv und neuer Checkout-Zuordnung prüfen;
-   alte Archive und Bestell-Snapshots unverändert erhalten.
-4. Scheduleränderung über Versionskontrolle und CI absichern. Private
+1. Die geprüfte Ausnahme und Testkorrektur über Versionskontrolle und CI absichern.
+2. Private
    Produktionswartung samt externem Wächter, Statistikpaket und Website
    rollbackfähig und SHA-gebunden bereitstellen; bestehende Zähler nicht ersetzen.
-5. Erst bei vollständig bestandenen Gates Erfassung aktivieren; Einwilligung,
+3. Vorbereitete Datenschutzfassung v9 aktiv binden und ihre Übereinstimmung mit
+   Website, Archiv und neuer Checkout-Zuordnung prüfen; alte Archive und
+   Bestell-Snapshots unverändert erhalten.
+4. Bei allen übrigen bestandenen Gates im Rahmen der ausdrücklichen Ausnahme
+   Erfassung aktivieren; Einwilligung,
    Ablehnung, Widerruf, Tages-Deduplizierung und Statistikansicht live prüfen.
+5. Den echten Berliner Mitternachtsnachweis separat nachholen, erst anschließend
+   eigene Testressourcen kontrolliert bereinigen und deren Abwesenheit prüfen.
+   Bei fehlgeschlagener Bereinigung Erfassung ausschalten, Zähler erhalten.
 
 Kein Produktionsdeployment und keine Besucherzählung wurden durch diesen
 Zwischenstand aktiviert. Die leere Nachweisvorlage bleibt unverändert.

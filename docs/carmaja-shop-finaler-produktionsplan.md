@@ -1,5 +1,32 @@
 # Carmaja-Perlen Shop – finaler V1-Implementierungsplan mit V2-Ausbau
 
+## Statistik-Liveschaltung: ausdrückliche Ausnahme am 28. November 2026
+
+Die Betreiberseite hat die vorzeitige Liveschaltung ausdrücklich freigegeben;
+der echte Berliner Mitternachtsnachweis bleibt offen und wird nicht als bestanden
+behauptet. Die vorherige Wartepflicht bis zum Tageswechsel ist damit ausschließlich
+für diesen Restnachweis aufgehoben. Chronologie, tatsächliche Cronläufe und
+Ausnahme: [Betriebsnachweis](../website/docs/daily-visitors-live-operations.md).
+
+Dateisperre, begrenzter Timeout mit bestätigter Warnmail, automatischer
+Wiederanlauf, Wächterausfall, überfällige Wartung mit Erfassungssperre,
+13-Tage-Restore und echte Viertelstundenläufe sind nachgewiesen. Der ersetzte
+Testcron lief unter anderem um 19:48:47 und 20:03:43 UTC: 896 Sekunden Abstand,
+jeweils rund eine Sekunde Laufzeit. Die Testfixture bleibt bis zum echten
+Tageswechsel erhalten; bestehende Statistiken und fremde Ressourcen unverändert.
+
+Aktuelle Reihenfolge: Abschluss-PR/CI und freigegebener Merge, rückrollbare
+Statistik-/Websitebereitstellung samt Datenschutz-v9-Bindung, private produktive
+Wartung und externer Alarm, kontrollierte Aktivierung und Live-Smoke-Test.
+Danach tatsächlichen Mitternachtsrestnachweis und Test-Cleanup schließen.
+Bei überfälliger Wartung bleibt die automatische Erfassungssperre erhalten;
+bei fehlgeschlagener Mitternachtsbereinigung Erfassung wieder ausschalten und
+Ursache prüfen, ohne Zähler zu löschen. Keine erfundenen Ist-Stunden oder
+Behauptung einer bereits erfolgten Liveschaltung.
+
+Die parallel auf `main` integrierten Set-/Größenangaben aus PR #132 bleiben
+unverändert erhalten. Basis dieser Vorbereitung: `8e12e9c3daedcd8c538ccd541dabb4aed1a5a698`.
+
 ## Statistik-Betriebsnachweis am 28. November 2026
 
 PR #129 ist auf `main` als `9a5538423f3ef51946d09eda0ef0fedebd1dcb07`
