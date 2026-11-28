@@ -1,5 +1,15 @@
 # Tagesbesucher: Datenschutz- und Betriebsnachweise
 
+## Fortschreibung: freigegebener Betriebsnachweis läuft
+
+Der spätere Auftrag vom 28. November 2026 erlaubt die autonomen Cron-/Alarmtests
+bis zur Statistik-Liveschaltung nach bestandenen Gates. Der aktuelle,
+noch unvollständige [IONOS-Nachweis](daily-visitors-live-operations.md) ersetzt
+die nachfolgenden historischen Wartepunkte, nicht deren Abnahmekriterien.
+Bestehende Statistikdaten bleiben erhalten; die Erfassung ist weiterhin aus.
+
+## Historische lokale Vorbereitung
+
 Stand: 28. November 2026. Basis: geprüfter Inhaltsstand aus PR #128, auf `main`
 integriert als `b87dd8ed04f6a76577936a806b21305e27352937`.
 Status: **Datenschutzfreigabe bestätigt; technische Betriebsabnahme offen**.

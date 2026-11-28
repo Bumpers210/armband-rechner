@@ -1,0 +1,200 @@
+{
+  "id": "cmj-production-legal-2026-11-28-v8",
+  "environment": "production",
+  "version": "v8",
+  "status": "approved",
+  "archiveUrl": "/legal-archive/production/cmj-production-legal-2026-11-28-v8/",
+  "createdAt": "2026-11-28T00:00:00.000Z",
+  "texts": {
+    "terms": [
+      {
+        "heading": "1. Geltungsbereich",
+        "paragraphs": [
+          "Diese Shopbedingungen gelten für Bestellungen von Verbrauchern über den Online-Shop von Carmaja-Perlen. Im Warenkorb können mehrere Armbänder und Mengen gemeinsam bestellt werden. Kein Kundenkonto und keine Gutscheine.",
+          "Pro Bestellung sind insgesamt höchstens 10 Armbänder möglich, über alle Positionen und Mengen zusammen. Größere Warenkörbe müssen vor der Zahlung angepasst werden; sie werden nicht automatisch gekürzt oder aufgeteilt."
+        ]
+      },
+      {
+        "heading": "2. Vertragspartner und Vertragsschluss",
+        "paragraphs": [
+          "Vertragspartner ist Carolin Buchner, handelnd unter Carmaja-Perlen, Bubenheim 170, 91757 Treuchtlingen, Deutschland.",
+          "Die Produktdarstellung ist kein verbindliches Angebot. Über „In den Warenkorb“ stellen Sie Ihre Bestellung zusammen; „Weiter zur Zahlung“ öffnet Stripe Checkout. Dort können Sie Ihre Angaben prüfen und korrigieren. Mit „zahlungspflichtig bestellen“ geben Sie ein verbindliches Kaufangebot ab und autorisieren die gewählte Zahlung.",
+          "Wir nehmen das Angebot an, sobald Stripe den endgültigen Zahlungserfolg bestätigt und unser System die Bestellung anlegt. Den Vertragsschluss bestätigen wir unverzüglich per E-Mail. Eine bloße Eingangs- oder Bearbeitungsanzeige, insbesondere bei SEPA-Lastschrift, ist noch keine Annahme. Bei endgültig fehlgeschlagener Zahlung kommt kein Vertrag zustande."
+        ]
+      },
+      {
+        "heading": "3. Vertragssprache und Vertragstext",
+        "paragraphs": [
+          "Vertragssprache ist Deutsch. Mit der Bestellbestätigung erhalten Sie die Bestelldaten und die für den Vertrag geltenden Rechtstexte in Textform oder als dauerhaft unveränderliche, der Bestellung zugeordnete Fassungen. Eine Online-Bestellhistorie wird nicht angeboten."
+        ]
+      },
+      {
+        "heading": "4. Lieferung",
+        "paragraphs": [
+          "Wir liefern ausschließlich innerhalb Deutschlands an die im Checkout angegebene Lieferadresse. Selbstabholung und Lieferung an Packstationen werden nicht angeboten. Versandart, Versandkosten und Lieferzeit stehen unter „Versand und Zahlung“ und werden vor Abgabe des Kaufangebots angezeigt."
+        ]
+      },
+      {
+        "heading": "5. Preise und Zahlung",
+        "paragraphs": [
+          "Es gelten die vor Abgabe des Kaufangebots angezeigten Gesamtpreise zuzüglich der ausgewiesenen Versandkosten.",
+          "Die Zahlung erfolgt über Stripe. Verfügbar sind Kredit- und Debitkarte, Apple Pay und Google Pay auf Kartenbasis, Klarna und SEPA-Lastschrift. Welche Zahlungsarten im Einzelfall angezeigt werden, kann von deren Verfügbarkeit und den Voraussetzungen des jeweiligen Anbieters abhängen.",
+          "Bei SEPA-Lastschrift bleibt der Vorgang bis zur endgültigen Stripe-Bestätigung in Bearbeitung. Bis dahin entstehen keine angenommene Bestellung, Bestellnummer oder Versandfreigabe."
+        ]
+      },
+      {
+        "heading": "6. Mängelhaftung",
+        "paragraphs": [
+          "Es gilt das gesetzliche Mängelhaftungsrecht."
+        ]
+      },
+      {
+        "heading": "7. Streitbeilegung",
+        "paragraphs": [
+          "Wir sind nicht verpflichtet und nicht bereit, an einem Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen."
+        ]
+      }
+    ],
+    "privacy": [
+      {
+        "heading": "1. Verantwortlicher",
+        "paragraphs": [
+          "Carolin Buchner, handelnd unter Carmaja-Perlen, Bubenheim 170, 91757 Treuchtlingen, Deutschland. Telefon: 01523 3671027. E-Mail: kontakt@carmaja-perlen.de."
+        ]
+      },
+      {
+        "heading": "2. Verarbeitete Daten und Zwecke",
+        "paragraphs": [
+          "Website, Shop-API und Datenbank werden bei IONOS betrieben. Technische Zugriffsdaten werden für den sicheren und störungsfreien Betrieb auf Grundlage von Art. 6 Abs. 1 Buchstabe f DSGVO verarbeitet.",
+          "Bei Kontaktaufnahme und Bestellung verarbeiten wir insbesondere Name, E-Mail-Adresse, Liefer- und gegebenenfalls Rechnungsanschrift, Produkt, Preis, Versandkosten sowie Bestell-, Zahlungs-, Versand-, Widerrufs- und Erstattungsstatus. Rechtsgrundlagen sind Art. 6 Abs. 1 Buchstaben b und c DSGVO.",
+          "Es gibt kein Kundenkonto, keinen Newsletter und keine eigene Online-Bestellhistorie. Die als Pflichtangaben gekennzeichneten Daten werden für den Vertrag benötigt. Wir treffen selbst keine ausschließlich automatisierte Entscheidung mit rechtlicher Wirkung."
+        ]
+      },
+      {
+        "heading": "3. Zahlung, E-Mail und Versand",
+        "paragraphs": [
+          "Die Zahlung wird über Stripe abgewickelt. Verfügbar sind Kredit- und Debitkarte, Apple Pay und Google Pay auf Kartenbasis, Klarna und SEPA-Lastschrift. Stripe und die jeweils einbezogenen Anbieter verarbeiten die für Zahlung, Authentifizierung und Betrugsprävention erforderlichen Daten. Rechtsgrundlagen sind Art. 6 Abs. 1 Buchstaben b und f DSGVO.",
+          "Transaktionsmails versenden wir über Brevo SAS. Für den Versand geben wir Name, Lieferanschrift und gegebenenfalls eine Versandkennung an die Deutsche Post AG weiter. Dies erfolgt zur Vertragserfüllung nach Art. 6 Abs. 1 Buchstabe b DSGVO.",
+          "Datenschutzhinweise: https://stripe.com/de/privacy, https://www.klarna.com/de/datenschutz/ und https://www.brevo.com/de/legal/privacypolicy/."
+        ]
+      },
+      {
+        "heading": "4. Elektronischer Widerruf und notwendige Cookies",
+        "paragraphs": [
+          "Unter https://www.carmaja-perlen.de/widerruf/ verarbeiten wir die zur Erklärung, Zuordnung und Bestätigung eines Widerrufs erforderlichen Daten. Erst „Widerruf bestätigen“ speichert die Erklärung. Rechtsgrundlagen sind Art. 6 Abs. 1 Buchstaben b und c DSGVO.",
+          "Für Shop und Checkout verwenden wir technisch notwendige Cookies: __Host-cmj_shop_session grundsätzlich bis zu 24 Stunden sowie __Host-cmj_checkout grundsätzlich bis spätestens zwei Stunden nach Ablauf der Stripe-Sitzung. Sie werden mit Secure, HttpOnly, SameSite=Lax, Path=/ und ohne Domain-Attribut gesetzt; serverseitig werden nur Hashwerte gespeichert. Rechtsgrundlage für den Endgerätezugriff ist § 25 Abs. 2 TDDDG."
+        ]
+      },
+      {
+        "heading": "5. Empfänger und Drittlandverarbeitung",
+        "paragraphs": [
+          "Empfänger können IONOS, Stripe, Klarna, Brevo, Deutsche Post AG sowie gesetzlich berechtigte Behörden und Berater sein. Mit Auftragsverarbeitern werden erforderliche Verträge geschlossen.",
+          "Stripe, Klarna und deren Unterauftragnehmer können Daten außerhalb der EU oder des EWR verarbeiten. Maßgeblich sind die jeweils anwendbaren Datenschutzinformationen und Übermittlungsgrundlagen der Anbieter.",
+          "Ein einfacher Link zu Instagram überträgt beim bloßen Seitenaufruf keine Daten. Erst beim Anklicken gelten die Datenschutzbestimmungen der Plattform."
+        ]
+      },
+      {
+        "heading": "6. Speicherdauer",
+        "paragraphs": [
+          "Wir speichern Daten nur so lange, wie sie für Vertrag, Sicherheit oder gesetzliche Nachweise benötigt werden. Handels- und steuerrechtliche Unterlagen werden für die vorgeschriebene Dauer aufbewahrt. Sonstige Vertragsdaten werden nach Ablauf der gesetzlichen Verjährungsfristen gelöscht, sofern keine offene Auseinandersetzung eine längere Speicherung erfordert.",
+          "Technische Sitzungen, Tokens, Rate-Limit- und Fehlerdaten werden nach Ablauf ihrer Schutzfrist gelöscht oder anonymisiert. Webhook-Rohdaten werden nach sicherer Verarbeitung und Ablauf der kurzen technischen Nachweisfrist gelöscht."
+        ]
+      },
+      {
+        "heading": "7. Ihre Rechte",
+        "paragraphs": [
+          "Sie haben unter den gesetzlichen Voraussetzungen Rechte auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch sowie das Recht, eine Einwilligung für die Zukunft zu widerrufen. Außerdem können Sie sich bei einer Datenschutzaufsichtsbehörde beschweren. Anfragen richten Sie an kontakt@carmaja-perlen.de."
+        ]
+      },
+      {
+        "heading": "Serverseitiger Warenkorb",
+        "paragraphs": [
+          "Eine anonyme Shopsitzung ordnet den Warenkorb für 24 Stunden zu. Gespeichert werden Produktkennungen, Mengen, Warenkorbversion und die zur sicheren Bearbeitung erforderlichen Vorgangskennungen. Kein Kundenkonto und keine geräteübergreifende Synchronisierung."
+        ]
+      },
+      {
+        "heading": "Freiwillige Tagesbesucherstatistik",
+        "paragraphs": [
+          "Verantwortlich ist die im Impressum genannte Shopbetreiberin. Datenschutzkontakt: kontakt@carmaja-perlen.de. Mit Ihrer freiwilligen Einwilligung zählen wir, wie viele Browser unsere Website an einem Kalendertag (Europe/Berlin) besuchen. Die Messung startet erst nach „Statistik erlauben“. Ablehnen hat keine Nachteile für die Nutzung oder den Einkauf.",
+          "Rechtsgrundlagen sind § 25 Absatz 1 TDDDG für Speicherung und Zugriff auf die Tageskennung sowie Artikel 6 Absatz 1 Buchstabe a DSGVO für die damit verbundene Verarbeitung. Die Messung ist von notwendigen Shop- und Anmeldecookies sowie dem bisherigen aggregierten Seitenaufrufzähler getrennt."
+        ]
+      },
+      {
+        "heading": "Daten und Speicherfristen",
+        "paragraphs": [
+          "Das Cookie carmaja_daily_visitor enthält eine zufällige Tageskennung, das Datum und eine Empfangsbestätigung. Es läuft um die nächste Berliner Mitternacht ab. Es gibt keine dauerhafte Besucherkennung. Andere Browser oder Geräte und gelöschte Cookies können weitere Zählungen verursachen. Gezählt werden nur zustimmende Browser mit den nötigen Browserfunktionen; die Zahl entspricht daher weder allen Besuchern noch eindeutig erkannten Personen.",
+          "Auf dem Server speichern wir nur einen aus Tagesdatum und Kennung abgeleiteten Prüfwert gegen Doppelzählungen sowie Tagesanzahlen. IP-Adressen, Geräteinformationen, besuchte Seiten, Referrer, Bestell- und Login-Daten werden nicht in dieser Statistik gespeichert oder zusammengeführt. Der übermittelte Seitenpfad wird nur auf eine öffentliche Seite geprüft und nicht gespeichert. Technisch notwendige Verbindungsdaten und Hostingprotokolle sind davon getrennt; hierfür gelten die übrigen Hostingangaben dieser Datenschutzerklärung.",
+          "Eine zeitgesteuerte Bereinigung entfernt Prüfwerte des Vortags aus dem laufenden Statistiksystem im normalen Betrieb spätestens um 00:15 Uhr Europe/Berlin, auch ohne erneuten Besuch. Fällt sie aus, wird die Zählung bei mehr als 30 Minuten altem Wartungsnachweis gesperrt. Überfällige Prüfwerte werden nach Behebung unverzüglich entfernt. Die Tagesanzahlen enthalten keine Kennungen und bleiben für zeitliche Vergleiche erhalten; vorhandene aggregierte Statistiken werden nicht verändert.",
+          "IONOS bewahrt automatische Sicherungskopien und Serverlogs für 14 Tage auf und löscht sie anschließend automatisch. Serverseitige Tagesprüfwerte können deshalb in einer Sicherungskopie noch bis zu 14 Tage nach deren Erstellung enthalten sein, auch wenn sie im laufenden System bereits gelöscht wurden. Die tägliche Bereinigung entfernt diese Kopien nicht. Solche Kopien werden nicht für die Besucherzählung ausgewertet; nach einer Wiederherstellung werden alte Tagesprüfwerte vor erneuter Erfassung bereinigt. Eigene Statistikexporte enthalten ausschließlich kennungsfreie Tagesanzahlen.",
+          "Das notwendige Cookie carmaja_analytics_consent speichert Ihre Wahl, die Textversion und den Entscheidungszeitpunkt für 180 Tage, ohne zufällige Nutzerkennung. Es verhindert wiederholte Nachfragen und setzt Ihre Entscheidung um. Rechtsgrundlagen hierfür sind § 25 Absatz 2 Nummer 2 TDDDG sowie Artikel 6 Absatz 1 Buchstabe c DSGVO in Verbindung mit Artikel 7 DSGVO. Ablehnung und Zustimmung haben dieselbe Speicherdauer. Bei einer neuen Textversion oder nach Ablauf fragen wir erneut."
+        ]
+      },
+      {
+        "heading": "Empfänger, Widerruf und Rechte",
+        "paragraphs": [
+          "Die Statistik wird auf unserem IONOS-Webhosting verarbeitet. Es wird dafür kein zusätzlicher Analysedienst oder Werbenetzwerk eingebunden. Für automatische Sicherungskopien und Serverlogs gilt die oben beschriebene Aufbewahrung von 14 Tagen. Die übrigen Angaben zu IONOS und zur Auftragsverarbeitung finden Sie in den Hostingabschnitten dieser Datenschutzerklärung.",
+          "Über „Statistik-Einstellungen“ im Footer können Sie Ihre Wahl ändern. Bei erteilter Zustimmung steht dort außerdem „Statistik-Zustimmung widerrufen“ direkt bereit. Der Widerruf löscht die Tageskennung im Browser sofort und beendet weitere Zählanfragen. Bereits rechtmäßig verarbeitete Daten bleiben vom Widerruf unberührt. Bereits gezählte Tagesanzahlen lassen sich keiner Person zuordnen und werden nicht zurückgerechnet; der serverseitige Prüfwert verbleibt bis zur beschriebenen Bereinigung. Ein bereits abgesendeter Request kann noch abgeschlossen werden.",
+          "Ihre weiteren Rechte, insbesondere Auskunft, Berichtigung, Löschung, Einschränkung und Beschwerde bei einer Aufsichtsbehörde, sind in den übrigen Abschnitten dieser Datenschutzerklärung beschrieben. Eine neue persönliche Kennung zur Identifizierung anonymer Tagesanzahlen wird nicht angelegt."
+        ]
+      }
+    ],
+    "withdrawal": [
+      {
+        "heading": "Widerrufsrecht",
+        "paragraphs": [
+          "Sie haben das Recht, diesen Vertrag binnen vierzehn Tagen ohne Angabe von Gründen zu widerrufen. Die Frist beginnt an dem Tag, an dem Sie oder ein von Ihnen benannter Dritter, der nicht Beförderer ist, die Ware erhalten haben.",
+          "Um zu widerrufen, informieren Sie Carolin Buchner, handelnd unter Carmaja-Perlen, Bubenheim 170, 91757 Treuchtlingen, Deutschland, E-Mail kontakt@carmaja-perlen.de, Telefon 01523 3671027, mit einer eindeutigen Erklärung, zum Beispiel per Brief oder E-Mail.",
+          "Sie können auch das Musterformular oder die dauerhaft erreichbare Schaltfläche „Vertrag widerrufen“ auf dieser Seite verwenden. Nach Prüfung Ihrer Angaben senden Sie die Erklärung mit „Widerruf bestätigen“ ab. Sie erhalten unverzüglich eine elektronische Eingangsbestätigung mit Inhalt, Datum und Uhrzeit. Zur Fristwahrung genügt die rechtzeitige Absendung des Widerrufs."
+        ]
+      },
+      {
+        "heading": "Folgen des Widerrufs",
+        "paragraphs": [
+          "Wir erstatten alle erhaltenen Zahlungen einschließlich der Kosten unserer Standardlieferung unverzüglich und spätestens binnen vierzehn Tagen nach Eingang des Widerrufs. Wir verwenden grundsätzlich dasselbe Zahlungsmittel wie bei der ursprünglichen Zahlung und berechnen keine Erstattungsentgelte.",
+          "Wir dürfen die Rückzahlung verweigern, bis wir die Ware zurückerhalten haben oder Sie deren Rücksendung nachweisen, je nachdem, was früher eintritt.",
+          "Sie müssen die Ware spätestens binnen vierzehn Tagen nach Ihrem Widerruf an die oben genannte Anschrift absenden. Wir tragen die unmittelbaren Rücksendekosten innerhalb Deutschlands. Bitte kontaktieren Sie uns zur Abstimmung des Rücksendewegs; die Widerrufsfrist hängt davon nicht ab.",
+          "Für einen Wertverlust müssen Sie nur aufkommen, wenn er durch einen zur Prüfung von Beschaffenheit, Eigenschaften und Funktionsweise nicht notwendigen Umgang mit der Ware entstanden ist."
+        ]
+      },
+      {
+        "heading": "Muster-Widerrufsformular",
+        "paragraphs": [
+          "An: Carolin Buchner, Carmaja-Perlen, Bubenheim 170, 91757 Treuchtlingen, Deutschland, E-Mail kontakt@carmaja-perlen.de.",
+          "Hiermit widerrufe(n) ich/wir (*) den von mir/uns (*) abgeschlossenen Vertrag über den Kauf der folgenden Ware. Bitte geben Sie Ware, Bestell- und Erhaltungsdatum, Name, Anschrift und Datum an. Eine Unterschrift ist nur bei Mitteilung auf Papier erforderlich. (*) Unzutreffendes streichen."
+        ]
+      },
+      {
+        "heading": "Widerruf einzelner Positionen und Mengen – zur Prüfung",
+        "paragraphs": [
+          "Sie können die Bestellung insgesamt oder einzelne Bestellpositionen und Mengen widerrufen. Die elektronische Funktion zeigt nach der Identifikation die Positionen an und verlangt anschließend Ihre ausdrückliche Bestätigung. Ungeklärte Angaben werden als Erklärung zur manuellen Prüfung gespeichert und elektronisch bestätigt."
+        ]
+      }
+    ],
+    "shipping": [
+      {
+        "heading": "Versand",
+        "paragraphs": [
+          "Wir liefern ausschließlich innerhalb Deutschlands als Maxibrief der Deutschen Post bis 1.000 g. Selbstabholung und Lieferung an Packstationen werden nicht angeboten.",
+          "Versandkosten je Bestellung: 2,70 €. Lieferzeit: voraussichtlich 2 bis 4 Werktage nach endgültiger Zahlungsbestätigung. Die Basis-Sendungsverfolgung enthält regelmäßig keinen Zustellnachweis; Haftung oder Versicherung sind nicht enthalten. Ihre gesetzlichen Ansprüche gegen uns werden dadurch nicht beschränkt.",
+          "Versand einmalig 2,70 € je Bestellung mit insgesamt höchstens 10 Armbändern, als gemeinsame Sendung ohne Teillieferungen."
+        ]
+      },
+      {
+        "heading": "Zahlung",
+        "paragraphs": [
+          "Die Zahlung erfolgt über Stripe. Verfügbar sind Kredit- und Debitkarte, Apple Pay und Google Pay auf Kartenbasis, Klarna und SEPA-Lastschrift.",
+          "Mit „zahlungspflichtig bestellen“ geben Sie ein verbindliches Kaufangebot ab und autorisieren die Zahlung. Das Angebot wird erst nach endgültiger Zahlungsbestätigung durch Stripe angenommen. Anschließend erhalten Sie unverzüglich die Bestellbestätigung.",
+          "Bei laufender SEPA-Zahlung bleiben die bestellten Mengen reserviert. Bestellung und Versandfreigabe entstehen erst nach endgültig bestätigtem Zahlungserfolg. Eine Erstattung oder ein Widerruf ist keine automatische Wiedereinlagerung."
+        ]
+      },
+      {
+        "heading": "Rücksendung nach Widerruf",
+        "paragraphs": [
+          "Rücksendeanschrift: Carolin Buchner, Carmaja-Perlen, Bubenheim 170, 91757 Treuchtlingen, Deutschland.",
+          "Wir tragen die unmittelbaren Kosten einer Rücksendung nach wirksamem Widerruf innerhalb Deutschlands. Bitte kontaktieren Sie uns zur Abstimmung des Rücksendewegs. Ihr Widerrufsrecht wird dadurch nicht eingeschränkt."
+        ]
+      }
+    ]
+  },
+  "contentHash": "96f08891e90800ff92d53e3db57dbafbbe68995c41a72451094c24fe89dbf670"
+}

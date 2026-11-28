@@ -11,9 +11,10 @@ function bundles(target = 'test') {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const exports = {};
-  vm.runInNewContext(output, { exports, require(name) {
+  vm.runInNewContext(output, { exports, process: { env: { NEXT_PUBLIC_DAILY_VISITORS_ENABLED: 'false' } }, require(name) {
     if (name === '@/lib/legal-bundles.mjs') return legal;
     if (name === '@/config/site-target') return { siteTarget: { name: target } };
+    if (name === '@/content/daily-visitors-legal-v8.json') return { default: JSON.parse(readFileSync(new URL('../../content/daily-visitors-legal-v8.json', import.meta.url), 'utf8')) };
     throw new Error('Unexpected import');
   } });
   return exports;
