@@ -22,7 +22,7 @@ function carmaja_cart_quantity(array $items): int
         }
         // Check before addition: even manipulated large integers cannot overflow.
         if ($item['quantity'] > CARMAJA_CART_MAX_QUANTITY - $quantity) {
-            throw new CarmajaCommerceException('cart_quantity_limit', 'Maximal 10 Armbänder je Bestellung. Bitte die Gesamtmenge reduzieren.', 422);
+            throw new CarmajaCommerceException('cart_quantity_limit', 'Maximal 10 Artikel je Bestellung. Ein Set zählt als ein Artikel. Bitte die Gesamtmenge reduzieren.', 422);
         }
         $quantity += $item['quantity'];
     }

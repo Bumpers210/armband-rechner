@@ -71,7 +71,7 @@ test('Production runtime and legal contract stay gated except for the approved s
   const legal = approvedLegalBundle();
   assert.equal(legal.id, contract.shop.legalBundleId);
   assert.equal(legal.id, template.legalBundleId);
-  assert.equal(legal.contentHash, 'ed7713ce8d6c9f16b320f1376303df7f38c306177793a9c5beeb548b9455d752');
+  assert.equal(legal.contentHash, '0854170422bbb0540a14884682b1a9bbbdb352290eb3c02626234d0954b9f079');
   assert.equal(template.status, 'not_approved');
   assert.deepEqual(template.selectedProducts, []);
   const publisherFlags = new Set(['publisherEnabled', 'automaticWebsiteDeployment']);

@@ -57,11 +57,11 @@ test("Produktionsvertrag bindet Worker, Versand, Legal Bundle und drei Zahlungsa
   assert.equal(deployment.shop.salesModel, "stocked_collection");
   assert.equal(cutover.shippingAmountMinor, 270);
   assert.match(runtime, /'shippingAmountMinor'\s*=>\s*270/);
-  assert.equal(deployment.shop.legalBundleId, "cmj-production-legal-2026-10-25-v7");
+  assert.equal(deployment.shop.legalBundleId, "cmj-production-legal-2026-11-28-v8");
   assert.equal(cutover.legalBundleId, deployment.shop.legalBundleId);
   assert.equal(cutover.status, "not_approved");
   assert.deepEqual(cutover.selectedProducts, []);
-  assert.match(runtime, /cmj-production-legal-2026-10-25-v7/);
+  assert.match(runtime, /cmj-production-legal-2026-11-28-v8/);
   assert.equal(deployment.paths.worker, "/home/www/carmaja-private-shop/worker.php");
   assert.equal(deployment.paths.backupCli, "/home/www/carmaja-private-shop/backup.php");
   assert.equal(deployment.paths.backupDirectory, "/home/www/carmaja-private-shop/backups");

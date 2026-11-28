@@ -2,7 +2,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Cart, CART_MAX_QUANTITY, CART_QUANTITY_MESSAGE, cartQuantity, money, readCart, replaceCart, shopApiOrigin, shopContext } from "@/lib/cart-client";
+import { Cart, CART_MAX_QUANTITY, CART_QUANTITY_NOTICE, CART_QUANTITY_MESSAGE, cartQuantity, money, readCart, replaceCart, shopApiOrigin, shopContext } from "@/lib/cart-client";
 
 export function ShopCartLink() {
   const [count, setCount] = useState<number | null>(null);
@@ -101,7 +101,7 @@ export function ShopCart({ productPreviews = [] }: { productPreviews?: CartProdu
               : <div className="cart-item-media">{thumbnail}</div>}
             <div className="cart-item-details">
               <h2>{preview ? <Link href={preview.href}>{name}</Link> : name}</h2>
-              <p className="cart-unit-price">{item.priceMinor !== undefined ? `${money(item.priceMinor)} je Armband` : "Preis nicht verfügbar"}</p>
+              <p className="cart-unit-price">{item.priceMinor !== undefined ? `${money(item.priceMinor)} je Artikel` : "Preis nicht verfügbar"}</p>
               <div className="cart-item-controls">
                 <label>Menge <input aria-label={`Menge ${name}`} type="number" min={1} max={Math.max(1, CART_MAX_QUANTITY - cartQuantity(cart.items) + item.quantity)} step={1} value={item.quantity} disabled={busy}
                   onChange={(event) => void change(item.productId, Number(event.target.value))} /></label>
@@ -123,14 +123,14 @@ export function ShopCart({ productPreviews = [] }: { productPreviews?: CartProdu
       {cart && cart.items.length > 0 ? <aside className="cart-summary" aria-label="Bestellübersicht">
         <h2>Deine Auswahl</h2>
         <dl>
-          <div><dt>Armbänder</dt><dd>{cartQuantity(cart.items)}</dd></div>
+          <div><dt>Artikel</dt><dd>{cartQuantity(cart.items)}</dd></div>
           <div><dt>Warenwert</dt><dd>{cart.totalMinor === null ? "nicht verfügbar" : money(cart.totalMinor - cart.shippingMinor)}</dd></div>
           <div><dt>Versand einmalig</dt><dd>{money(cart.shippingMinor)}</dd></div>
           <div className="cart-grand-total"><dt>Gesamt</dt><dd>{cart.totalMinor === null ? "nicht verfügbar" : money(cart.totalMinor)}</dd></div>
         </dl>
         <button className="shop-buy-button" type="button" disabled={busy || !cart.canCheckout || quantityLimitExceeded} onClick={() => void checkout()}>
           {busy ? "Wird verarbeitet …" : "Weiter zur Zahlung"}</button>
-        <p className="cart-summary-note">Maximal {CART_MAX_QUANTITY} Armbänder insgesamt je Bestellung. Erst beim Checkout wird deine Auswahl reserviert.</p>
+        <p className="cart-summary-note">{CART_QUANTITY_NOTICE} Erst beim Checkout wird deine Auswahl reserviert.</p>
       </aside> : null}
     </div>
   </section>;
