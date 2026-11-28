@@ -1,12 +1,18 @@
 # Tagesbesucher: Datenschutz- und Betriebsnachweise
 
-## Fortschreibung: freigegebener Betriebsnachweis läuft
+## Fortschreibung: Bereitstellung und offene Restprüfung
 
-Der spätere Auftrag vom 28. November 2026 erlaubt die autonomen Cron-/Alarmtests
-bis zur Statistik-Liveschaltung nach bestandenen Gates. Der aktuelle,
-noch unvollständige [IONOS-Nachweis](daily-visitors-live-operations.md) ersetzt
-die nachfolgenden historischen Wartepunkte, nicht deren Abnahmekriterien.
-Bestehende Statistikdaten bleiben erhalten; die Erfassung ist weiterhin aus.
+Der spätere Auftrag vom 28. November 2026 erlaubt ausdrücklich die vorzeitige
+Statistik-Liveschaltung bei weiterhin offenem echten Mitternachtsnachweis.
+Website, Statistikhosting, private Wartung und Datenschutz-v9-Bindung sind
+bereitgestellt; die Zählung ist seit 23:29:10 Uhr Europe/Berlin live und die
+Einwilligungs-/Deduplizierungs-/Widerrufskette live geprüft.
+Der aktuelle [IONOS-Nachweis](daily-visitors-live-operations.md)
+enthält den tatsächlichen Erfassungsstatus, die erfolgreichen Prüfungen und
+die offenen Restpunkte. Er ersetzt die nachfolgenden historischen Wartepunkte,
+nicht die Pflicht zur wahrheitsgemäßen Kennzeichnung fehlender Nachweise.
+Bestehende Statistikdaten bleiben erhalten. Mitternacht und anschließender
+Cleanup der dafür weiterlaufenden isolierten Testressourcen sind noch offen.
 
 ## Historische lokale Vorbereitung
 

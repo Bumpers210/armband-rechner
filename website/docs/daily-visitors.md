@@ -1,10 +1,22 @@
 # Tagesbesucher – lokale Vorbereitung, 28. November 2026
 
 Aktueller Folgestand: [laufender IONOS-Betriebsnachweis](daily-visitors-live-operations.md).
-Die Betreiberseite hat inzwischen autonome Cron-/Alarmtests bis zur
-Liveschaltung beauftragt. Noch keine Aktivierung: reale Betriebsnachweise und
-neue Datenschutz-/Legal-Bundle-Bindung müssen zuvor vollständig bestehen.
-Die folgenden Vorbereitungs- und Freigabestände bleiben als Historie erhalten.
+Am 28. November wurden Website, Statistikhosting und Datenschutz-Bundle v9 aus
+`80c3d1066daf6087cb21e18a44abd3890d49186a` bereitgestellt. Die Betreiberseite
+erlaubt die vorzeitige Aktivierung ausdrücklich; der echte Mitternachtsnachweis
+bleibt davon getrennt offen. Erfassungsstatus und tatsächliche Laufnachweise
+stehen im verlinkten Betriebsprotokoll. Die nachfolgenden Vorbereitungs- und
+Freigabestände sind historische Stände, keine erneute Aktivierungssperre.
+
+Produktiver Pfadvertrag: Konfiguration
+`/home/www/carmaja-production-stats-maintenance/config/daily-visitors.php`,
+Daten `data/daily-visitors.json` unter derselben privaten Wurzel. Die Hosting-
+Variablen `CARMAJA_DAILY_VISITORS_CONFIG` und `CARMAJA_DAILY_VISITORS_FILE`
+binden Schreiber und geschützte Ansicht an dieselbe Datei. Produktive Cronjobs
+verwenden den protokollierenden Wrapper `program/daily-visitors-scheduled.php`
+mit `prune` (`*/15`) und `observe` (`*/5`), nicht den direkten historischen
+Vorlagenbefehl unten. Rückfallsicherungen bleiben privat, Zähler werden nicht
+zurückgespielt oder gelöscht.
 
 Fortschreibung nach PR #128: [Datenschutz-/Betriebsnachweise](daily-visitors-operations.md).
 Die Vorbereitung ist auf `main` integriert, aber nicht bereitgestellt oder

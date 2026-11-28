@@ -1,7 +1,19 @@
 # Tagesbesucherstatistik: Datenschutz und Aufbewahrung
 
-Stand: 28. November 2026. **Datenschutzfreigabe bestätigt; technische
-Bereitstellung und Aktivierung weiterhin gesperrt.**
+Stand: 28. November 2026. **Datenschutzfreigabe bestätigt; Datenschutz v9
+bereitgestellt und hashgebunden.**
+
+Aktuelle Fortschreibung: `cmj-production-legal-2026-11-28-v9` ist auf Website,
+Archiv und in der aktiven Shop-Runtime zugeordnet. Der kanonische Inhalt und
+alle 37 Datenschutzüberschriften/-absätze wurden geprüft. Alte Bundle-Einträge,
+Archive und Bestellnachweise bleiben erhalten; v9 wurde ergänzend registriert.
+Die Betreiberseite hat die vorzeitige Aktivierung ausdrücklich freigegeben,
+während der echte Berliner Mitternachtsnachweis offen bleibt. Daher bezeichnet
+`approved` die Veröffentlichungsfreigabe, das separate Betriebsfeld weiterhin
+`accepted_with_open_midnight` und `midnightProof=not_run`. Maßgeblicher Status:
+[Betriebsprotokoll](daily-visitors-live-operations.md). Die folgenden Angaben
+beschreiben die frühere lokale Vorbereitung und werden nicht als aktuelle
+Aktivierungssperre oder als bereits bestandene vollständige Betriebsabnahme gelesen.
 
 ## Grundlage und Freigabezuordnung
 
