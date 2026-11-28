@@ -107,6 +107,17 @@ Erneute vollständige Node-Regression, Lint, Testexport und Produktionsbuild mit
 deaktivierter Statistik bestanden. Die Aktivierung mit weiterhin ausstehender
 Betriebsfreigabe bricht zusätzlich wie vorgesehen schon vor dem Build ab.
 
+Zusätzlicher Grenztest vor der Mitternachtsprobe: Der bisherige Wächter meldete
+Vortagsprüfwerte bereits um 00:00 als Fehler, obwohl die vereinbarte Löschfrist
+bis 00:15 läuft. Der Fehler wurde zuerst mit einem fehlschlagenden künstlichen
+Test nachgewiesen. Nur Vortagswerte dürfen nun bei frischer Wartung bis
+ausschließlich 00:15 verbleiben. Ab 00:15, bei älteren Restorewerten, über 30
+Minuten Wartungsalter oder Abbruchresten bleibt der Alarm aktiv. Winter- und
+Sommerzeitgrenzen und bytegleiche lesende Prüfung sind abgedeckt.
+PHP-Retest: 58 Betriebs-, 95 Tagesbesucher- und 93 Berichtsprüfungen bestanden;
+fünf POSIX-Prüfungen bleiben dem neuen Linux-CI-Lauf vorbehalten. Kein Eingriff
+in laufende Produktionsdaten oder den produktiven Helper.
+
 ## Noch vor Live erforderlich
 
 Die bereits bestätigten Datenschutztexte sind lokal vollständig in der

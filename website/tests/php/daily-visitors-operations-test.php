@@ -98,9 +98,27 @@ try {
         cdv_maintain($fixture, $stamp); cdv_record($fixture, cdv_day($stamp), str_repeat('d', 64), $stamp);
         $counts = cdv_read($fixture)['days'];
         $next = $stamp->modify('tomorrow')->setTime(0, 15);
+        $unchanged = file_get_contents($fixture);
+        dvo_check(cdv_retention_healthy($fixture, $next->setTime(0, 0)), 'No false midnight alarm before the agreed cleanup deadline');
+        dvo_check(cdv_retention_healthy($fixture, $next->modify('-1 second')), 'Fresh previous-day keys are allowed only until 00:15 Berlin');
+        dvo_check(!cdv_retention_healthy($fixture, $next), 'Keys remaining at 00:15 Berlin must alarm');
+        dvo_check(file_get_contents($fixture) === $unchanged, 'Deadline observation never changes counts or keys');
         cdv_maintain($fixture, $next); cdv_maintain($fixture, $next);
         dvo_check(cdv_read($fixture)['seen'] === [] && cdv_read($fixture)['days'] === $counts, 'Rollover without a visitor is repeatable and preserves counts');
     }
+    $deadlineFile = $root . '/deadline.json';
+    $early = new DateTimeImmutable('2026-11-29T00:05:00+01:00');
+    $yesterday = $early->modify('-10 minutes');
+    cdv_maintain($deadlineFile, $yesterday); cdv_record($deadlineFile, cdv_day($yesterday), str_repeat('1', 64), $yesterday);
+    $state = cdv_read($deadlineFile); $state['maintenanceAt'] = $early->getTimestamp() - 1801;
+    file_put_contents($deadlineFile, json_encode($state));
+    dvo_check(!cdv_retention_healthy($deadlineFile, $early), 'Midnight window never relaxes the 30-minute maintenance limit');
+    $state['maintenanceAt'] = $early->getTimestamp(); $state['activeDay'] = '2026-11-27'; $state['days']['2026-11-27'] = 1;
+    file_put_contents($deadlineFile, json_encode($state));
+    dvo_check(!cdv_retention_healthy($deadlineFile, $early), 'Older restored keys are never covered by the midnight window');
+    $state['activeDay'] = cdv_day($yesterday); file_put_contents($deadlineFile, json_encode($state));
+    $deadlineFragment = $deadlineFile . '.tmp-' . str_repeat('f', 24); file_put_contents($deadlineFragment, 'synthetic');
+    dvo_check(!cdv_retention_healthy($deadlineFile, $early), 'Abandoned writes still alarm inside the midnight window');
     [$exit, $out, $err] = $run('export-aggregates');
     $export = json_decode($out, true, 32, JSON_THROW_ON_ERROR);
     dvo_check($exit === 0 && $err === '' && array_keys($export) === ['version', 'kind', 'days'], 'Backup projection is an exact identifier-free allowlist');
