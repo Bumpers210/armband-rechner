@@ -145,6 +145,37 @@ test("Redigierte Produktdaten behalten die Originaltexte und deren Formatierung 
   assert.equal(withProductEditorial(republished), republished);
 });
 
+test("die zehn geprüften Sets zeigen beide Umfänge, individuelle Alt-Texte und nur Rechtschreibkorrekturen", async () => {
+  const catalog = JSON.parse(await source("content/products.json"));
+  const sets = catalog.products.filter(({ sku }) => /^CP-2026-00(?:2[4-9]|3[0-3])$/.test(sku));
+  assert.equal(sets.length, 10);
+
+  const altTexts = new Set();
+  for (const original of sets) {
+    const product = { ...original, publicTitle: original.title };
+    const result = withProductEditorial(product);
+    const sizes = original.description.match(/für Erwachsene mit (ca\. [\d,]+ cm) Umfang und einem Armband für Kinder mit (ca\. [\d,]+ cm) Umfang/);
+    assert.ok(sizes, original.sku);
+    assert.equal(result.displaySize, `Erwachsene: ${sizes[1]} · Kinder: ${sizes[2]}`, original.sku);
+
+    let expectedDescription = original.description.replace("Bitte beachten Sie das die", "Bitte beachten Sie, dass die");
+    if (original.sku === "CP-2026-0031") expectedDescription = expectedDescription.replaceAll("Flourit", "Fluorit");
+    if (original.sku === "CP-2026-0033") expectedDescription = expectedDescription.replace("Gute Laune", "gute Laune");
+    assert.equal(result.description, expectedDescription, original.sku);
+    assert.equal(result.publicTitle, original.title);
+    assert.deepEqual(result.images.map(({ src }) => src), original.images.map(({ src }) => src));
+    for (const [index, image] of result.images.entries()) {
+      assert.notEqual(image.alt, original.images[index].alt);
+      assert.doesNotMatch(image.alt, /Bild \d+ von \d+/);
+      assert.equal(altTexts.has(image.alt), false);
+      altTexts.add(image.alt);
+    }
+
+    const republished = { ...product, sourceHash: "a".repeat(64) };
+    assert.equal(withProductEditorial(republished), republished);
+  }
+});
+
 test("der Produktoutput nutzt nur oeffentliche, websitegenerierte Werte", async () => {
   const publicProducts = await source("lib/public-products-v2.mjs");
   const detail = await source("app/armbaender/[slug]/page.tsx");
