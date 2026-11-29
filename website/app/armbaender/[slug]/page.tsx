@@ -121,7 +121,7 @@ export async function generateMetadata({
   }
 
   const image = mainProductImage(product);
-  const description = productSummary(product);
+  const description = product.metaDescription ?? productSummary(product);
 
   return {
     title: product.publicTitle,
@@ -172,8 +172,11 @@ export default async function ProductDetailPage({
   const structuredProduct = siteTarget.isTest || product.custom ? undefined : productStructuredData(product);
   const structuredInquiry = !siteTarget.isTest && product.custom ? inquiryPageStructuredData(product) : null;
   const organization = siteTarget.isTest ? null : merchantOrganizationStructuredData();
+  const roseQuartzSet = product.sku === "CP-2026-0019"
+    ? visibleProducts.find((candidate) => candidate.sku === "CP-2026-0024")
+    : undefined;
   const similarProducts = product.custom ? [] : visibleProducts
-    .filter((candidate) => candidate.sku !== product.sku && !candidate.custom)
+    .filter((candidate) => candidate.sku !== product.sku && candidate !== roseQuartzSet && !candidate.custom)
     .map((candidate) => ({
       candidate,
       score: product.materials.filter((material) => candidate.materials.includes(material)).length * 2
@@ -262,6 +265,9 @@ export default async function ProductDetailPage({
             ) : null}
 
             <ul className="product-guide-links">
+              {roseQuartzSet ? (
+                <li><Link className="v2-text-link" href={productHref(roseQuartzSet)}>Passendes Rosenquarz-Zweier-Set ansehen</Link></li>
+              ) : null}
               <li><Link className="v2-text-link" href="/armbandgroesse/">Armbandgröße ermitteln</Link></li>
               <li><Link className="v2-text-link" href="/material-pflege/">Hinweise zu Material &amp; Pflege</Link></li>
             </ul>
