@@ -15,6 +15,7 @@ export function withProductEditorial(product) {
   return {
     ...product,
     publicTitle: entry.title,
+    metaDescription: entry.metaDescription,
     descriptionTitle: correctSpelling(product.publicTitle),
     description: correctSpelling(product.description),
     descriptionDocument: document && {

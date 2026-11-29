@@ -10,7 +10,7 @@ import { visibleProducts } from "@/content/products";
 export const metadata: Metadata = {
   title: "Natursteinarmbänder kaufen – handgefertigt",
   description:
-    "Entdecke handgefertigte Natursteinarmbänder aus Sodalith, Rosenquarz und weiteren Steinen. Vergleiche Farben, Materialien, Perlengrößen und Umfang.",
+    "Entdecke handgefertigte Natursteinarmbänder und passende Zweier-Sets für Erwachsene und Kinder. Finde dein Armband in deiner Lieblingsfarbe.",
   alternates: {
     canonical: "/armbaender/",
   },
@@ -24,6 +24,9 @@ export const metadata: Metadata = {
 };
 
 export default function ProductsPage() {
+  const firstSet = visibleProducts.find((product) => product.slug.endsWith("-set"));
+  const setsAnchor = "armband-sets";
+
   return (
     <div className="v2-page">
       <SiteHeader />
@@ -38,6 +41,14 @@ export default function ProductsPage() {
               Von mattem Amazonit bis zu tiefblauem Sodalith findest du hier
               handgefertigte Armbänder aus Naturstein. Die Produktseiten zeigen
               die Perlen im Detail und geben dir Auskunft über Material und Größe.
+              {firstSet ? (
+                <>
+                  <br />
+                  <a className="v2-text-link" href={`#${setsAnchor}`}>
+                    Armband-Sets für Erwachsene und Kinder
+                  </a>
+                </>
+              ) : null}
             </p>
           </div>
         </section>
@@ -53,7 +64,11 @@ export default function ProductsPage() {
                 </p>
               </div>
             ) : (
-              <ProductList products={visibleProducts} prioritizeFirstImage />
+              <ProductList
+                products={visibleProducts}
+                prioritizeFirstImage
+                anchor={firstSet ? { id: setsAnchor, slug: firstSet.slug } : undefined}
+              />
             )}
           </div>
         </section>
