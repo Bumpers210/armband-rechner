@@ -59,14 +59,22 @@ export function StatisticsConsent() {
   return (
     <div className="statistics-consent-shell">
       {open && <section className="statistics-consent" aria-labelledby="statistics-consent-heading">
-        <h2 id="statistics-consent-heading" ref={heading} tabIndex={-1}>{policy.title}</h2>
-        {policy.status !== "approved" && <p className="statistics-consent-draft">{policy.status === "approved_pending_operations" ? "Lokale Testvorschau – Datenschutzfreigabe bestätigt, technische Aktivierung noch gesperrt." : "Lokale Testvorschau – Datenschutzfreigabe ausstehend."}</p>}
-        <p>{policy.summary}</p>
-        <p>{policy.choiceNotice}</p>
-        <p><Link href="/datenschutz/">Details zur Tagesbesucherstatistik</Link> · <Link href="/impressum/">Impressum</Link></p>
+        <div className="statistics-consent-copy">
+          <h2 id="statistics-consent-heading" ref={heading} tabIndex={-1}>Dürfen wir Besuche zählen?</h2>
+          {policy.status !== "approved" && <p className="statistics-consent-draft">{policy.status === "approved_pending_operations" ? "Lokale Testvorschau – Datenschutzfreigabe bestätigt, technische Aktivierung noch gesperrt." : "Lokale Testvorschau – Datenschutzfreigabe ausstehend."}</p>}
+          <p>Mit einem Statistik-Cookie zählen wir deinen Besuch einmal am Tag. Ohne Werbung oder persönliche Profile – freiwillig und jederzeit änderbar.</p>
+        </div>
         <div className="statistics-consent-actions">
-          <button type="button" onClick={() => choose("allow")}>Statistik erlauben</button>
-          <button type="button" onClick={() => choose("deny")}>Statistik ablehnen</button>
+          <button type="button" aria-label="Statistik erlauben" onClick={() => choose("allow")}>Erlauben</button>
+          <button type="button" aria-label="Statistik ablehnen" onClick={() => choose("deny")}>Ablehnen</button>
+        </div>
+        <div className="statistics-consent-info">
+          <details className="statistics-consent-details">
+            <summary>Mehr erfahren</summary>
+            <p>{policy.summary}</p>
+            <p>{policy.choiceNotice}</p>
+          </details>
+          <div className="statistics-consent-links"><Link href="/datenschutz/">Datenschutz</Link><Link href="/impressum/">Impressum</Link></div>
         </div>
       </section>}
       <p className="statistics-consent-result" role="status">{message}</p>
