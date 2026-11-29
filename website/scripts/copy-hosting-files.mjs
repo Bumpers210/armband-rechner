@@ -1,5 +1,7 @@
-import { access, cp, mkdir, readdir, rm } from "node:fs/promises";
+import { access, cp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { merchantCatalogFilename, merchantCatalogProjection } from "../lib/merchant-feed.mjs";
+import { withProductEditorial } from "../lib/product-editorial.mjs";
 import { loadPublicProductsV2 } from "../lib/public-products-v2.mjs";
 import { verifySiteImages } from "./generate-site-images.mjs";
 import { generateProductPreviews } from "./generate-product-previews.mjs";
@@ -65,6 +67,10 @@ if (siteTarget === "test" || siteTarget === "production") {
   const imageRoot = fixtureImages ?? path.join(projectRoot, "public", "images", "products");
   const { products } = loadPublicProductsV2(productsFile, imageRoot);
   console.log(`${await generateProductPreviews(products, outputDirectory)} kleine Produktvorschaubilder erzeugt.`);
+  if (!isTest) {
+    const catalog = merchantCatalogProjection(products.map(withProductEditorial));
+    await writeFile(path.join(outputDirectory, merchantCatalogFilename), JSON.stringify(catalog) + "\n");
+  }
 }
 
 await rm(path.join(outputDirectory, "armbaender", "__empty"), {

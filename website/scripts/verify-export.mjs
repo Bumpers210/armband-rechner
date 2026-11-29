@@ -1,6 +1,8 @@
 import { access, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
+import assertDeep from "node:assert/strict";
 
+import { merchantCatalogFilename, merchantCatalogProjection } from "../lib/merchant-feed.mjs";
 import { withProductEditorial } from "../lib/product-editorial.mjs";
 import { loadPublicProductsV2 } from "../lib/public-products-v2.mjs";
 
@@ -84,6 +86,14 @@ const clickPhp = await readOutputFile("click.php");
 const dashboardPhp = await readOutputFile("statistik/index.php");
 const privateDataRules = await readOutputFile("private-data/.htaccess");
 const productsJson = loadPublicProductsV2(productsFile, productImagesDirectory);
+const merchantCatalog = JSON.parse(await readOutputFile(merchantCatalogFilename));
+assertDeep.deepEqual(merchantCatalog, merchantCatalogProjection(productsJson.products.map(withProductEditorial)));
+for (const product of merchantCatalog.products) {
+  assert(sitemapXml.includes(`<loc>${siteUrl}armbaender/${product.slug}/</loc>`),
+    `Feed-Produkt fehlt in der Sitemap: ${product.sku}`);
+  await access(path.join(outputDirectory, "armbaender", product.slug, "index.html"));
+  await access(path.join(outputDirectory, product.image.slice(1)));
+}
 
 assert(
   rootHtml.includes("v2-page") &&

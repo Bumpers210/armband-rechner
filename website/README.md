@@ -50,3 +50,20 @@ ohne Bestandsmenge wiederholt bestellbar, bis sie in der App archiviert werden.
 Der technische Vertrag und die Aktivierungsgrenzen stehen unter
 `docs/collection-availability.md`. Die neuen v4-/Shop-v2-Schalter bleiben bis
 zur Testabnahme deaktiviert.
+
+## Produktfeed lokal prüfen
+
+Im Verzeichnis `website` den Feed mit `node scripts/serve-merchant-feed.mjs`
+starten und `http://127.0.0.1:8787/merchant-feed.xml` abrufen. Der lokale Server
+liefert RSS 2.0 mit den Google-Produktfeldern. Er lädt den veröffentlichten
+Katalog im Checkout des Repositories und liest bei jedem Abruf Preise und
+Verfügbarkeit über die öffentliche Shop-API per GET. Dafür benötigt er Internetzugang.
+
+Der Feed übernimmt direkt kaufbare Artikel einschließlich ausverkaufter Artikel.
+Das Wunscharmband ist ausgeschlossen. Versandkosten werden im Merchant Center
+für Deutschland gepflegt. Der Feed enthält keine Rückgabeangaben. Bei einem
+fehlenden oder ungültigen Angebot antwortet der Server mit HTTP 503, damit kein
+Teilfeed oder alter Preis übertragen wird.
+
+Der Server bindet ausschließlich an die lokale Adresse. Für IONOS ist
+die [Apache-/PHP-Variante](docs/merchant-feed-hosting.md) vorgesehen.
