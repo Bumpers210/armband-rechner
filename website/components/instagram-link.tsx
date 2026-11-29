@@ -22,6 +22,7 @@ export function InstagramLink({ position }: InstagramLinkProps) {
       title="Instagram"
     >
       <span className="v2-instagram-icon" aria-hidden="true" />
+      <span>Instagram</span>
     </a>
   );
 }

@@ -128,8 +128,8 @@ test("technical pages, query data and extra identifiers never counted", async ()
 });
 test("UI offers equal choices, direct footer withdrawal and no default-on activation", () => {
   const ui=readFileSync(new URL("../../components/statistics-consent.tsx",import.meta.url),"utf8");
-  assert.match(ui,/onClick=\{\(\) => choose\("allow"\)\}>Statistik erlauben/);
-  assert.match(ui,/onClick=\{\(\) => choose\("deny"\)\}>Statistik ablehnen/);
+  assert.match(ui,/aria-label="Statistik erlauben" onClick=\{\(\) => choose\("allow"\)\}>Erlauben/);
+  assert.match(ui,/aria-label="Statistik ablehnen" onClick=\{\(\) => choose\("deny"\)\}>Ablehnen/);
   assert.match(ui,/onClick=\{withdraw\}>Statistik-Zustimmung widerrufen/);
   assert.doesNotMatch(ui,/defaultChecked|checked=\{true\}|sendBeacon|onScroll/);
   const css=readFileSync(new URL("../../app/statistics-consent.css",import.meta.url),"utf8");
@@ -158,4 +158,26 @@ test("production needs approved policy fully integrated in approved active priva
   assert.throws(()=>assertDailyVisitorsPublication({...approved,bundle:{...bundle,texts:{privacy:[]}}}),/Datenschutzfassung/);
   const obsolete={heading:"Old",paragraphs:["Eigene Analyse-, Werbe- oder Newsletter-Cookies setzen wir nicht ein."]};
   assert.throws(()=>assertDailyVisitorsPublication({...approved,bundle:{...bundle,texts:{privacy:[...policy.sections,obsolete]}}}),/Datenschutzfassung/);
+});
+
+test("compact consent keeps complete policy behind native disclosure and visible legal links", () => {
+  const ui=readFileSync(new URL("../../components/statistics-consent.tsx",import.meta.url),"utf8");
+  assert.match(ui,/Dürfen wir Besuche zählen\?/);
+  assert.match(ui,/Mit einem Statistik-Cookie zählen wir deinen Besuch einmal am Tag/);
+  const details=ui.match(/<details className="statistics-consent-details">([\s\S]*?)<\/details>/);
+  assert.ok(details, "details are closed by default without an extra consent action");
+  assert.match(details[1],/<summary>Mehr erfahren<\/summary>/);
+  assert.match(details[1],/\{policy.summary\}/);
+  assert.match(details[1],/\{policy.choiceNotice\}/);
+  const withoutDetails=ui.replace(details[0], "");
+  assert.match(withoutDetails, /href="\/datenschutz\/">Datenschutz/);
+  assert.match(withoutDetails, /href="\/impressum\/">Impressum/);
+  assert.match(withoutDetails, /choose\("allow"\)/);
+  assert.match(withoutDetails, /choose\("deny"\)/);
+  assert.doesNotMatch(details[1], /onClick|choose\(/);
+  const css=readFileSync(new URL("../../app/statistics-consent.css",import.meta.url),"utf8");
+  assert.match(css,/\.statistics-consent-actions button \{[^}]*min-height: 44px/);
+  assert.match(css,/\.statistics-consent-details summary \{[^}]*min-height: 44px/);
+  assert.match(css,/@media \(max-width: 30rem\)/);
+  assert.doesNotMatch(css,/position:\s*(fixed|absolute)|nth-child|\border\s*:/);
 });

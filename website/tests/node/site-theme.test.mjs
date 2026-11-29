@@ -38,3 +38,22 @@ test("Design bleibt dekorativ; Produkthinweise bleiben kompakt und der neue Eins
   assert.match(cart, /className="shop-cart" aria-live="polite"/);
   assert.match(cart, /disabled=\{busy \|\| !cart\.canCheckout \|\| quantityLimitExceeded\}/);
 });
+
+test("Footer zentriert Ornament und Marke, vereinheitlicht Statistiklinks und benennt Instagram sichtbar", async () => {
+  const footer = await source("components/site-footer.tsx");
+  const instagram = await source("components/instagram-link.tsx");
+  const styles = await source("app/site.css");
+  assert.match(footer, /v2-footer-branding[\s\S]*<CelestialOrnament\s*\/>[\s\S]*className="v2-brand"/);
+  assert.match(styles, /\.v2-page \.v2-footer-branding\s*\{[^}]*justify-items: center;[^}]*text-align: center;/s);
+  assert.match(styles, /\.v2-page \.v2-footer-links a,\s*\.v2-page \.v2-footer-links \.statistics-settings button\s*\{[^}]*min-height: 2\.75rem;[^}]*font-size: 0\.86rem;[^}]*text-underline-offset: 0\.25rem;/s);
+  assert.match(styles, /\.v2-page \.v2-footer-inner\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*justify-items: center;/s);
+  assert.equal([...styles.matchAll(/\.v2-page \.v2-footer-inner\s*\{/g)].length, 1, "Footer bleibt auch auf Desktop einspaltig");
+  assert.match(styles, /\.v2-page \.v2-footer-links\s*\{[^}]*justify-content: center;/s);
+  assert.equal([...styles.matchAll(/\.v2-page \.v2-footer-links\s*\{/g)].length, 2, "Nur gemeinsamer Listenreset und zentrierte Footerlinks, kein Desktop-Rechtsanschlag");
+  assert.match(instagram, /<span className="v2-instagram-icon" aria-hidden="true" \/>\s*<span>Instagram<\/span>/);
+  assert.match(instagram, /aria-label="Instagram – öffnet in einem neuen Tab"/);
+  assert.match(instagram, /rel="noopener noreferrer"/);
+  assert.match(instagram, /siteTarget.isTest\s*\? siteContent.instagram.url/);
+  assert.match(instagram, /target=instagram&position=\$\{position\}/);
+  assert.match(footer, /<StatisticsSettings\s*\/>/);
+});
