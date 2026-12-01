@@ -70,7 +70,12 @@ for(const [index,p] of catalog.entries()){
   const schema=ld(reply.body).find(d=>d['@type']==='Product');
   assert.equal(schema.description,base.description);assert.deepEqual(schema.image,base.image);
   if(mode==='upstream-failure')assert.equal(schema.offers,undefined);
-  else {assert.equal(schema.offers.price,liveHelpers.minorPrice(current.priceMinor));assert.equal(schema.offers.availability,'https://schema.org/'+(current.available?'InStock':'OutOfStock'));assert.deepEqual(schema.offers.hasMerchantReturnPolicy,org.hasMerchantReturnPolicy);}
+  else {
+   assert.equal(schema.offers.price,liveHelpers.minorPrice(current.priceMinor));
+   assert.equal(schema.offers.availability,'https://schema.org/'+(current.available?'InStock':'OutOfStock'));
+   assert.equal(schema.offers.itemCondition,'https://schema.org/NewCondition',p.sku);
+   assert.deepEqual(schema.offers.hasMerchantReturnPolicy,org.hasMerchantReturnPolicy);
+  }
   const seedText=reply.body.match(new RegExp('<script[^>]*id="cmj-offer-seed-'+p.productId+'"[^>]*>(.*?)</script>'))[1];
   seed=liveHelpers.parseOfferBootstrap(seedText,p.productId);assert.ok(seed);
   const actual=reply.body.match(/<section class="shop-buy-now"[^>]*>[\s\S]*?<\/section>/)[0];

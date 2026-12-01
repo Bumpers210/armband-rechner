@@ -142,6 +142,7 @@ function render(string $root, string $requestUri, string $method, callable $load
                 '@type' => 'Offer', 'url' => $schema->url,
                 'price' => intdiv($live->priceMinor, 100) . '.' . str_pad((string) ($live->priceMinor % 100), 2, '0', STR_PAD_LEFT),
                 'priceCurrency' => 'EUR', 'availability' => 'https://schema.org/' . ($live->available ? 'InStock' : 'OutOfStock'),
+                'itemCondition' => 'https://schema.org/NewCondition',
             ];
             $price = number_format($live->priceMinor / 100, 2, ',', '.') . "\u{00a0}€";
             $box = '<p class="shop-price">' . $price . '</p><p class="shop-message">'

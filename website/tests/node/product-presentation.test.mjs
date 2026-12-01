@@ -141,10 +141,15 @@ test('Normale Produkte behalten Live-Prüfung und fail-closed Kaufbereich statt 
   assert.match(html, /<button[^>]*disabled=""[^>]*>In den Warenkorb/);
   assert.doesNotMatch(visible(html), /28,50|Preis nach Absprache|Wunscharmband anfragen/);
   assert.match(html, /cmj-offer-seed-/);
-  assert.equal(jsonLd(html).filter(data => data['@type'] === 'Product').length, 1);
+  const products = jsonLd(html).filter(data => data['@type'] === 'Product');
+  assert.equal(products.length, 1);
+  assert.equal(products[0].description, 'Handgefertigtes Künstliches Armband. Armbandumfang 18 cm. Perlengröße 8 mm.');
+  assert.match(visible(html), /Unveränderter Originaltext\./);
   assert.equal(jsonLd(html).some(data => data['@type'] === 'WebPage'), false);
-  const unavailable = { ...product, salesEnabled: false };
+  const unavailable = { ...product, salesEnabled: false, displayPearlSize: 'Auf Anfrage' };
   const closed = await harness([unavailable]).detail(unavailable);
+  assert.equal(jsonLd(closed).find(data => data['@type'] === 'Product').description,
+    'Handgefertigtes Künstliches Armband. Armbandumfang 18 cm.');
   assert.match(closed, /Nicht verfügbar/);
   assert.doesNotMatch(closed, /shop-buy-now|In den Warenkorb/);
 });
