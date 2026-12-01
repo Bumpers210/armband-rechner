@@ -317,6 +317,12 @@ assert(
     !productsOverviewHtml.toLowerCase().includes("materialkosten"),
   "Die Produktübersicht fehlt oder zeigt interne Preis-/Kalkulationsdaten.",
 );
+const hasBraceletSets = publishedProducts.some((product) => product.slug.endsWith("-set"));
+assert(
+  rootHtml.includes('href="/armbaender/#armband-sets"') === hasBraceletSets &&
+    productsOverviewHtml.includes('id="armband-sets"') === hasBraceletSets,
+  "Der Link zu den Armband-Sets und sein Sprungziel müssen zum Katalog passen.",
+);
 
 for (const product of publishedProducts.map(withProductEditorial)) {
   const detailHtml = await readOutputFile(`armbaender/${product.slug}/index.html`);

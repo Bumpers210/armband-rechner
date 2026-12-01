@@ -34,5 +34,6 @@ export function withLiveOffer(structuredProduct, policies, product) {
     ...policies, "@type": "Offer", url: structuredProduct.url,
     price: minorPrice(product.priceMinor), priceCurrency: "EUR",
     availability: product.available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    itemCondition: "https://schema.org/NewCondition",
   } } : structuredProduct;
 }

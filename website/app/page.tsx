@@ -8,7 +8,7 @@ import { merchantOrganizationStructuredData } from "@/lib/merchant-policies";
 import { ProductList } from "@/components/product-list";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { visibleProducts } from "@/content/products";
+import { braceletSetsAnchor, firstBraceletSet, visibleProducts } from "@/content/products";
 import { siteContent } from "@/content/site-content";
 
 export const metadata: Metadata = {
@@ -98,6 +98,11 @@ export default function Home() {
               <Link className="v2-button v2-button--outline" href="/armbaender/">
                 Alle Armbänder ansehen
               </Link>
+              {firstBraceletSet ? (
+                <Link className="v2-text-link" href={`/armbaender/#${braceletSetsAnchor}`}>
+                  Armband-Sets für Erwachsene und Kinder
+                </Link>
+              ) : null}
             </p>
           </div>
         </section>

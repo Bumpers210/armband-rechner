@@ -27,6 +27,7 @@ test('Offer behält echte Richtlinien und stellt Centbeträge und Ausverkauf kor
   const data=withLiveOffer(base,policies,live);
   assert.equal(data.offers.price,'12.34');assert.equal(data.offers.priceCurrency,'EUR');
   assert.equal(data.offers.availability,'https://schema.org/InStock');
+  assert.equal(data.offers.itemCondition,'https://schema.org/NewCondition');
   assert.equal(data.offers.hasMerchantReturnPolicy,policies.hasMerchantReturnPolicy);
   assert.equal(withLiveOffer(base,policies,{...live,available:false,availableQuantity:0}).offers.availability,'https://schema.org/OutOfStock');
   assert.equal(withLiveOffer(base,policies,null),base);assert.equal('offers' in base,false);

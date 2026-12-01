@@ -49,6 +49,8 @@ export const visibleProducts = orderCatalog(publicProducts,
   loadCatalogOrder(path.join(path.dirname(productsFile), "product-order.json")));
 
 export const detailProducts = visibleProducts;
+export const firstBraceletSet = visibleProducts.find((product) => product.slug.endsWith("-set"));
+export const braceletSetsAnchor = "armband-sets";
 
 export function findDetailProduct(slug: string): PublicProduct | undefined {
   return detailProducts.find((product) => product.slug === slug);

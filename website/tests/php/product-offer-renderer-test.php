@@ -85,6 +85,7 @@ try {
     $seed = $extract($reply['body'], 'cmj-offer-seed-' . $id);
     offer_assert($product->offers->price === '12.34' && $product->offers->priceCurrency === 'EUR', 'Correct cents and EUR.');
     offer_assert($product->offers->availability === 'https://schema.org/InStock', 'Truthful in-stock status.');
+    offer_assert($product->offers->itemCondition === 'https://schema.org/NewCondition', 'Confirmed new item condition.');
     offer_assert($product->offers->hasMerchantReturnPolicy == $policy, 'Reuse published policy.');
     offer_assert(str_contains($reply['body'], "12,34\u{00a0}€"), 'Visible and structured prices match.');
     offer_assert(!str_contains($reply['body'], 'PRIVATE_SENTINEL'), 'Private fields discarded.');

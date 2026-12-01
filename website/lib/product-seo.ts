@@ -6,6 +6,15 @@ export function productHref(product: Pick<PublicProduct, "slug">) {
 }
 
 export function productSummary(product: PublicProduct) {
+  if (!product.custom) {
+    return [
+      `Handgefertigtes ${product.publicTitle}.`,
+      product.displaySize && `Armbandumfang ${product.displaySize}.`,
+      product.displayPearlSize && product.displayPearlSize !== "Auf Anfrage" &&
+        `Perlengröße ${product.displayPearlSize}.`,
+    ].filter(Boolean).join(" ");
+  }
+
   const paragraphs = product.description
     .split(/\r?\n\s*\r?\n/)
     .map((paragraph) => paragraph.trim().replace(/\s+/g, " "));
@@ -22,7 +31,7 @@ export function productStructuredData(product: PublicProduct) {
     "@type": "Product",
     "@id": `${url}#product`,
     name: product.publicTitle,
-    description: product.description.trim() || productSummary(product),
+    description: productSummary(product),
     image: product.images.map((image) => new URL(image.src, base).href),
     sku: product.sku,
     url,

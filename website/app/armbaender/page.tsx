@@ -5,7 +5,7 @@ import { ProductList } from "@/components/product-list";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { siteTarget } from "@/config/site-target";
-import { visibleProducts } from "@/content/products";
+import { braceletSetsAnchor, firstBraceletSet, visibleProducts } from "@/content/products";
 
 export const metadata: Metadata = {
   title: "Natursteinarmbänder kaufen – handgefertigt",
@@ -24,9 +24,6 @@ export const metadata: Metadata = {
 };
 
 export default function ProductsPage() {
-  const firstSet = visibleProducts.find((product) => product.slug.endsWith("-set"));
-  const setsAnchor = "armband-sets";
-
   return (
     <div className="v2-page">
       <SiteHeader />
@@ -41,10 +38,10 @@ export default function ProductsPage() {
               Von mattem Amazonit bis zu tiefblauem Sodalith findest du hier
               handgefertigte Armbänder aus Naturstein. Die Produktseiten zeigen
               die Perlen im Detail und geben dir Auskunft über Material und Größe.
-              {firstSet ? (
+              {firstBraceletSet ? (
                 <>
                   <br />
-                  <a className="v2-text-link" href={`#${setsAnchor}`}>
+                  <a className="v2-text-link" href={`#${braceletSetsAnchor}`}>
                     Armband-Sets für Erwachsene und Kinder
                   </a>
                 </>
@@ -67,7 +64,7 @@ export default function ProductsPage() {
               <ProductList
                 products={visibleProducts}
                 prioritizeFirstImage
-                anchor={firstSet ? { id: setsAnchor, slug: firstSet.slug } : undefined}
+                anchor={firstBraceletSet ? { id: braceletSetsAnchor, slug: firstBraceletSet.slug } : undefined}
               />
             )}
           </div>
