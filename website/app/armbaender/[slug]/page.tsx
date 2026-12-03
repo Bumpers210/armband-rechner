@@ -21,6 +21,7 @@ import {
   breadcrumbStructuredData,
   inquiryPageStructuredData,
   productBreadcrumbs,
+  productDetailTitle,
   productHref,
   productStructuredData,
   productSummary,
@@ -30,6 +31,14 @@ type ProductDetailPageProps = {
   params: Promise<{
     slug: string;
   }>;
+};
+
+const matchingSetByBraceletSku: Partial<Record<string, { sku: string; label?: string }>> = {
+  "CP-2026-0010": { sku: "CP-2026-0025" },
+  "CP-2026-0012": { sku: "CP-2026-0027" },
+  "CP-2026-0015": { sku: "CP-2026-0029" },
+  "CP-2026-0018": { sku: "CP-2026-0028" },
+  "CP-2026-0019": { sku: "CP-2026-0024", label: "Passendes Rosenquarz-Zweier-Set ansehen" },
 };
 
 function formatDescriptionParagraphs(
@@ -121,10 +130,11 @@ export async function generateMetadata({
   }
 
   const image = mainProductImage(product);
+  const title = productDetailTitle(product);
   const description = product.metaDescription ?? productSummary(product);
 
   return {
-    title: product.publicTitle,
+    title,
     description,
     alternates: {
       canonical: productHref(product),
@@ -141,7 +151,7 @@ export async function generateMetadata({
         },
     openGraph: image
       ? {
-          title: product.publicTitle,
+          title,
           description,
           url: productHref(product),
           images: [
@@ -172,11 +182,10 @@ export default async function ProductDetailPage({
   const structuredProduct = siteTarget.isTest || product.custom ? undefined : productStructuredData(product);
   const structuredInquiry = !siteTarget.isTest && product.custom ? inquiryPageStructuredData(product) : null;
   const organization = siteTarget.isTest ? null : merchantOrganizationStructuredData();
-  const roseQuartzSet = product.sku === "CP-2026-0019"
-    ? visibleProducts.find((candidate) => candidate.sku === "CP-2026-0024")
-    : undefined;
+  const matchingSetLink = matchingSetByBraceletSku[product.sku];
+  const matchingSet = visibleProducts.find((candidate) => candidate.sku === matchingSetLink?.sku);
   const similarProducts = product.custom ? [] : visibleProducts
-    .filter((candidate) => candidate.sku !== product.sku && candidate !== roseQuartzSet && !candidate.custom)
+    .filter((candidate) => candidate.sku !== product.sku && candidate !== matchingSet && !candidate.custom)
     .map((candidate) => ({
       candidate,
       score: product.materials.filter((material) => candidate.materials.includes(material)).length * 2
@@ -219,7 +228,7 @@ export default async function ProductDetailPage({
                 ))}
               </ol>
             </nav>
-            <h1>{product.publicTitle}</h1>
+            <h1>{productDetailTitle(product)}</h1>
             {!product.custom && !product.salesEnabled ? (
               <p className="product-status product-status--sold">Nicht verfügbar</p>
             ) : null}
@@ -265,8 +274,12 @@ export default async function ProductDetailPage({
             ) : null}
 
             <ul className="product-guide-links">
-              {roseQuartzSet ? (
-                <li><Link className="v2-text-link" href={productHref(roseQuartzSet)}>Passendes Rosenquarz-Zweier-Set ansehen</Link></li>
+              {matchingSet ? (
+                <li>
+                  <Link className="v2-text-link product-matching-set-link" href={productHref(matchingSet)}>
+                    {matchingSetLink?.label ?? `Zum ${productDetailTitle(matchingSet)}`}
+                  </Link>
+                </li>
               ) : null}
               <li><Link className="v2-text-link" href="/armbandgroesse/">Armbandgröße ermitteln</Link></li>
               <li><Link className="v2-text-link" href="/material-pflege/">Hinweise zu Material &amp; Pflege</Link></li>

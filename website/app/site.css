@@ -1176,6 +1176,10 @@
   font-size: 0.9rem;
 }
 
+.v2-page .product-matching-set-link {
+  display: inline-block;
+}
+
 .v2-page .product-breadcrumbs li + li::before {
   content: "";
   display: inline-block;

@@ -371,7 +371,7 @@ for (const product of publishedProducts.map(withProductEditorial)) {
       JSON.stringify(page.image) === JSON.stringify(product.images.map((image) => new URL(image.src, siteUrl).href)),
     `WebPage-JSON-LD fehlt oder Anfrageartikel enthält Produkt-/Angebotsdaten: ${product.slug}`);
   } else {
-    assert(schema?.name === product.publicTitle && schema.sku === product.sku &&
+    assert(schema?.name === (product.detailTitle ?? product.publicTitle) && schema.sku === product.sku &&
       schema.url === url && schema.description && !("offers" in schema) &&
       JSON.stringify(schema.image) === JSON.stringify(product.images.map((image) => new URL(image.src, siteUrl).href)),
     `Product-JSON-LD fehlt oder enthält unbelegte Angaben: ${product.slug}`);

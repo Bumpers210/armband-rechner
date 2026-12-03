@@ -67,6 +67,46 @@ const visible = html => html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '').r
 const jsonLd = html => [...html.matchAll(/<script\b(?=[^>]*\btype="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/g)]
   .map(([, data]) => JSON.parse(data));
 
+test('Set-Detailtitel und Metadaten stimmen überein und lassen Originaltext und Katalogtitel bestehen', async () => {
+  const product = {
+    ...fixture,
+    publicTitle: 'Teststein Set',
+    detailTitle: 'Teststein-Armband-Set für Erwachsene und Kinder',
+    metaDescription: 'Zwei handgefertigte Armbänder mit Teststein.',
+  };
+  const h = harness([product]);
+  const metadata = await h.load('@/app/armbaender/[slug]/page').generateMetadata({ params: Promise.resolve({ slug: product.slug }) });
+  assert.equal(metadata.title, product.detailTitle);
+  assert.equal(metadata.description, product.metaDescription);
+  assert.equal(metadata.openGraph.title, product.detailTitle);
+  const html = await h.detail(product);
+  assert.ok(html.includes(`<h1>${product.detailTitle}</h1>`));
+  assert.equal(jsonLd(html).find(data => data['@type'] === 'Product').name, product.detailTitle);
+  assert.ok(html.includes('<div class="product-lede"><p>Unveränderter Originaltext.</p><p>Zweiter Absatz.</p></div>'));
+  assert.match(visible(h.list()), /Teststein Set/);
+  assert.doesNotMatch(visible(h.list()), /Teststein-Armband-Set/);
+});
+
+test('Einzelarmbänder verlinken das jeweilige öffentliche Set einmal und behalten den Rosenquarz-Link', async () => {
+  const pairs = [
+    ['0010', '0025'], ['0012', '0027'], ['0015', '0029'], ['0018', '0028'], ['0019', '0024'],
+  ];
+  for (const [braceletSku, setSku] of pairs) {
+    const bracelet = { ...fixture, sku: `CP-2026-${braceletSku}` };
+    const set = { ...fixture, sku: `CP-2026-${setSku}`, slug: `cp-2026-${setSku}-fixture-set`,
+      detailTitle: 'Teststein-Armband-Set für Erwachsene und Kinder' };
+    const href = `href="/armbaender/${set.slug}/"`;
+    const label = setSku === '0024'
+      ? 'Passendes Rosenquarz-Zweier-Set ansehen'
+      : 'Zum Teststein-Armband-Set für Erwachsene und Kinder';
+    const html = await harness([bracelet, set]).detail(bracelet);
+    const guides = html.match(/<ul class="product-guide-links">.*?<\/ul>/s)?.[0];
+    assert.ok(guides?.includes(`${href}>${label}</a>`), braceletSku);
+    assert.equal(html.split(href).length - 1, 1, braceletSku);
+    assert.ok(!(await harness([bracelet]).detail(bracelet)).includes(href), braceletSku);
+  }
+});
+
 test('Anfrageseiten enthalten WebPage, Breadcrumbs und Händlerdaten ohne Produkt- oder Angebotsauszeichnung', async () => {
   for (const salesEnabled of [true, false]) {
     const product = structuredClone({ ...fixture, custom: true, salesEnabled });
