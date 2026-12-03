@@ -14,6 +14,7 @@ export type PublicProduct = Omit<PublicProductV2, "images"> & {
   images: ProductImage[];
   custom?: boolean;
   descriptionTitle?: string;
+  detailTitle?: string;
   metaDescription?: string;
 };
 

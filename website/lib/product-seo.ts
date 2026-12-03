@@ -5,10 +5,14 @@ export function productHref(product: Pick<PublicProduct, "slug">) {
   return `/armbaender/${product.slug}/`;
 }
 
+export function productDetailTitle(product: PublicProduct) {
+  return product.detailTitle ?? product.publicTitle;
+}
+
 export function productSummary(product: PublicProduct) {
   if (!product.custom) {
     return [
-      `Handgefertigtes ${product.publicTitle}.`,
+      `Handgefertigtes ${productDetailTitle(product)}.`,
       product.displaySize && `Armbandumfang ${product.displaySize}.`,
       product.displayPearlSize && product.displayPearlSize !== "Auf Anfrage" &&
         `Perlengröße ${product.displayPearlSize}.`,
@@ -30,7 +34,7 @@ export function productStructuredData(product: PublicProduct) {
     "@context": "https://schema.org",
     "@type": "Product",
     "@id": `${url}#product`,
-    name: product.publicTitle,
+    name: productDetailTitle(product),
     description: productSummary(product),
     image: product.images.map((image) => new URL(image.src, base).href),
     sku: product.sku,
