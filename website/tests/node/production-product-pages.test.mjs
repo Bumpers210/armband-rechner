@@ -68,6 +68,7 @@ for (const target of ["production", "test"]) {
     assert.deepEqual(Array.from(products.visibleProducts, p=>p.productId),[a,b]);
     assert.equal(products.visibleProducts.every(p=>p.salesEnabled===false),true);
     const sitemap=await evaluateModule('app/sitemap.ts',{
+      '@/config/site-target':{siteTarget:{isTest:target==='test'}},
       '@/content/products':products,
       '@/content/site-content':{siteContent:{metadata:{siteUrl:'https://example.invalid'}}},
     });
@@ -96,6 +97,7 @@ for (const target of ["production", "test"]) {
 
     const baseUrl = target === "test" ? "https://test.carmaja-perlen.de" : "https://www.carmaja-perlen.de";
     const sitemap = await evaluateModule("app/sitemap.ts", {
+      "@/config/site-target": { siteTarget: { isTest: target === "test" } },
       "@/content/products": products,
       "@/content/site-content": { siteContent: { metadata: { siteUrl: baseUrl } } },
     });
@@ -104,6 +106,40 @@ for (const target of ["production", "test"]) {
       [`${baseUrl}/armbaender/disabled/`, `${baseUrl}/armbaender/enabled/`]);
   });
 }
+
+test("Sitemap berücksichtigt die Veröffentlichung der vier Sets und ihrer Einzelarmbänder nur in Produktion", async () => {
+  const publishedAt = "2026-12-03T17:55:12Z";
+  const earlier = "2026-11-26T20:15:00+00:00";
+  const changedSkus = ["0010", "0012", "0015", "0018", "0025", "0027", "0028", "0029"];
+  const products = changedSkus.map((number) => ({
+    sku: `CP-2026-${number}`, slug: `artikel-${number}`, updatedAt: earlier,
+  }));
+  products.push({ sku: "CP-2026-0024", slug: "unveraendert", updatedAt: earlier });
+
+  for (const isTest of [false, true]) {
+    const siteUrl = isTest ? "https://test.carmaja-perlen.de/" : "https://www.carmaja-perlen.de/";
+    const sitemap = await evaluateModule("app/sitemap.ts", {
+      "@/config/site-target": { siteTarget: { isTest } },
+      "@/content/products": { visibleProducts: products },
+      "@/content/site-content": { siteContent: { metadata: { siteUrl } } },
+    });
+    const dates = () => new Map(Array.from(sitemap.default(), (entry) => [entry.url, entry.lastModified]));
+    const initial = dates();
+    for (const product of products) {
+      const expected = isTest || product.slug === "unveraendert" ? earlier : publishedAt;
+      assert.equal(initial.get(`${siteUrl}armbaender/${product.slug}/`), expected, product.sku);
+    }
+    assert.equal(initial.has(siteUrl), true);
+    assert.equal(initial.get(siteUrl), undefined);
+    assert.deepEqual(dates(), initial);
+
+    // A later catalogue update takes precedence even with a different UTC offset.
+    const later = "2026-12-03T12:00:00-06:00";
+    products[0].updatedAt = later;
+    assert.equal(dates().get(`${siteUrl}armbaender/${products[0].slug}/`), later);
+    products[0].updatedAt = earlier;
+  }
+});
 
 test("Redigierte Produktdaten behalten die Originaltexte und deren Formatierung mit Rechtschreibkorrekturen", async () => {
   const catalog = JSON.parse(await source("content/products.json"));
