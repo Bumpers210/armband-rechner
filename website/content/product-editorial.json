@@ -147,7 +147,6 @@
   "CP-2026-0016": {
     "sourceHash": "88008a696e24cc4c048d9500599f4629595ca392a53c1b3b5f3411d20635ab18",
     "title": "Serpentin-Armband",
-    "displayPearlSize": "Auf Anfrage",
     "alts": [
       "Hellgrünes Serpentin-Armband mit Strassakzenten auf hellem Grund",
       "Hellgrünes Serpentin-Armband auf dunkler Fläche neben hellen Zweigen",
@@ -162,6 +161,10 @@
       [
         "Nervösität",
         "Nervosität"
+      ],
+      [
+        "Perlengröße: ca. 6,5 mm",
+        "Perlengröße: ca. 6 mm"
       ]
     ]
   },
