@@ -34,6 +34,8 @@ function readCatalog(string $root): array
             || !preg_match('/^' . strtolower($sku) . '-[a-z0-9-]+$/D', $slug)
             || !preg_match('~^/images/products/' . $sku . '/0[1-5]\.jpg$~D', $image)
             || !is_string($item['title'] ?? null) || trim($item['title']) === ''
+            || (array_key_exists('structuredTitle', $item)
+                && (!is_string($item['structuredTitle']) || trim($item['structuredTitle']) === ''))
             || !is_string($item['description'] ?? null) || trim($item['description']) === ''
             || !is_file($root . '/armbaender/' . $slug . '/index.html')
             || !is_file($root . $image)) {
@@ -157,7 +159,14 @@ function renderFeed(array $items, array $offers): string
             'brand' => BRAND, 'condition' => 'new',
             'availability' => $offer->available ? 'in_stock' : 'out_of_stock', 'price' => $price . ' EUR'];
         $xml[] = '    <item>';
-        foreach ($attributes as $name => $value) $xml[] = "      <g:$name>" . xmlText($value) . "</g:$name>";
+        foreach ($attributes as $name => $value) {
+            if ($name === 'title' && isset($item['structuredTitle'])) {
+                $xml[] = '      <g:structured_title><g:digital_source_type>trained_algorithmic_media</g:digital_source_type>'
+                    . '<g:content>' . xmlText($item['structuredTitle']) . '</g:content></g:structured_title>';
+            } else {
+                $xml[] = "      <g:$name>" . xmlText($value) . "</g:$name>";
+            }
+        }
         $xml[] = '    </item>';
     }
     return implode("\n", [...$xml, '  </channel>', '</rss>', '']);
