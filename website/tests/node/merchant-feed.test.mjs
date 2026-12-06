@@ -80,6 +80,33 @@ test("exports only public feed metadata, with no staged price or stock", () => {
   assert.deepEqual(merchantCatalogProjection([]), { version: 1, products: [] });
 });
 
+test("only the two pilot sets use their reviewed landing-page heading as a structured title", async () => {
+  const products = loadMerchantCatalog();
+  const pilot = new Map([
+    ["CP-2026-0025", "Amazonit-Armband-Set für Erwachsene und Kinder"],
+    ["CP-2026-0028", "Bergkristall-Armband-Set für Erwachsene und Kinder"],
+  ]);
+  const { products: catalog } = merchantCatalogProjection(products);
+  const xml = await buildMerchantFeed(products, async (id) => offer(id));
+  assert.deepEqual(new Set(catalog.filter((row) => row.structuredTitle).map((row) => row.sku)), new Set(pilot.keys()));
+  for (const item of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+    const sku = item[1].match(/<g:id>([^<]+)<\/g:id>/)[1];
+    if (pilot.has(sku)) {
+      assert.equal(products.find((product) => product.sku === sku).detailTitle, pilot.get(sku));
+      assert.ok(item[1].includes(`<g:content>${pilot.get(sku)}</g:content>`));
+      assert.match(item[1], /<g:structured_title><g:digital_source_type>trained_algorithmic_media<\/g:digital_source_type>/);
+      assert.doesNotMatch(item[1], /<g:title>/);
+    } else {
+      assert.match(item[1], /<g:title>/);
+      assert.doesNotMatch(item[1], /<g:structured_title>/);
+    }
+  }
+  const newPublication = article("CP-2026-0025");
+  const fallback = await buildMerchantFeed([newPublication], async (id) => offer(id));
+  assert.match(fallback, /<g:title>Stein &amp;/);
+  assert.doesNotMatch(fallback, /<g:structured_title>/);
+});
+
 test("rejects an empty catalog, duplicate IDs and an invalid offer", async () => {
   const product = article("CP-2026-0010");
   await assert.rejects(buildMerchantFeed([], () => assert.fail()), /nichtleeren Katalog/);

@@ -7,6 +7,7 @@ const site = "https://www.carmaja-perlen.de";
 const shopApi = "https://api.carmaja-perlen.de";
 const brand = "Carmaja-Perlen";
 const maxConcurrentOffers = 4;
+const structuredTitlePilot = new Set(["CP-2026-0025", "CP-2026-0028"]);
 const xmlEntities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
 export const merchantCatalogFilename = "merchant-catalog.json";
 
@@ -51,6 +52,8 @@ function catalogItem(product) {
     productId: product.productId,
     slug: product.slug,
     title: product.publicTitle,
+    ...(structuredTitlePilot.has(product.sku) && product.detailTitle
+      ? { structuredTitle: product.detailTitle } : {}),
     description,
     image: image.src,
   };
@@ -78,7 +81,13 @@ function renderItem(product, offer) {
     price: `${minorPrice(offer.priceMinor)} EUR`,
   };
   const fields = Object.entries(attributes)
-    .map(([name, value]) => `      <g:${name}>${xmlText(value)}</g:${name}>`);
+    .map(([name, value]) => {
+      if (name === "title" && product.structuredTitle) {
+        return "      <g:structured_title><g:digital_source_type>trained_algorithmic_media</g:digital_source_type>"
+          + `<g:content>${xmlText(product.structuredTitle)}</g:content></g:structured_title>`;
+      }
+      return `      <g:${name}>${xmlText(value)}</g:${name}>`;
+    });
   return ["    <item>", ...fields, "    </item>"].join("\n");
 }
 

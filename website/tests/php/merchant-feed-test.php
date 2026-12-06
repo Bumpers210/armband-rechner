@@ -19,9 +19,10 @@ $items = [
     ['sku' => 'CP-2026-0010', 'productId' => $first, 'slug' => 'cp-2026-0010-amazonit-armband',
         'title' => 'Stein & "Glanz" <Armband>', 'description' => 'Größe 18,5 cm',
         'image' => '/images/products/CP-2026-0010/01.jpg'],
-    ['sku' => 'CP-2026-0024', 'productId' => $second, 'slug' => 'cp-2026-0024-rosenquarz-set',
-        'title' => 'Rosenquarz Set', 'description' => 'Erwachsene: ca. 18,5 cm · Kinder: ca. 14,5 cm',
-        'image' => '/images/products/CP-2026-0024/02.jpg'],
+    ['sku' => 'CP-2026-0025', 'productId' => $second, 'slug' => 'cp-2026-0025-amazonit-set',
+        'title' => 'Amazonit Set', 'structuredTitle' => 'Amazonit-Armband-Set für Erwachsene & Kinder',
+        'description' => 'Erwachsene: ca. 18,5 cm · Kinder: ca. 14,5 cm',
+        'image' => '/images/products/CP-2026-0025/02.jpg'],
 ];
 
 $offer = static fn(string $id, int $cents, bool $available): object => (object) [
@@ -66,6 +67,10 @@ try {
     $xpath->registerNamespace('g', 'http://base.google.com/ns/1.0');
     expectFeed($xpath->evaluate('count(/rss/channel/item)') === 2.0, 'Exactly two feed entries.');
     expectFeed($xpath->evaluate('string(//item[1]/g:title)') === $items[0]['title'], 'XML special characters restored.');
+    expectFeed($xpath->evaluate('count(//item[1]/g:structured_title | //item[2]/g:title)') === 0.0, 'One title type per item.');
+    expectFeed($xpath->evaluate('string(//item[2]/g:structured_title/g:content)') === $items[1]['structuredTitle']
+        && $xpath->evaluate('string(//item[2]/g:structured_title/g:digital_source_type)') === 'trained_algorithmic_media',
+        'Structured title content and provenance.');
     expectFeed($xpath->evaluate('string(//item[2]/g:description)') === $items[1]['description'], 'Both set sizes present.');
     expectFeed($xpath->evaluate('string(//item[1]/g:price)') === '24.50 EUR'
         && $xpath->evaluate('string(//item[2]/g:price)') === '32.05 EUR', 'Both prices from API.');
@@ -90,7 +95,8 @@ try {
     }
     $callsBefore = $calls;
     foreach ([[], [$items[0], $items[0]], [array_replace($items[0], ['image' => 'https://example.com/1.jpg'])],
-        [array_replace($items[0], ['sku' => 'CP-2026-0023'])]] as $badCatalog) {
+        [array_replace($items[0], ['sku' => 'CP-2026-0023'])],
+        [array_replace($items[0], ['structuredTitle' => ' '])]] as $badCatalog) {
         $writeCatalog($badCatalog);
         expectFeed(respond($root, '/merchant-feed.xml', 'GET', $loadOffers)['status'] === 503, 'Invalid catalog fails closed.');
     }
