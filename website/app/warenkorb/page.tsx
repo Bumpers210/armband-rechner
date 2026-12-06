@@ -24,11 +24,15 @@ export default function CartPage() {
   return (
     <div className="v2-page">
       <SiteHeader />
-      <main className="cart-main" id="main-content">
-        <div className="content-shell cart-shell">
-          <CelestialOrnament />
-          <h1>Warenkorb</h1>
-          <ShopCart productPreviews={productPreviews} />
+      <main id="main-content">
+        <header className="v2-page-intro advent-cart-heading">
+          <div className="content-shell"><h1>Warenkorb</h1></div>
+        </header>
+        <div className="cart-main">
+          <div className="content-shell cart-shell">
+            <CelestialOrnament />
+            <ShopCart productPreviews={productPreviews} />
+          </div>
         </div>
       </main>
       <SiteFooter />

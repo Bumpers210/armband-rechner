@@ -1,0 +1,134 @@
+.hero {
+  background: #fbf5e9;
+  color: var(--tannengruen);
+  border-bottom: 1px solid var(--goldkante);
+}
+
+.spread {
+  display: grid;
+  grid-template-areas: "message" "photo";
+}
+
+.message {
+  grid-area: message;
+  align-self: center;
+  padding: clamp(2rem, 6vw, 6rem) max(1.5rem, 6vw);
+}
+
+.season {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1.2rem;
+  color: var(--weinrot);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.season::before {
+  width: 2.25rem;
+  height: 1px;
+  background: var(--goldkante);
+  content: "";
+}
+
+.message h1 {
+  max-width: none;
+  margin: 0;
+  font-size: clamp(3rem, 8vw, 4.25rem);
+  letter-spacing: -0.04em;
+  line-height: 1.03;
+}
+
+.message h1 em {
+  color: var(--weinrot);
+  font-weight: inherit;
+}
+
+.description {
+  max-width: 36ch;
+  margin: 1.25rem 0 1.55rem;
+  color: #454a40;
+  font-size: clamp(1rem, 1.6vw, 1.18rem);
+  line-height: 1.55;
+}
+
+.discover {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.72rem 1.3rem;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: var(--weinrot);
+  color: #fffcf5;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.discover:hover {
+  background: var(--tannengruen);
+}
+
+.tableau {
+  grid-area: photo;
+  display: grid;
+  place-items: center start;
+  min-width: 0;
+  padding: clamp(2.5rem, 8vw, 5.75rem) 9%;
+  background: var(--advent-stillleben) center / cover var(--tannengruen);
+  overflow: hidden;
+}
+
+.portrait {
+  width: 83%;
+  max-width: 30rem;
+  margin: 0;
+  padding: clamp(0.4rem, 1vw, 0.75rem);
+  background: #faf4e6;
+  color: #493e31;
+  box-shadow: 0 1rem 2.5rem rgb(8 15 8 / 44%);
+  transform: rotate(-3deg);
+}
+
+.portrait img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.45;
+  object-fit: cover;
+  object-position: center 71%;
+}
+
+.portrait figcaption {
+  margin: 0;
+  padding: 0.7rem 0.15rem 0.2rem;
+  text-align: center;
+  font: italic clamp(0.8rem, 1.25vw, 1.1rem)/1.35 Georgia, serif;
+}
+
+.selection h2 {
+  text-wrap: balance;
+}
+
+@media (min-width: 48rem) {
+  .spread {
+    grid-template-areas: "message photo";
+    grid-template-columns: 1fr 1.08fr;
+    min-height: clamp(28rem, 40vw, 39rem);
+  }
+
+  .message {
+    padding-inline: max(3.5rem, calc((100vw - 72rem) / 2)) clamp(1.5rem, 3vw, 3.5rem);
+  }
+
+  .message h1 {
+    font-size: clamp(3.15rem, 5.55vw, 6rem);
+  }
+
+  .tableau {
+    border-left: 1px solid var(--goldkante);
+  }
+}

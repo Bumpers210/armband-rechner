@@ -1,0 +1,174 @@
+:root {
+  --tannengruen: #19372b;
+  --kerzenlicht: #fff6e4;
+  --goldfolie: #e9cf99;
+  --goldkante: #b49a6e;
+  --weinrot: #672838;
+  --background: #f8f4eb;
+  --accent: var(--tannengruen);
+  --accent-secondary: var(--weinrot);
+  --advent-stillleben: url("./advent-stillleben.webp");
+}
+
+.v2-page {
+  --v2-canvas: #f8f4eb;
+  --v2-ink: #282b27;
+  --v2-muted: #60675f;
+  --v2-surface: #fffdf7;
+  --v2-moss: var(--tannengruen);
+  --v2-clay: var(--weinrot);
+  --v2-line: #dacfb8;
+}
+
+.adventsgruss {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0.38rem 1rem;
+  border-bottom: 1px solid var(--goldkante);
+  background: linear-gradient(100deg, #4b1c28, var(--weinrot) 38%, #592332);
+  color: var(--kerzenlicht);
+  font: italic 1rem/1.4 Georgia, serif;
+}
+
+.adventsgruss::before,
+.adventsgruss::after {
+  width: clamp(1.75rem, 7vw, 5rem);
+  height: 0.75rem;
+  background: var(--goldfolie);
+  clip-path: polygon(0 47%, 85% 47%, 91% 0, 95% 38%, 100% 50%, 95% 62%, 91% 100%, 85% 53%, 0 53%);
+  content: "";
+}
+
+.adventsgruss::after {
+  transform: scaleX(-1);
+}
+
+/* Drei unterschiedlich breite Ausschnitte desselben Adventsstilllebens. */
+.v2-page :is(.v2-page-intro, .products-intro),
+.advent-pfad {
+  position: relative;
+  border-bottom: 1px solid var(--goldkante);
+  background-color: var(--tannengruen);
+  background-image: linear-gradient(90deg, rgb(17 36 25 / 92%), rgb(20 36 25 / 72%) 43%, transparent 76%), var(--advent-stillleben);
+  background-position: center, right 32%;
+  background-size: cover;
+  color: var(--kerzenlicht);
+}
+
+.v2-page :is(.v2-page-intro, .products-intro) {
+  padding-block: clamp(3rem, 6vw, 5rem);
+}
+
+.v2-page :is(.v2-page-intro, .products-intro) .content-shell {
+  padding-right: clamp(5rem, 30vw, 28rem);
+}
+
+.v2-page :is(.v2-page-intro, .products-intro) h1 {
+  max-width: 22ch;
+  margin-bottom: 1rem;
+  color: var(--kerzenlicht);
+  font-size: clamp(2.5rem, 4.8vw, 4.8rem);
+  letter-spacing: -0.035em;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+.v2-page :is(.v2-page-intro, .products-intro) .v2-eyebrow {
+  color: var(--goldfolie);
+  letter-spacing: 0.14em;
+}
+
+.v2-page :is(.v2-page-intro, .products-intro) p:last-child {
+  color: #f6f1e6;
+}
+
+.v2-page :is(.v2-page-intro, .products-intro) .v2-text-link {
+  color: var(--kerzenlicht);
+}
+
+.v2-page .advent-cart-heading {
+  padding-block: clamp(2.2rem, 4.5vw, 3.75rem);
+}
+
+.v2-page .advent-cart-heading h1 {
+  margin: 0;
+}
+
+.advent-pfad {
+  padding-block: 1.2rem;
+  background-position: center, right 41%;
+}
+
+.v2-page .advent-pfad ol {
+  padding-right: 22%;
+}
+
+.v2-page .advent-pfad .product-back-link,
+.v2-page .advent-pfad [aria-current] {
+  color: var(--kerzenlicht);
+}
+
+.v2-page .advent-pfad :focus-visible {
+  outline-color: var(--goldfolie);
+}
+
+.v2-page .product-card {
+  border-radius: 3px;
+  box-shadow: 0 0.45rem 1.25rem rgb(57 43 25 / 7%);
+}
+
+.v2-page .product-card-copy {
+  border-top: 3px double var(--goldkante);
+}
+
+.v2-page .product-detail-image-trigger {
+  box-shadow: 0 0 0 3px var(--v2-surface), 0 0 0 4px var(--goldkante);
+}
+
+:is(.legal-content, .product-detail-copy, .checkout-confirmation-heading) > h1::before {
+  display: block;
+  width: 3.5rem;
+  height: 0.85rem;
+  margin-bottom: 0.65rem;
+  background: #97773a;
+  clip-path: polygon(0 50%, 6% 36%, 10% 0, 14% 36%, 20% 48%, 100% 48%, 100% 56%, 20% 56%, 14% 66%, 10% 100%, 6% 65%);
+  content: "";
+}
+
+.v2-page .v2-footer {
+  border-top: 3px double var(--goldkante);
+  background: linear-gradient(115deg, #f1e8d4, #fffcf4 58%, #f3eadd);
+  padding-bottom: 0;
+}
+
+.v2-page .v2-footer::after {
+  display: block;
+  height: 1.6rem;
+  margin-top: 2.5rem;
+  border-top: 1px solid var(--goldkante);
+  background: var(--advent-stillleben) right 44% / cover var(--tannengruen);
+  content: "";
+}
+
+@media (max-width: 47.99rem) {
+  .v2-page :is(.v2-page-intro, .products-intro) {
+    padding-block: 3.75rem 2rem;
+    background-image: linear-gradient(90deg, rgb(17 36 25 / 88%), rgb(17 36 25 / 65%) 70%, rgb(17 36 25 / 40%)), var(--advent-stillleben);
+    background-position: center, 76% 29%;
+  }
+
+  .v2-page :is(.v2-page-intro, .products-intro) .content-shell {
+    padding-right: 0;
+  }
+
+  .v2-page .products-intro h1 {
+    font-size: clamp(1.8rem, 8.7vw, 2.5rem);
+  }
+
+  .v2-page .advent-cart-heading {
+    padding-block: 2rem;
+  }
+}

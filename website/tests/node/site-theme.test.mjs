@@ -6,10 +6,12 @@ const source = (name) => readFile(new URL(`../../${name}`, import.meta.url), "ut
 
 test("Startseitenfoto bleibt ohne Mond- und Kreisornamente; andere Bereiche bleiben dekoriert", async () => {
   const page = await source("app/page.tsx");
-  const hero = page.match(/<section className="v2-hero">([\s\S]*?)<\/section>/)?.[1];
+  const hero = page.match(/<section className=\{styles\.hero\}[^>]*>([\s\S]*?)<\/section>/)?.[1];
   assert.ok(hero, "Startseitenbild fehlt");
   assert.match(hero, /src=\{siteContent\.hero\.image\.src\}/);
-  assert.match(hero, /className="v2-hero-overlay"/);
+  assert.match(hero, /srcSet=\{siteImages\.hero\.webpSrcSet\}/);
+  assert.match(hero, /loading="eager" fetchPriority="high"/);
+  assert.match(hero, /<figcaption>/);
   assert.doesNotMatch(hero, /CelestialOrnament|v2-hero-orbit/);
   assert.match(page, /className="v2-section-ornament"><CelestialOrnament/);
   assert.doesNotMatch(await source("app/site.css"), /\.v2-hero-orbit/);
