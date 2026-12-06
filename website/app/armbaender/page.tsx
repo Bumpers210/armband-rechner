@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { CelestialOrnament } from "@/components/celestial-ornament";
 import { ProductList } from "@/components/product-list";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -31,13 +30,11 @@ export default function ProductsPage() {
       <main id="main-content" className="products-main">
         <section className="products-intro">
           <div className="content-shell products-intro-inner">
-            <CelestialOrnament />
-            <p className="v2-eyebrow">Von der Natur inspiriert. Für dich gefertigt.</p>
+            <p className="v2-eyebrow">Armbänder zum Fest</p>
             <h1>Handgefertigte Natursteinarmbänder</h1>
             <p>
-              Von mattem Amazonit bis zu tiefblauem Sodalith findest du hier
-              handgefertigte Armbänder aus Naturstein. Die Produktseiten zeigen
-              die Perlen im Detail und geben dir Auskunft über Material und Größe.
+              Welche Farbe trägt dein Lieblingsmensch am liebsten? Schau dir
+              die Steine aus der Nähe an und vergleiche Material und Größe.
               {firstBraceletSet ? (
                 <>
                   <br />

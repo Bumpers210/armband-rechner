@@ -10,6 +10,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { braceletSetsAnchor, firstBraceletSet, visibleProducts } from "@/content/products";
 import { siteContent } from "@/content/site-content";
+import styles from "./advent.module.css";
 
 export const metadata: Metadata = {
   title: {
@@ -23,8 +24,7 @@ export const metadata: Metadata = {
 
 export default function Home() {
   const organizationJsonLd = merchantOrganizationStructuredData();
-  // object-fit: cover needs more pixels than the narrow viewport's width.
-  const heroSizes = "(max-width: 47.99rem) 56rem, (max-width: 76rem) max(100vw, 58.67rem), 100vw";
+  const heroSizes = "(min-width: 90rem) 29rem, (min-width: 48rem) 32vw, 68vw";
 
   return (
     <div className="v2-page">
@@ -32,55 +32,50 @@ export default function Home() {
       <SiteHeader />
 
       <main id="main-content">
-        <section className="v2-hero">
+        <section className={styles.hero} aria-labelledby="advent-season">
           <link rel="preload" as="image" type="image/webp" href={siteImages.hero.preloadSrc}
             imageSrcSet={siteImages.hero.webpSrcSet} imageSizes={heroSizes} fetchPriority="high" />
-          <picture className="responsive-picture">
-            <source type="image/webp" srcSet={siteImages.hero.webpSrcSet} sizes={heroSizes} />
-            {/* oxlint-disable-next-line nextjs/no-img-element -- Prebuilt sources preserve the static hero layout without client image code. */}
-            <img src={siteContent.hero.image.src} alt={siteContent.hero.image.alt}
-              decoding="async" loading="eager" fetchPriority="high" className="v2-hero-image"
-              style={{ position: "absolute", height: "100%", width: "100%", inset: 0,
-                objectPosition: siteContent.hero.image.objectPosition }} />
-          </picture>
-          <div className="v2-hero-overlay" aria-hidden="true" />
-          <div className="content-shell v2-hero-inner">
-            <div className="v2-hero-copy">
-              <p className="v2-eyebrow">{siteContent.hero.eyebrow}</p>
-              <h1>{siteContent.hero.title}</h1>
-              <p className="v2-hero-description">
-                {siteContent.hero.description}
+          <div className={styles.spread}>
+            <div className={styles.message}>
+              <p className={styles.season} id="advent-season">Weihnachten bei Carmaja-Perlen</p>
+              <h1>
+                Kleine Perlen,<br />
+                <em>große Freude.</em>
+              </h1>
+              <p className={styles.description}>
+                Handgefertigte Edelsteinarmbänder für den Gabentisch und für
+                all die Tage danach.
               </p>
-              <Link className="v2-button v2-button--warm" href="/armbaender/">
-                Dein Armband entdecken
+              <Link className={styles.discover} href="/armbaender/">
+                Armbänder entdecken <span aria-hidden="true">→</span>
               </Link>
+            </div>
+            <div className={styles.tableau}>
+              <figure className={styles.portrait}>
+                <picture className="responsive-picture">
+                  <source type="image/webp" srcSet={siteImages.hero.webpSrcSet} sizes={heroSizes} />
+                  {/* oxlint-disable-next-line nextjs/no-img-element -- Prebuilt sources preserve the static hero layout without client image code. */}
+                  <img src={siteContent.hero.image.src} alt={siteContent.hero.image.alt}
+                    decoding="async" loading="eager" fetchPriority="high"
+                    width={siteContent.hero.image.width} height={siteContent.hero.image.height} />
+                </picture>
+                <figcaption>Dunkelrote Perlen mit goldfarbenen Akzenten</figcaption>
+              </figure>
             </div>
           </div>
         </section>
 
-        <section className="v2-introduction" aria-label="Über Carmaja-Perlen">
-          <div className="v2-section-ornament"><CelestialOrnament /></div>
-          <div className="content-shell v2-introduction-grid">
-            <p className="v2-introduction-statement">{siteContent.statement}</p>
-            <div className="v2-introduction-copy">
-              <p>{siteContent.introduction}</p>
-              <Link className="v2-text-link" href="/ueber-mich/">
-                Mehr über Carmaja-Perlen
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        <section className="v2-products-teaser">
+        <section className={`v2-products-teaser ${styles.selection}`}>
           <div className="content-shell">
             <div className="v2-section-heading">
               <div>
-                <p className="v2-eyebrow">Kleine Schätze aus Naturstein</p>
-                <h2>Was spricht dich an?</h2>
+                <h2>Geschenkideen aus Naturstein</h2>
               </div>
               <p>
-                Sanfte Farben oder ausdrucksstarke Steine? Lass dich von
-                unserer Auswahl inspirieren und finde deinen persönlichen Begleiter.
+                Du hast ein Armband ins Auge gefasst? So findest du die{" "}
+                <Link className="v2-text-link" href="/armbandgroesse/">
+                  passende Armbandgröße
+                </Link>.
               </p>
             </div>
             {visibleProducts.length > 0 ? (
@@ -107,6 +102,18 @@ export default function Home() {
           </div>
         </section>
 
+        <section className="v2-introduction" aria-label="Über Carmaja-Perlen">
+          <div className="v2-section-ornament"><CelestialOrnament /></div>
+          <div className="content-shell v2-introduction-grid">
+            <p className="v2-introduction-statement">{siteContent.statement}</p>
+            <div className="v2-introduction-copy">
+              <p>{siteContent.introduction}</p>
+              <Link className="v2-text-link" href="/ueber-mich/">
+                Mehr über Carmaja-Perlen
+              </Link>
+            </div>
+          </div>
+        </section>
       </main>
 
       <SiteFooter />
