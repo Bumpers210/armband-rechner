@@ -33,12 +33,17 @@ type ProductDetailPageProps = {
   }>;
 };
 
-const matchingSetByBraceletSku: Partial<Record<string, { sku: string; label?: string }>> = {
+const matchingProductBySku: Partial<Record<string, { sku: string; label?: string }>> = {
   "CP-2026-0010": { sku: "CP-2026-0025" },
   "CP-2026-0012": { sku: "CP-2026-0027" },
   "CP-2026-0015": { sku: "CP-2026-0029" },
   "CP-2026-0018": { sku: "CP-2026-0028" },
   "CP-2026-0019": { sku: "CP-2026-0024", label: "Passendes Rosenquarz-Zweier-Set ansehen" },
+  "CP-2026-0021": { sku: "CP-2026-0033", label: "Zum Sonnenstein-Armband-Set für Erwachsene und Kinder" },
+  "CP-2026-0025": { sku: "CP-2026-0010", label: "Zum einzelnen Amazonit-Armband" },
+  "CP-2026-0027": { sku: "CP-2026-0012", label: "Zum einzelnen Karneol-Armband" },
+  "CP-2026-0028": { sku: "CP-2026-0018", label: "Zum einzelnen Bergkristall-Armband" },
+  "CP-2026-0029": { sku: "CP-2026-0015", label: "Zum einzelnen Armband mit afrikanischem Türkis" },
 };
 
 function formatDescriptionParagraphs(
@@ -182,10 +187,10 @@ export default async function ProductDetailPage({
   const structuredProduct = siteTarget.isTest || product.custom ? undefined : productStructuredData(product);
   const structuredInquiry = !siteTarget.isTest && product.custom ? inquiryPageStructuredData(product) : null;
   const organization = siteTarget.isTest ? null : merchantOrganizationStructuredData();
-  const matchingSetLink = matchingSetByBraceletSku[product.sku];
-  const matchingSet = visibleProducts.find((candidate) => candidate.sku === matchingSetLink?.sku);
+  const matchingLink = matchingProductBySku[product.sku];
+  const matchingProduct = visibleProducts.find((candidate) => candidate.sku === matchingLink?.sku);
   const similarProducts = product.custom ? [] : visibleProducts
-    .filter((candidate) => candidate.sku !== product.sku && candidate !== matchingSet && !candidate.custom)
+    .filter((candidate) => candidate.sku !== product.sku && candidate !== matchingProduct && !candidate.custom)
     .map((candidate) => ({
       candidate,
       score: product.materials.filter((material) => candidate.materials.includes(material)).length * 2
@@ -276,10 +281,10 @@ export default async function ProductDetailPage({
             ) : null}
 
             <ul className="product-guide-links">
-              {matchingSet ? (
+              {matchingProduct ? (
                 <li>
-                  <Link className="v2-text-link product-matching-set-link" href={productHref(matchingSet)}>
-                    {matchingSetLink?.label ?? `Zum ${productDetailTitle(matchingSet)}`}
+                  <Link className="v2-text-link product-matching-set-link" href={productHref(matchingProduct)}>
+                    {matchingLink?.label ?? `Zum ${productDetailTitle(matchingProduct)}`}
                   </Link>
                 </li>
               ) : null}

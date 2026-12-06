@@ -87,23 +87,25 @@ test('Set-Detailtitel und Metadaten stimmen überein und lassen Originaltext und
   assert.doesNotMatch(visible(h.list()), /Teststein-Armband-Set/);
 });
 
-test('Einzelarmbänder verlinken das jeweilige öffentliche Set einmal und behalten den Rosenquarz-Link', async () => {
+test('Armband und Set verlinken den zugeordneten sichtbaren Artikel einmal bei der Größenhilfe', async () => {
   const pairs = [
-    ['0010', '0025'], ['0012', '0027'], ['0015', '0029'], ['0018', '0028'], ['0019', '0024'],
+    ['0010', '0025'], ['0012', '0027'], ['0015', '0029'], ['0018', '0028'],
+    ['0019', '0024', 'Passendes Rosenquarz-Zweier-Set ansehen'],
+    ['0021', '0033', 'Zum Sonnenstein-Armband-Set für Erwachsene und Kinder'],
+    ['0025', '0010', 'Zum einzelnen Amazonit-Armband'],
+    ['0027', '0012', 'Zum einzelnen Karneol-Armband'],
+    ['0028', '0018', 'Zum einzelnen Bergkristall-Armband'],
+    ['0029', '0015', 'Zum einzelnen Armband mit afrikanischem Türkis'],
   ];
-  for (const [braceletSku, setSku] of pairs) {
-    const bracelet = { ...fixture, sku: `CP-2026-${braceletSku}` };
-    const set = { ...fixture, sku: `CP-2026-${setSku}`, slug: `cp-2026-${setSku}-fixture-set`,
-      detailTitle: 'Teststein-Armband-Set für Erwachsene und Kinder' };
-    const href = `href="/armbaender/${set.slug}/"`;
-    const label = setSku === '0024'
-      ? 'Passendes Rosenquarz-Zweier-Set ansehen'
-      : 'Zum Teststein-Armband-Set für Erwachsene und Kinder';
-    const html = await harness([bracelet, set]).detail(bracelet);
+  for (const [from, to, label = 'Zum Testartikel'] of pairs) {
+    const product = { ...fixture, sku: `CP-2026-${from}` };
+    const target = { ...fixture, sku: `CP-2026-${to}`, slug: `cp-2026-${to}-testartikel`, detailTitle: 'Testartikel' };
+    const href = `href="/armbaender/${target.slug}/"`;
+    const html = await harness([product, target]).detail(product);
     const guides = html.match(/<ul class="product-guide-links">.*?<\/ul>/s)?.[0];
-    assert.ok(guides?.includes(`${href}>${label}</a>`), braceletSku);
-    assert.equal(html.split(href).length - 1, 1, braceletSku);
-    assert.ok(!(await harness([bracelet]).detail(bracelet)).includes(href), braceletSku);
+    assert.ok(guides?.includes(`${href}>${label}</a>`), from);
+    assert.equal(html.split(href).length - 1, 1, from);
+    assert.ok(!(await harness([product]).detail(product)).includes(href), from);
   }
 });
 
