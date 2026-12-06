@@ -1,66 +1,56 @@
 .hero {
-  --foil: #e3c78a;
-  --paper: #fff6e4;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  color: var(--paper);
-  background: radial-gradient(ellipse at 78% 38%, #36584b, transparent 66%), #15392f;
-}
-
-.hero::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0.65rem;
-  border: 1px solid rgb(227 199 138 / 40%);
-  content: "";
+  background: #fbf5e9;
+  color: var(--tannengruen);
+  border-bottom: 1px solid var(--goldkante);
 }
 
 .spread {
   display: grid;
-  width: min(calc(100% - 4rem), 70rem);
-  margin-inline: auto;
-  padding-block: clamp(2.5rem, 6vw, 5.5rem);
-  gap: 2rem;
-  align-items: center;
+  grid-template-areas: "message" "photo";
+}
+
+.message {
+  grid-area: message;
+  align-self: center;
+  padding: clamp(2rem, 6vw, 6rem) max(1.5rem, 6vw);
 }
 
 .season {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  margin: 0 0 1.1rem;
-  color: var(--foil);
-  font-size: 0.73rem;
+  margin: 0 0 1.2rem;
+  color: var(--weinrot);
+  font-size: 0.72rem;
   font-weight: 650;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.15em;
   text-transform: uppercase;
 }
 
 .season::before {
-  width: 1.8rem;
+  width: 2.25rem;
   height: 1px;
-  background: currentColor;
+  background: var(--goldkante);
   content: "";
 }
 
 .message h1 {
   max-width: none;
   margin: 0;
-  font-size: clamp(2.5rem, 8vw, 4rem);
-  letter-spacing: -0.035em;
-  line-height: 1.02;
+  font-size: clamp(3rem, 8vw, 4.25rem);
+  letter-spacing: -0.04em;
+  line-height: 1.03;
 }
 
 .message h1 em {
-  color: var(--foil);
+  color: var(--weinrot);
   font-weight: inherit;
 }
 
 .description {
-  max-width: 34ch;
-  margin: 1.25rem 0 1.5rem;
-  color: #f0eee0;
+  max-width: 36ch;
+  margin: 1.25rem 0 1.55rem;
+  color: #454a40;
   font-size: clamp(1rem, 1.6vw, 1.18rem);
   line-height: 1.55;
 }
@@ -70,79 +60,53 @@
   min-height: 3rem;
   align-items: center;
   gap: 1.25rem;
-  padding: 0.7rem 1.2rem;
-  border-radius: 3px;
-  color: #193b32;
-  background: var(--paper);
+  padding: 0.72rem 1.3rem;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: var(--weinrot);
+  color: #fffcf5;
   font-weight: 650;
   text-decoration: none;
 }
 
 .discover:hover {
-  background: var(--foil);
+  background: var(--tannengruen);
 }
 
-.hero .discover:focus-visible {
-  outline-color: var(--foil);
+.tableau {
+  grid-area: photo;
+  display: grid;
+  place-items: center start;
+  min-width: 0;
+  padding: clamp(2.5rem, 8vw, 5.75rem) 9%;
+  background: var(--advent-stillleben) center / cover var(--tannengruen);
+  overflow: hidden;
 }
 
 .portrait {
-  position: relative;
-  width: 100%;
-  max-width: 34rem;
-  justify-self: center;
-  padding: 0.38rem;
-  border: 1px solid var(--foil);
-  border-radius: 50% 50% 0 0 / 44% 44% 0 0;
+  width: 83%;
+  max-width: 30rem;
+  margin: 0;
+  padding: clamp(0.4rem, 1vw, 0.75rem);
+  background: #faf4e6;
+  color: #493e31;
+  box-shadow: 0 1rem 2.5rem rgb(8 15 8 / 44%);
+  transform: rotate(-3deg);
 }
 
 .portrait img {
   width: 100%;
   height: auto;
-  aspect-ratio: 1.58;
-  border-radius: inherit;
+  aspect-ratio: 1.45;
   object-fit: cover;
-  object-position: center 72%;
+  object-position: center 71%;
 }
 
-.ornaments {
-  position: absolute;
-  top: -1rem;
-  right: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: clamp(0.75rem, 2vw, 1.6rem);
-  pointer-events: none;
-}
-
-.ornaments span {
-  --size: clamp(1.2rem, 3vw, 2.3rem);
-  display: grid;
-  justify-items: center;
-}
-
-.ornaments span::before {
-  width: 1px;
-  height: var(--size);
-  background: var(--foil);
-  content: "";
-}
-
-.ornaments span + span::before {
-  height: calc(2.4 * var(--size));
-}
-
-.ornaments span::after {
-  width: var(--size);
-  aspect-ratio: 1;
-  background: repeating-conic-gradient(#ffe7b1 0deg 45deg, #b79452 45deg 90deg);
-  clip-path: polygon(50% 0, 62% 37%, 100% 50%, 62% 63%, 50% 100%, 38% 63%, 0 50%, 38% 37%);
-  content: "";
-}
-
-.selection {
-  --v2-moss: #264b3d;
-  --v2-canvas: #f6f0e4;
+.portrait figcaption {
+  margin: 0;
+  padding: 0.7rem 0.15rem 0.2rem;
+  text-align: center;
+  font: italic clamp(0.8rem, 1.25vw, 1.1rem)/1.35 Georgia, serif;
 }
 
 .selection h2 {
@@ -151,16 +115,20 @@
 
 @media (min-width: 48rem) {
   .spread {
-    width: min(calc(100% - 7rem), 70rem);
-    grid-template-columns: 1fr 1.05fr;
-    gap: clamp(2rem, 5vw, 5rem);
+    grid-template-areas: "message photo";
+    grid-template-columns: 1fr 1.08fr;
+    min-height: clamp(28rem, 40vw, 39rem);
+  }
+
+  .message {
+    padding-inline: max(3.5rem, calc((100vw - 72rem) / 2)) clamp(1.5rem, 3vw, 3.5rem);
   }
 
   .message h1 {
-    font-size: clamp(3rem, 5.7vw, 5.5rem);
+    font-size: clamp(3.15rem, 5.55vw, 6rem);
   }
 
-  .portrait img {
-    aspect-ratio: 1.2;
+  .tableau {
+    border-left: 1px solid var(--goldkante);
   }
 }

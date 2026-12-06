@@ -186,6 +186,19 @@ export default async function ProductDetailPage({
 
       <main id="main-content" className="product-detail-main">
         <JsonLd data={breadcrumbStructuredData(breadcrumbs)} />
+        <nav className="advent-pfad product-breadcrumbs" aria-label="Brotkrumennavigation">
+          <div className="content-shell">
+            <ol>
+              {breadcrumbs.map(({ name, href }, index) => (
+                <li key={href}>
+                  {index === breadcrumbs.length - 1
+                    ? <span aria-current="page">{name}</span>
+                    : <Link className="product-back-link" href={href}>{name}</Link>}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </nav>
         <article
           className="content-shell product-detail"
           data-product-id={product.productId}
@@ -200,17 +213,6 @@ export default async function ProductDetailPage({
           </div>
 
           <div className="product-detail-copy">
-            <nav className="product-breadcrumbs" aria-label="Brotkrumennavigation">
-              <ol>
-                {breadcrumbs.map(({ name, href }, index) => (
-                  <li key={href}>
-                    {index === breadcrumbs.length - 1
-                      ? <span aria-current="page">{name}</span>
-                      : <Link className="product-back-link" href={href}>{name}</Link>}
-                  </li>
-                ))}
-              </ol>
-            </nav>
             <h1>{product.publicTitle}</h1>
             {!product.salesEnabled ? (
               <p className="product-status product-status--sold">Nicht verfügbar</p>

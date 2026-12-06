@@ -53,7 +53,7 @@ export default function Home() {
         <section className={styles.hero} aria-labelledby="advent-season">
           <div className={styles.spread}>
             <div className={styles.message}>
-              <p className={styles.season} id="advent-season">Advent bei Carmaja-Perlen</p>
+              <p className={styles.season} id="advent-season">Weihnachten bei Carmaja-Perlen</p>
               <h1>
                 Kleine Perlen,<br />
                 <em>große Freude.</em>
@@ -66,18 +66,18 @@ export default function Home() {
                 Armbänder entdecken <span aria-hidden="true">→</span>
               </Link>
             </div>
-            <div className={styles.portrait}>
-              <Image
-                src={siteContent.hero.image.src}
-                alt={siteContent.hero.image.alt}
-                width={siteContent.hero.image.width}
-                height={siteContent.hero.image.height}
-                sizes="(min-width: 76rem) 34rem, (min-width: 48rem) 46vw, 90vw"
-                priority
-              />
-              <div className={styles.ornaments} aria-hidden="true">
-                <span /><span />
-              </div>
+            <div className={styles.tableau}>
+              <figure className={styles.portrait}>
+                <Image
+                  src={siteContent.hero.image.src}
+                  alt={siteContent.hero.image.alt}
+                  width={siteContent.hero.image.width}
+                  height={siteContent.hero.image.height}
+                  sizes="(min-width: 90rem) 29rem, (min-width: 48rem) 32vw, 68vw"
+                  priority
+                />
+                <figcaption>Dunkelrote Perlen mit goldfarbenen Akzenten</figcaption>
+              </figure>
             </div>
           </div>
         </section>
