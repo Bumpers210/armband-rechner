@@ -7,6 +7,8 @@ require_once __DIR__ . '/cart-contract.php';
 /** Enabled only by the separate inventoryCartEnabled runtime gate. */
 final class CarmajaCartCommerce extends CarmajaCommercePdo
 {
+    public const MAX_OFFER_BATCH = 24;
+    private const BLOCKING_RESERVATIONS = "blocks_stock = 1 AND state IN ('creating','active','expired','manual_review')";
     private bool $verifiedReturn = false;
     public function transaction(callable $callback): mixed
     {
@@ -80,8 +82,7 @@ final class CarmajaCartCommerce extends CarmajaCommercePdo
         }
         // A current locking read is essential under InnoDB REPEATABLE READ:
         // an earlier snapshot must not hide another checkout's committed reservation.
-        $reservations = $this->rows("SELECT quantity FROM reservations
-            WHERE product_id = ? AND blocks_stock = 1 AND state IN ('creating','active','expired','manual_review')"
+        $reservations = $this->rows("SELECT quantity FROM reservations WHERE product_id = ? AND " . self::BLOCKING_RESERVATIONS
             . ($lock ? ' FOR UPDATE' : ''), [$productId]);
         $reserved = array_sum(array_map(static fn ($item) => (int) $item['quantity'], $reservations));
         return ['productId' => $productId, 'onHand' => (int) $row['on_hand'],
@@ -101,12 +102,46 @@ final class CarmajaCartCommerce extends CarmajaCommercePdo
             if ($error->errorCode !== 'inventory_unconfirmed') { throw $error; }
             $inventory = ['available' => 0, 'inventoryVersion' => 0];
         }
+        return $this->liveProductView($productId, $product, $inventory);
+    }
+
+    private function liveProductView(string $productId, array $product, array $inventory): array
+    {
         return ['productId' => $productId, 'name' => $product['name'],
             'priceMinor' => (int) $product['price_minor'], 'currency' => $product['currency'],
             'productVersion' => (int) $product['product_version'],
             'available' => (int) $product['sales_enabled'] === 1 && $product['sales_model'] === 'stocked_collection' && $inventory['available'] > 0,
             'availableQuantity' => max(0, $inventory['available']),
             'inventoryVersion' => $inventory['inventoryVersion'], 'responseAt' => gmdate(DATE_ATOM)];
+    }
+
+    /** Read the requested offers in one database snapshot, including live reservations. */
+    public function loadOfferBatch(array $ids, bool $checkoutEnabled): array
+    {
+        if (!$ids || count($ids) > self::MAX_OFFER_BATCH || count(array_unique($ids)) !== count($ids)) {
+            throw new CarmajaCommerceException('invalid_product_ids', 'Ungültige Produktauswahl.', 422);
+        }
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $rows = $this->rows("SELECT p.product_id, p.name, p.price_minor, p.currency, p.product_version,
+                p.sales_enabled, p.sales_model, i.inventory_version,
+                CASE WHEN i.quantity_confirmed = 1 THEN CAST(i.on_hand AS SIGNED) - COALESCE((
+                    SELECT SUM(r.quantity) FROM reservations r WHERE r.product_id = p.product_id
+                    AND " . self::BLOCKING_RESERVATIONS . "
+                ), 0) ELSE 0 END AS available_quantity
+            FROM commerce_products p LEFT JOIN commerce_inventory i ON i.product_id = p.product_id
+            WHERE p.product_id IN ($placeholders)", $ids);
+        if (count($rows) !== count($ids)) {
+            throw new CarmajaCommerceException('product_not_found', 'Produkt nicht gefunden.', 404);
+        }
+        $offers = [];
+        foreach ($rows as $row) {
+            $live = $this->liveProductView($row['product_id'], $row, [
+                'available' => (int) $row['available_quantity'], 'inventoryVersion' => (int) $row['inventory_version'],
+            ]);
+            $offers[] = ['productId' => $live['productId'], 'priceMinor' => $live['priceMinor'], 'currency' => $live['currency'],
+                'available' => $checkoutEnabled && $live['available'], 'availableQuantity' => $live['availableQuantity']];
+        }
+        return $offers;
     }
 
     public function loadInventoryForManagement(string $id): array

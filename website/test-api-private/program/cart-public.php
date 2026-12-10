@@ -104,6 +104,16 @@ function carmaja_cart_start(CarmajaCartCommerce $commerce, CarmajaStripeGateway 
     }
 }
 
+function carmaja_cart_offer_ids(mixed $ids): array
+{
+    $uuid = '[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}';
+    if (!is_string($ids) || strlen($ids) > CarmajaCartCommerce::MAX_OFFER_BATCH * 37 - 1
+        || !preg_match("~^$uuid(?:,$uuid)*$~D", $ids)) {
+        throw new CarmajaCommerceException('invalid_product_ids', 'Ungültige Produktauswahl.', 422);
+    }
+    return explode(',', $ids);
+}
+
 function carmaja_cart_route(string $method, array $segments): never
 {
     $config = carmaja_bootstrap_load_config();
@@ -123,6 +133,10 @@ function carmaja_cart_route(string $method, array $segments): never
     $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
     if (!$commerce->allowCartRequest(carmaja_cart_rate_owner($raw, $ip), $ip)) {
         throw new CarmajaCommerceException('shop_rate_limited', 'Bitte kurz warten und erneut versuchen.', 429);
+    }
+    if ($method === 'GET' && $segments === ['product-offers']) {
+        $offers = $commerce->loadOfferBatch(carmaja_cart_offer_ids($_GET['ids'] ?? null), carmaja_shop_checkout_enabled($config));
+        carmaja_bootstrap_send(200, ['ok' => true, 'products' => $offers]);
     }
     if ($method === 'GET' && $segments === ['context']) {
         if (!is_string($raw) || strlen($raw) < 32 || strlen($raw) > 128) { $raw = carmaja_shop_token(); }

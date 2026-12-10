@@ -10,9 +10,13 @@ prüft zu jeder Zeile Sitemap, Detailseite und Bild.
 
 PHP liest Preis und Verfügbarkeit bei jedem Abruf über die bestehende
 öffentliche Shop-API. Es verwendet die Angebotsvalidierung der Produktseiten.
-Die API-Aufrufe laufen mit höchstens vier Anfragen gleichzeitig, TLS-Prüfung,
-festem Ziel, begrenzter Antwortgröße und insgesamt höchstens 22 Sekunden
-Abrufbudget. Bei vorübergehenden Transportfehlern oder ausgewählten
+Der Feed liest bis zu 24 Artikel je Anfrage über `GET /shop/v3/product-offers?ids=…`.
+Der Checkoutdienst liest Preise, bestätigten Bestand und blockierende Reservierungen
+in einer Datenbankabfrage. Die API prüft das bestehende Anfragelimit auch für diesen
+Endpunkt. Bei 24 Kaufartikeln benötigt ein Feedabruf eine API-Anfrage. Größere
+Kataloge werden gruppenweise gelesen. Für den vollständigen Feed gelten TLS-Prüfung,
+festes Ziel, begrenzte Antwortgröße und 22 Sekunden Abrufbudget.
+Bei vorübergehenden Transportfehlern oder ausgewählten
 5xx-Antworten wird einmal wiederholt. Ein HTTP 429 veranlasst keine Wiederholung.
 Bei fehlendem Katalog oder fehlerhaftem Angebot antwortet der gesamte Feed
 mit HTTP 503 und `Retry-After: 60`. Es gibt keinen Feed- oder Preis-Cache.
@@ -31,14 +35,24 @@ npm run build
 npm run lint
 node --test tests/node/merchant-feed.test.mjs
 php tests/php/merchant-feed-test.php
+php tests/php/shop-offer-batch-test.php
 ```
 
 Der PHP-Test arbeitet mit simulierten API-Angeboten. Er prüft XML, frische
 Preise, Ausverkauf, Teil- und Komplettausfall, ungültige Katalogdaten sowie
 GET, HEAD und unerlaubte Methoden. Der Node-Test deckt die gemeinsame
-Auswahl und XML-Ausgabe des lokalen Vorschaufeeds ab.
+Auswahl und XML-Ausgabe des lokalen Vorschaufeeds ab. Der Test der Shop-API
+vergleicht die 24 gebündelten Angebote mit Einzelabrufen in einer lokalen
+SQLite-Datenbank (PHP-Erweiterung PDO_SQLite), auch bei Reservierungen und
+Preisänderungen.
 
 ## Spätere Aktivierung nach Freigabe
+
+Bei der Umstellung auf den gebündelten Abruf zuerst den neuen Leseendpunkt im
+Checkoutdienst bereitstellen und seine Angebote mit Einzelabrufen vergleichen.
+Danach die interne Feed-PHP-Datei aktualisieren. Für einen Rückwechsel zuerst
+den bisherigen Feed wiederherstellen. Der Einzelabruf bleibt für ältere
+Feedversionen, Produktseiten und den Warenkorb verfügbar.
 
 1. Die Web-PHP-Version 8.4, aktiviertes cURL, TLS-Zertifikatsprüfung, Zugriff
    auf die öffentliche API und den bestehenden Zugriffsschutz von `/_internal/`
