@@ -10,7 +10,7 @@ const BRAND = 'Carmaja-Perlen';
 const GOOG_NS = 'http://base.google.com/ns/1.0';
 const MAX_CATALOG_BYTES = 262144;
 const FEED_DEADLINE_MS = 22000;
-const PARALLEL_OFFERS = 4;
+const OFFERS_PER_REQUEST = 24;
 
 function readCatalog(string $root): array
 {
@@ -47,93 +47,53 @@ function readCatalog(string $root): array
     return $items;
 }
 
-/** Opens a bounded batch against the fixed public endpoint. The multi handle reuses connections. */
-function requestBatch(\CurlMultiHandle $multi, array $ids, int $deadline): array
+/** Read one bounded group using the public, rate-limited shop API. */
+function requestOffers(array $ids, int $timeoutMs): array
 {
-    $handles = [];
-    $bodies = [];
-    $response = [];
-    try {
-        foreach ($ids as $id) {
-            $remaining = intdiv($deadline - hrtime(true), 1000000);
-            if ($remaining <= 0) throw new \RuntimeException('Feed deadline.');
-
-            $handle = curl_init(API . '/shop/v3/products/' . $id);
-            if ($handle === false) throw new \RuntimeException('Cannot start offer request.');
-            $bodies[$id] = '';
-            $configured = curl_setopt_array($handle, [
-                CURLOPT_HTTPHEADER => ['Origin: ' . SITE, 'Accept: application/json', 'Cache-Control: no-store'],
-                CURLOPT_FOLLOWLOCATION => false,
-                CURLOPT_NOSIGNAL => true,
-                CURLOPT_SSL_VERIFYHOST => 2,
-                CURLOPT_SSL_VERIFYPEER => true,
-                CURLOPT_CONNECTTIMEOUT_MS => min(2500, $remaining),
-                CURLOPT_TIMEOUT_MS => min(3500, $remaining),
-                CURLOPT_WRITEFUNCTION => static function (\CurlHandle $handle, string $chunk) use (&$bodies, $id): int {
-                    if (strlen($bodies[$id]) + strlen($chunk) > MAX_JSON) return 0;
-                    $bodies[$id] .= $chunk;
-                    return strlen($chunk);
-                },
-            ]);
-            if (!$configured || curl_multi_add_handle($multi, $handle) !== CURLM_OK) {
-                throw new \RuntimeException('Cannot configure offer request.');
-            }
-            $handles[$id] = $handle;
-        }
-        do {
-            if (hrtime(true) >= $deadline || curl_multi_exec($multi, $running) !== CURLM_OK) {
-                throw new \RuntimeException('Offer batch unavailable.');
-            }
-            if ($running && curl_multi_select($multi, 0.1) < 0) usleep(10000);
-        } while ($running);
-
-        $results = [];
-        while ($info = curl_multi_info_read($multi)) {
-            $results[spl_object_id($info['handle'])] = $info['result'];
-        }
-        foreach ($handles as $id => $handle) {
-            $response[$id] = [
-                'status' => curl_getinfo($handle, CURLINFO_RESPONSE_CODE),
-                'result' => $results[spl_object_id($handle)] ?? CURLE_FAILED_INIT,
-                'body' => $bodies[$id],
-            ];
-        }
-    } finally {
-        foreach ($handles as $handle) curl_multi_remove_handle($multi, $handle);
-    }
-    return $response;
+    $handle = curl_init(API . '/shop/v3/product-offers?ids=' . implode(',', $ids));
+    if (!$handle) throw new \RuntimeException('Cannot start offer request.');
+    $body = '';
+    if (!curl_setopt_array($handle, [
+        CURLOPT_HTTPHEADER => ['Origin: ' . SITE, 'Accept: application/json', 'Cache-Control: no-store'],
+        CURLOPT_FOLLOWLOCATION => false, CURLOPT_NOSIGNAL => true,
+        CURLOPT_SSL_VERIFYHOST => 2, CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_CONNECTTIMEOUT_MS => min(2500, $timeoutMs), CURLOPT_TIMEOUT_MS => $timeoutMs,
+        CURLOPT_WRITEFUNCTION => static function (\CurlHandle $handle, string $chunk) use (&$body): int {
+            if (strlen($body) + strlen($chunk) > MAX_JSON) return 0;
+            $body .= $chunk;
+            return strlen($chunk);
+        },
+    ])) throw new \RuntimeException('Cannot configure offer request.');
+    curl_exec($handle);
+    return ['status' => curl_getinfo($handle, CURLINFO_RESPONSE_CODE), 'result' => curl_errno($handle), 'body' => $body];
 }
 
-function fetchOffers(array $ids, int $deadline): array
+function fetchOffers(array $ids, int $deadline, ?callable $request = null): array
 {
-    if (!extension_loaded('curl')) throw new \RuntimeException('PHP cURL unavailable.');
-    $multi = curl_multi_init();
+    $request ??= requestOffers(...);
     $offers = [];
-    try {
-        $pending = $ids;
-        for ($attempt = 0; $pending && $attempt < 2; ++$attempt) {
-            $retry = [];
-            foreach (array_chunk($pending, PARALLEL_OFFERS) as $batch) {
-                foreach (requestBatch($multi, $batch, $deadline) as $id => $result) {
-                    if ($result['result'] === CURLE_OK && $result['status'] === 200) {
-                        $offers[$id] = json_decode($result['body'], false, 16, JSON_THROW_ON_ERROR)->product ?? null;
-                        continue;
-                    }
-                    $temporaryHttp = $result['result'] === CURLE_OK && in_array($result['status'], [500, 502, 503, 504], true);
-                    $temporaryTransport = in_array($result['status'], [0, 200], true)
-                        && in_array($result['result'], [CURLE_COULDNT_RESOLVE_HOST, CURLE_COULDNT_CONNECT,
-                            CURLE_OPERATION_TIMEDOUT, CURLE_SEND_ERROR, CURLE_RECV_ERROR], true);
-                    if ($attempt === 0 && ($temporaryHttp || $temporaryTransport)) {
-                        $retry[] = $id;
-                        continue;
-                    }
-                    throw new \RuntimeException('Offer unavailable.');
-                }
-            }
-            $pending = $retry;
+    foreach (array_chunk($ids, OFFERS_PER_REQUEST) as $batch) {
+        for ($attempt = 0; $attempt < 2; ++$attempt) {
+            $remaining = intdiv($deadline - hrtime(true), 1000000);
+            if ($remaining <= 0) throw new \RuntimeException('Feed deadline.');
+            $reply = $request($batch, min(5000, $remaining));
+            if ($reply['result'] === CURLE_OK && $reply['status'] === 200) break;
+            $temporaryHttp = $reply['result'] === CURLE_OK && in_array($reply['status'], [500, 502, 503, 504], true);
+            $temporaryTransport = in_array($reply['status'], [0, 200], true)
+                && in_array($reply['result'], [CURLE_COULDNT_RESOLVE_HOST, CURLE_COULDNT_CONNECT,
+                    CURLE_OPERATION_TIMEDOUT, CURLE_SEND_ERROR, CURLE_RECV_ERROR], true);
+            if ($attempt > 0 || !($temporaryHttp || $temporaryTransport)) throw new \RuntimeException('Offer unavailable.');
         }
-    } finally {
-        curl_multi_close($multi);
+        $response = json_decode($reply['body'], false, 16, JSON_THROW_ON_ERROR);
+        $products = $response->products ?? null;
+        if (!is_array($products) || count($products) !== count($batch)) throw new \RuntimeException('Incomplete offers.');
+        foreach ($products as $product) {
+            $id = $product->productId ?? null;
+            if (!in_array($id, $batch, true) || isset($offers[$id]) || !($offer = validatedProduct($product, $id))) {
+                throw new \RuntimeException('Invalid offer.');
+            }
+            $offers[$id] = $offer;
+        }
     }
     return $offers;
 }

@@ -7,6 +7,7 @@ const site = "https://www.carmaja-perlen.de";
 const shopApi = "https://api.carmaja-perlen.de";
 const brand = "Carmaja-Perlen";
 const maxConcurrentOffers = 4;
+const offersPerRequest = 24;
 const structuredTitlePilot = new Set(["CP-2026-0025", "CP-2026-0028"]);
 const xmlEntities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
 export const merchantCatalogFilename = "merchant-catalog.json";
@@ -17,8 +18,8 @@ export function loadMerchantCatalog() {
   return loadPublicProductsV2(productsFile, imageDirectory).products.map(withProductEditorial);
 }
 
-export async function fetchMerchantOffer(productId, fetchResponse = fetch) {
-  const response = await fetchResponse(`${shopApi}/shop/v3/products/${encodeURIComponent(productId)}`, {
+async function fetchShopData(url, fetchResponse) {
+  const response = await fetchResponse(url, {
     headers: { Accept: "application/json", Origin: site },
     cache: "no-store",
     redirect: "error",
@@ -26,9 +27,21 @@ export async function fetchMerchantOffer(productId, fetchResponse = fetch) {
   });
   if (response.status !== 200) {
     await response.body?.cancel();
-    throw new Error(`Shop-API: HTTP ${response.status} für ${productId}`);
+    throw new Error(`Shop-API: HTTP ${response.status}`);
   }
-  return (await response.json()).product;
+  return response.json();
+}
+
+export async function fetchMerchantOffer(productId, fetchResponse = fetch) {
+  return (await fetchShopData(`${shopApi}/shop/v3/products/${encodeURIComponent(productId)}`, fetchResponse)).product;
+}
+
+async function fetchMerchantOffers(ids) {
+  const query = new URLSearchParams({ ids: ids.join(",") });
+  const { products } = await fetchShopData(`${shopApi}/shop/v3/product-offers?${query}`, fetch);
+  if (!Array.isArray(products) || products.length !== ids.length) throw new Error("Unvollständige Shop-Angebote.");
+  const byId = new Map(products.map((offer) => [offer?.productId, offer]));
+  return ids.map((id) => byId.get(id));
 }
 
 function xmlText(value) {
@@ -65,6 +78,9 @@ export function merchantCatalogProjection(products) {
   if (new Set(catalog.map((product) => product.sku)).size !== catalog.length) {
     throw new Error("Der Produktfeed benötigt eindeutige Artikelnummern.");
   }
+  if (new Set(catalog.map((product) => product.productId)).size !== catalog.length) {
+    throw new Error("Der Produktfeed benötigt eindeutige Produkt-IDs.");
+  }
   return { version: 1, products: catalog.map(catalogItem) };
 }
 
@@ -91,19 +107,21 @@ function renderItem(product, offer) {
   return ["    <item>", ...fields, "    </item>"].join("\n");
 }
 
-export async function buildMerchantFeed(products, loadOffer = fetchMerchantOffer) {
+export async function buildMerchantFeed(products, loadOffer) {
   const { products: catalog } = merchantCatalogProjection(products);
   if (!catalog.length) throw new Error("Der Produktfeed benötigt einen nichtleeren Katalog.");
 
   const items = [];
-  for (let start = 0; start < catalog.length; start += maxConcurrentOffers) {
-    const batch = catalog.slice(start, start + maxConcurrentOffers);
-    const rendered = await Promise.all(batch.map(async (product) => {
-      const offer = validatedLiveProduct(await loadOffer(product.productId), product.productId);
+  const batchSize = loadOffer ? maxConcurrentOffers : offersPerRequest;
+  for (let start = 0; start < catalog.length; start += batchSize) {
+    const batch = catalog.slice(start, start + batchSize);
+    const ids = batch.map((product) => product.productId);
+    const offers = loadOffer ? await Promise.all(ids.map((id) => loadOffer(id))) : await fetchMerchantOffers(ids);
+    for (const [index, product] of batch.entries()) {
+      const offer = validatedLiveProduct(offers[index], product.productId);
       if (!offer) throw new Error(`Ungültiges Shop-Angebot für ${product.sku}`);
-      return renderItem(product, offer);
-    }));
-    items.push(...rendered);
+      items.push(renderItem(product, offer));
+    }
   }
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',

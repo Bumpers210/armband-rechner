@@ -111,6 +111,8 @@ test("rejects an empty catalog, duplicate IDs and an invalid offer", async () =>
   const product = article("CP-2026-0010");
   await assert.rejects(buildMerchantFeed([], () => assert.fail()), /nichtleeren Katalog/);
   await assert.rejects(buildMerchantFeed([product, product], () => assert.fail()), /eindeutige Artikelnummern/);
+  const duplicateId = article("CP-2026-0024", { productId: product.productId });
+  await assert.rejects(buildMerchantFeed([product, duplicateId], () => assert.fail()), /eindeutige Produkt-IDs/);
   for (const broken of [
     offer("different"),
     offer(product.productId, { currency: "usd" }),
@@ -133,6 +135,26 @@ test("requests the existing public product endpoint with a deadline and rejects 
   });
   assert.deepEqual(actual, offer(id));
   await assert.rejects(fetchMerchantOffer(id, async () => new Response(null, { status: 503 })), /HTTP 503/);
+});
+
+test("the default feed reads all 24 offers once and matches responses by product ID", async (t) => {
+  const products = loadMerchantCatalog();
+  const ids = merchantCatalogProjection(products).products.map((row) => row.productId);
+  let invalid = false;
+  const request = t.mock.method(globalThis, "fetch", async (url) => {
+    const endpoint = new URL(url);
+    assert.equal(endpoint.origin + endpoint.pathname, "https://api.carmaja-perlen.de/shop/v3/product-offers");
+    assert.deepEqual(endpoint.searchParams.get("ids").split(","), ids);
+    const offers = ids.map((id, i) => offer(id, { priceMinor: 2450 + i })).reverse();
+    if (invalid) offers[0] = offers[1];
+    return Response.json({ products: offers });
+  });
+  const xml = await buildMerchantFeed(products);
+  assert.equal(request.mock.callCount(), 1);
+  const prices = Array.from(xml.matchAll(/<g:price>([^<]*)<\/g:price>/g), (match) => match[1]);
+  assert.deepEqual(prices, ids.map((_, i) => ((2450 + i) / 100).toFixed(2) + " EUR"));
+  invalid = true;
+  await assert.rejects(buildMerchantFeed(products), /Ungültiges Shop-Angebot/);
 });
 
 test("serves fresh XML locally and sends no partial or stale XML when the API fails", async (t) => {

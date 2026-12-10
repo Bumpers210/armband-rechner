@@ -5,6 +5,7 @@ require __DIR__ . '/../../product-offer-hosting/_internal/product-offers.php';
 require __DIR__ . '/../../merchant-feed-hosting/_internal/merchant-feed.php';
 
 use function Carmaja\MerchantFeed\respond;
+use function Carmaja\MerchantFeed\fetchOffers;
 
 function expectFeed(bool $condition, string $message): void
 {
@@ -103,6 +104,42 @@ try {
     unlink($catalogFile);
     expectFeed(respond($root, '/merchant-feed.xml', 'GET', $loadOffers)['status'] === 503
         && $calls === $callsBefore, 'Absent and invalid catalogs send no API request.');
+    $ids = array_map(static fn(int $n) => sprintf('11111111-2222-3333-4444-%012d', $n), range(1, 25));
+    $batches = [];
+    $request = static function (array $ids, int $timeout) use ($offer, &$batches): array {
+        expectFeed($timeout > 0 && $timeout <= 5000, 'Bounded request deadline');
+        $batches[] = $ids;
+        $products = array_map(static fn($id) => $offer($id, 3005, false), array_reverse($ids));
+        return ['result' => CURLE_OK, 'status' => 200, 'body' => json_encode(['products' => $products], JSON_THROW_ON_ERROR)];
+    };
+    $deadline = hrtime(true) + 22000000000;
+    $current = array_slice($ids, 0, 24);
+    for ($n = 0; $n < 3; ++$n) {
+        $live = fetchOffers($current, $deadline, $request);
+        expectFeed(count($live) === 24 && $live[$ids[0]]->productId === $ids[0], 'Response order independent');
+    }
+    expectFeed($batches === [$current, $current, $current], 'Three fresh feed reads use three API requests');
+    $batches = [];
+    fetchOffers($ids, $deadline, $request);
+    expectFeed(array_map('count', $batches) === [24, 1], 'Larger catalogs use bounded batches');
+
+    foreach (['rate', 'temporary', 'missing', 'duplicate', 'unknown', 'currency'] as $case) {
+        $attempts = 0;
+        $transport = static function ($batch, $timeout) use ($case, &$attempts, $offer, $first, $second): array {
+            ++$attempts;
+            $products = [$offer($first, 2450, true), $offer($second, 3205, false)];
+            if ($case === 'missing') array_pop($products);
+            if ($case === 'duplicate') $products[1] = $products[0];
+            if ($case === 'unknown') $products[1]->productId = '33333333-3333-4333-8333-333333333333';
+            if ($case === 'currency') $products[1]->currency = 'usd';
+            $status = match ($case) { 'rate' => 429, 'temporary' => 503, default => 200 };
+            return ['result' => CURLE_OK, 'status' => $status, 'body' => json_encode(['products' => $products], JSON_THROW_ON_ERROR)];
+        };
+        $writeCatalog($items);
+        $failed = respond($root, '/merchant-feed.xml', 'GET', static fn($batch, $limit) => fetchOffers($batch, $limit, $transport));
+        expectFeed($failed['status'] === 503 && !str_contains($failed['body'], '<item>'), 'Incomplete or unavailable batch: ' . $case);
+        expectFeed($attempts === ($case === 'temporary' ? 2 : 1), 'No retry on invalid data or HTTP 429');
+    }
     echo "MERCHANT_FEED_PHP_OK\n";
 } finally {
     if (is_file($catalogFile)) unlink($catalogFile);
