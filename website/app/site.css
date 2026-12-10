@@ -887,6 +887,18 @@
   color: var(--v2-muted);
 }
 
+.v2-page .product-card-detail-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+}
+
+.v2-page .product-card-detail-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
 .v2-page .product-card-copy .product-card-price,
 .v2-page .product-inquiry-price {
   margin: 0;

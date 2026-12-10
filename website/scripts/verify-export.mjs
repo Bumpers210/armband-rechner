@@ -332,6 +332,15 @@ for (const product of publishedProducts.map(withProductEditorial)) {
     : new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(product.priceMinor / 100);
   assert(card?.includes(`<p class="product-card-price">${priceLabel}</p>`),
     `Öffentlicher Katalogpreis oder Anfragehinweis fehlt: ${product.slug}`);
+  const detailLink = card.match(/<a\b[^>]*class="v2-text-link product-card-detail-link"[^>]*>[^<]*<\/a>/g) ?? [];
+  const label = product.custom ? "Wunscharmband ansehen" : product.slug.endsWith("-set") ? "Set ansehen" : "Armband ansehen";
+  assert(detailLink.length === 1 && detailLink[0].includes(`href="/armbaender/${product.slug}/"`) &&
+    detailLink[0].endsWith(`>${label}</a>`), `Kataloglink fehlt oder hat ein falsches Ziel: ${product.slug}`);
+  if (product.seoTitle) {
+    assert(detailHtml.includes(`<title>${product.seoTitle} | Carmaja-Perlen</title>`) &&
+      detailHtml.includes(`<h1>${product.detailTitle ?? product.publicTitle}</h1>`),
+      `SEO-Titel oder Produktüberschrift stimmt nicht: ${product.slug}`);
+  }
   if (product.custom) {
     assert(detailHtml.includes("Preis nach Absprache") && detailHtml.includes("Wunscharmband anfragen")
       && !detailHtml.includes('class="shop-buy-now"') && !detailHtml.includes('cmj-offer-seed-')

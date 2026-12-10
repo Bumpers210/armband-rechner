@@ -3,18 +3,32 @@ import Link from "next/link";
 import { ProductImageGallery } from "@/components/product-image-gallery";
 import type { PublicProduct } from "@/content/products";
 import { money } from "@/lib/cart-client";
+import { productHref } from "@/lib/product-seo";
 
 type ProductListProps = {
   products: PublicProduct[];
   headingLevel?: "h2" | "h3";
   prioritizeFirstImage?: boolean;
+  showDetailLinks?: boolean;
   anchor?: { id: string; slug: string };
 };
+
+function CatalogDetailLink({ product }: { product: PublicProduct }) {
+  const label = product.custom ? "Wunscharmband ansehen"
+    : product.slug.endsWith("-set") ? "Set ansehen" : "Armband ansehen";
+  return (
+    <a className="v2-text-link product-card-detail-link" href={productHref(product)}
+      aria-label={`${label} (${product.publicTitle})`}>
+      {label}
+    </a>
+  );
+}
 
 export function ProductList({
   products,
   headingLevel = "h2",
   prioritizeFirstImage = false,
+  showDetailLinks = false,
   anchor,
 }: ProductListProps) {
   const Heading = headingLevel;
@@ -69,6 +83,7 @@ export function ProductList({
                 <dd>{product.displayPearlSize}</dd>
               </div>
             </dl>
+            {showDetailLinks && <CatalogDetailLink product={product} />}
           </div>
         </article>
       ))}

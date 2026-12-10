@@ -139,7 +139,7 @@ export async function generateMetadata({
   const description = product.metaDescription ?? productSummary(product);
 
   return {
-    title,
+    title: product.seoTitle ?? title,
     description,
     alternates: {
       canonical: productHref(product),

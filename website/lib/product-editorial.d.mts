@@ -4,5 +4,6 @@ export function withProductEditorial<T extends PublicProductV2>(product: T): T &
   custom?: boolean;
   descriptionTitle?: string;
   detailTitle?: string;
+  seoTitle?: string;
   metaDescription?: string;
 };
