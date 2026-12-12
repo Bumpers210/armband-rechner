@@ -5,6 +5,7 @@ import { JsonLd } from "@/components/json-ld";
 import { CART_MAX_QUANTITY, CART_QUANTITY_NOTICE, money, readCart, replaceCart, shopApiOrigin, shopContext } from "@/lib/cart-client";
 import type { ProductStructuredData } from "@/lib/product-seo";
 import type { MerchantOfferPolicies } from "@/lib/merchant-policies";
+import { readShopJson } from "@/lib/shop-read.mjs";
 
 import { offerBoxId, offerSchemaId, offerSeedId, readOfferBootstrap, validatedLiveProduct, withLiveOffer,
   type LiveProduct } from "@/lib/live-product-offer.mjs";
@@ -29,12 +30,9 @@ export function ShopBuyNow({ productId, structuredProduct, offerPolicies, childr
     void (async () => {
       try {
         // The product GET is public within the website origin and needs no cart session.
-        const response = await fetch(`${shopApiOrigin}/shop/v3/products/${encodeURIComponent(productId)}`, {
-          credentials: "include",
-          cache: "no-store",
+        const { response, data } = await readShopJson<{product?: unknown}>(`${shopApiOrigin}/shop/v3/products/${encodeURIComponent(productId)}`, {
           signal: controller.signal,
         });
-        const data = await response.json();
         const live = validatedLiveProduct(data.product, productId);
         if (!response.ok || !live) throw new Error();
         if (!controller.signal.aborted) { setProduct(live); setLoadFailed(false); }

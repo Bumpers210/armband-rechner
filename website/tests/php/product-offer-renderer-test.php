@@ -36,34 +36,38 @@ $extract = static function (string $body, string $tagId): object {
     return json_decode($m[1], false, 32, JSON_THROW_ON_ERROR);
 };
 try {
-    $packet = ['headers'=>['HTTP/1.1 200 OK'],'body'=>json_encode(['product'=>$live]),'timedOut'=>false];
+    $packet = ['status'=>200,'body'=>json_encode(['product'=>$live])];
     $captured = [];
-    $transport = static function(string $endpoint,array $options) use(&$captured,$packet):array { $captured=[$endpoint,$options]; return $packet; };
+    $transport = static function(string $endpoint,int $timeoutMs) use(&$captured,$packet):array { $captured=[$endpoint,$timeoutMs]; return $packet; };
     $networkProduct = \Carmaja\ProductOffers\fetchLiveProduct($id,$transport);
     offer_assert($networkProduct == validatedProduct($live,$id), 'Validate public transport response.');
     offer_assert($captured[0] === 'https://api.carmaja-perlen.de/shop/v3/products/'.$id, 'Fixed existing API host and UUID.');
-    offer_assert($captured[1]['http']['method']==='GET' && $captured[1]['http']['timeout']===3 && $captured[1]['http']['follow_location']===0, 'Read-only bounded transport; no redirects.');
-    offer_assert($captured[1]['ssl']===['verify_peer'=>true,'verify_peer_name'=>true,'allow_self_signed'=>false], 'TLS validation never disabled.');
-    offer_assert(!str_contains(strtolower($captured[1]['http']['header']),'cookie:') && !str_contains(strtolower($captured[1]['http']['header']),'authorization:'), 'No visitor credentials forwarded.');
-    foreach ([['headers'=>['HTTP/1.1 302 Found']],['body'=>str_repeat('x',32769)],['body'=>'bad JSON'],['timedOut'=>true],['body'=>json_encode(['product'=>['productId'=>'wrong']])]] as $mutation) {
+    offer_assert($captured[1] === 1200, 'First attempt leaves time for recovery.');
+    $transportSource = file_get_contents(__DIR__ . '/../../product-offer-hosting/_internal/product-offers.php');
+    foreach (['CURLOPT_HTTPGET => true','CURLOPT_FOLLOWLOCATION => false','CURLOPT_SSL_VERIFYHOST => 2',
+        'CURLOPT_SSL_VERIFYPEER => true','CURLOPT_TIMEOUT_MS => $timeoutMs','CURLOPT_CONNECTTIMEOUT_MS => min(800, $timeoutMs)'] as $setting) {
+        offer_assert(str_contains($transportSource, $setting), 'Read-only validated and bounded request: '.$setting);
+    }
+    offer_assert(!preg_match('/CURLOPT_(COOKIE|USERPWD)|authorization:|cookie:/i', $transportSource), 'No visitor credentials forwarded.');
+    foreach ([['status'=>302],['body'=>str_repeat('x',32769)],['body'=>'bad JSON'],['status'=>0],['body'=>json_encode(['product'=>['productId'=>'wrong']])]] as $mutation) {
         $rejected=false;
         try { \Carmaja\ProductOffers\fetchLiveProduct($id,static fn()=>array_replace($packet,$mutation)); } catch(Throwable) { $rejected=true; }
         offer_assert($rejected,'Malformed/redirected/timed-out transport must fail.');
     }
     $attempts = 0;
     $recovered = \Carmaja\ProductOffers\fetchLiveProduct($id, static function () use (&$attempts, $packet): array {
-        if (++$attempts === 1) throw new RuntimeException('Transient transport timeout');
+        if (++$attempts === 1) return ['status'=>0];
         return $packet;
     });
     offer_assert($attempts === 2 && $recovered->priceMinor === 1234, 'One retry recovers a transient transport failure.');
-    foreach ([['headers'=>['HTTP/1.1 503 Service Unavailable']], ['timedOut'=>true]] as $transient) {
+    foreach ([['status'=>503], ['status'=>0]] as $transient) {
         $attempts = 0;
         $recovered = \Carmaja\ProductOffers\fetchLiveProduct($id, static function () use (&$attempts, $packet, $transient): array {
             return ++$attempts === 1 ? array_replace($packet, $transient) : $packet;
         });
         offer_assert($attempts === 2 && $recovered->productId === $id, 'One retry recovers timeout/5xx without stale data.');
     }
-    foreach ([['headers'=>['HTTP/1.1 429 Too Many Requests']], ['headers'=>['HTTP/1.1 403 Forbidden']], ['body'=>'invalid JSON']] as $permanent) {
+    foreach ([['status'=>429], ['status'=>403], ['body'=>'invalid JSON']] as $permanent) {
         $attempts = 0; $rejected = false;
         try { \Carmaja\ProductOffers\fetchLiveProduct($id, static function () use (&$attempts, $packet, $permanent): array {
             $attempts++; return array_replace($packet, $permanent);
@@ -71,9 +75,31 @@ try {
         offer_assert($rejected && $attempts === 1, 'Rate limits, access denial and invalid data are never retried.');
     }
     $attempts = 0; $rejected = false;
-    try { \Carmaja\ProductOffers\fetchLiveProduct($id, static function () use (&$attempts): never { $attempts++; throw new RuntimeException('Still offline'); }); }
+    try { \Carmaja\ProductOffers\fetchLiveProduct($id, static function () use (&$attempts): array { $attempts++; return ['status'=>0]; }); }
     catch (Throwable) { $rejected = true; }
     offer_assert($rejected && $attempts === 2, 'An outage stays bounded at two attempts.');
+
+    $now = 0;
+    $budgets = [];
+    $clock = static function () use (&$now): int { return $now; };
+    $recovered = \Carmaja\ProductOffers\fetchLiveProduct($id,
+        static function ($url, $budget) use (&$budgets, &$now, $packet) {
+            $budgets[] = $budget;
+            if (count($budgets) === 1) { $now += 1200000000; return ['status'=>0]; }
+            return $packet;
+        }, $clock);
+    offer_assert($budgets === [1200, 1800] && $recovered->priceMinor === 1234, 'Retry shares the original deadline.');
+    foreach ([0, 200, 503] as $lateStatus) {
+        $attempts = 0; $rejected = false;
+        try {
+            \Carmaja\ProductOffers\fetchLiveProduct($id,
+                static function () use (&$now, &$attempts, $packet, $lateStatus) {
+                    $attempts++; $now += 3000000001;
+                    return array_replace($packet, ['status'=>$lateStatus]);
+                }, $clock);
+        } catch (Throwable) { $rejected = true; }
+        offer_assert($attempts === 1 && $rejected, 'An exhausted budget never retries or accepts a late price.');
+    }
     $calls = 0;
     $load = static function (string $requested) use (&$calls, $id, $live): object {
         offer_assert($requested === $id, 'Only template UUID may be requested.'); $calls++; return $live;

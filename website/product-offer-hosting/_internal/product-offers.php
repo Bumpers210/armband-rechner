@@ -19,42 +19,53 @@ function validatedProduct(mixed $value, string $id): ?object
         'available' => $value->available, 'availableQuantity' => $value->availableQuantity];
 }
 
-function readPublicApi(string $url, array $options): array
+function readPublicApi(string $url, int $timeoutMs): array
 {
-    $stream = @fopen($url, 'rb', false, stream_context_create($options));
-    if ($stream === false) throw new \RuntimeException('Offer unavailable.');
-    try {
-        $headers = $http_response_header ?? [];
-        $body = stream_get_contents($stream, MAX_JSON + 1);
-        $meta = stream_get_meta_data($stream);
-        return ['headers' => $headers, 'body' => $body, 'timedOut' => $meta['timed_out'] ?? false];
-    } finally { fclose($stream); }
+    $handle = curl_init($url);
+    if (!$handle) throw new \RuntimeException('Offer unavailable.');
+    $body = '';
+    if (!curl_setopt_array($handle, [
+        CURLOPT_HTTPGET => true, CURLOPT_FOLLOWLOCATION => false, CURLOPT_NOSIGNAL => true,
+        CURLOPT_HTTPHEADER => ['Origin: ' . SITE, 'Accept: application/json', 'Cache-Control: no-store'],
+        CURLOPT_SSL_VERIFYHOST => 2, CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_CONNECTTIMEOUT_MS => min(800, $timeoutMs), CURLOPT_TIMEOUT_MS => $timeoutMs,
+        CURLOPT_WRITEFUNCTION => static function (\CurlHandle $handle, string $chunk) use (&$body): int {
+            if (strlen($body) + strlen($chunk) > MAX_JSON) return 0;
+            $body .= $chunk;
+            return strlen($chunk);
+        },
+    ])) throw new \RuntimeException('Offer unavailable.');
+    curl_exec($handle);
+    $status = curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
+    $error = curl_errno($handle);
+    // Never use a partial body. Certificate errors, oversized replies and
+    // permanent HTTP failures are not grounds for a second connection.
+    if ($error !== CURLE_OK) {
+        if (!in_array($status, [0, 200], true) || !in_array($error, [
+            CURLE_COULDNT_RESOLVE_HOST, CURLE_COULDNT_CONNECT, CURLE_OPERATION_TIMEDOUT,
+            CURLE_SEND_ERROR, CURLE_RECV_ERROR, CURLE_GOT_NOTHING, CURLE_PARTIAL_FILE,
+        ], true)) throw new \RuntimeException('Offer unavailable.');
+        return ['status' => 0, 'body' => null];
+    }
+    return ['status' => $status, 'body' => $body];
 }
-function fetchLiveProduct(string $id, ?callable $transport = null): object
+
+function fetchLiveProduct(string $id, ?callable $transport = null, ?callable $clock = null): object
 {
     if (!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $id)) throw new \RuntimeException('Invalid product.');
-    $options = [
-        'http' => ['method' => 'GET', 'timeout' => 3, 'follow_location' => 0, 'max_redirects' => 0,
-            'ignore_errors' => true, 'header' => "Origin: " . SITE . "\r\nAccept: application/json\r\nCache-Control: no-store\r\nConnection: close\r\n"],
-        'ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'allow_self_signed' => false],
-    ];
-    // At most two fresh reads: recover a transient connection timeout/5xx without
-    // caching prices, changing the source, retrying 429 or forwarding credentials.
+    $transport ??= readPublicApi(...);
+    $clock ??= static fn(): int => hrtime(true);
+    // One monotonic budget for DNS, connection, TLS, body and optional retry.
+    $deadline = $clock() + 3000000000;
     for ($attempt = 0; $attempt < 2; $attempt++) {
-        try {
-            $reply = ($transport ?? readPublicApi(...))(API . '/shop/v3/products/' . $id, $options);
-        } catch (\Throwable) {
-            if ($attempt === 0) continue;
-            throw new \RuntimeException('Offer unavailable.');
-        }
-        $body = $reply['body'] ?? false;
-        preg_match('~^HTTP/\S+ ([0-9]{3})(?: |$)~', $reply['headers'][0] ?? '', $status);
-        $code = (int) ($status[1] ?? 0);
-        if (($reply['timedOut'] ?? false) || in_array($code, [500, 502, 503, 504], true)) {
-            if ($attempt === 0) continue;
-            throw new \RuntimeException('Offer unavailable.');
-        }
-        if ($code !== 200 || !is_string($body) || strlen($body) > MAX_JSON) throw new \RuntimeException('Offer unavailable.');
+        $remaining = intdiv($deadline - $clock(), 1000000);
+        if ($remaining <= 0) break;
+        $reply = $transport(API . '/shop/v3/products/' . $id, $attempt === 0 ? min(1200, $remaining) : $remaining);
+        if ($clock() >= $deadline) break;
+        $code = $reply['status'] ?? null;
+        if (in_array($code, [0, 500, 502, 503, 504], true)) continue;
+        $body = $reply['body'] ?? null;
+        if ($code !== 200 || !is_string($body) || strlen($body) > MAX_JSON) break;
         $response = json_decode($body, false, 16, JSON_THROW_ON_ERROR);
         $product = validatedProduct($response->product ?? null, $id);
         if ($product === null) throw new \RuntimeException('Invalid offer.');

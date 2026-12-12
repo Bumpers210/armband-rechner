@@ -27,6 +27,7 @@ function load(relative){
   if(name==='next/link')return {__esModule:true,default:props=>React.createElement('a',props)};
   if(name==='@/components/json-ld')return load('components/json-ld.tsx');
   if(name==='@/lib/cart-client')return load('lib/cart-client.ts');
+  if(name==='@/lib/shop-read.mjs')return {readShopJson:()=>assert.fail('Server rendering must not start a browser request')};
   if(name==='@/config/production-shop-deployment.json')return JSON.parse(readFileSync(path.join(root,'config/production-shop-deployment.json'),'utf8'));
   if(name==='@/lib/live-product-offer.mjs')return {...liveHelpers,readOfferBootstrap:()=>seed};
   throw Error('Unexpected dependency '+name);

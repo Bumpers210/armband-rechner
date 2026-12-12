@@ -133,7 +133,11 @@ test("UI offers equal choices, direct footer withdrawal and no default-on activa
   assert.match(ui,/onClick=\{withdraw\}>Statistik-Zustimmung widerrufen/);
   assert.doesNotMatch(ui,/defaultChecked|checked=\{true\}|sendBeacon|onScroll/);
   const css=readFileSync(new URL("../../app/statistics-consent.css",import.meta.url),"utf8");
-  assert.doesNotMatch(css,/position:\s*(fixed|absolute)|nth-child/);
+  // The shared panel may be fixed to avoid a hydration layout shift. Neither
+  // choice may be hidden, separately positioned or visually privileged.
+  assert.doesNotMatch(css,/nth-child/);
+  const choiceRules = [...css.matchAll(/\.statistics-consent-actions[^{}]*\{([^}]*)\}/g)].map(match=>match[1]).join("\n");
+  assert.doesNotMatch(choiceRules,/position:\s*(fixed|absolute)|display:\s*none|visibility:\s*hidden/);
   const config=readFileSync(new URL("../../next.config.ts",import.meta.url),"utf8");
   assert.match(config,/siteTarget === "production" && process.env.NEXT_PUBLIC_DAILY_VISITORS_ENABLED === "true"/);
   assert.match(config,/statisticsPolicy.status !== "approved"/);
@@ -179,5 +183,6 @@ test("compact consent keeps complete policy behind native disclosure and visible
   assert.match(css,/\.statistics-consent-actions button \{[^}]*min-height: 44px/);
   assert.match(css,/\.statistics-consent-details summary \{[^}]*min-height: 44px/);
   assert.match(css,/@media \(max-width: 30rem\)/);
-  assert.doesNotMatch(css,/position:\s*(fixed|absolute)|nth-child|\border\s*:/);
+  assert.doesNotMatch(css,/nth-child|\border\s*:/);
+  assert.match(css,/\.statistics-consent-shell > \.statistics-consent \{[^}]*max-height:[^}]*overflow-y: auto/);
 });
