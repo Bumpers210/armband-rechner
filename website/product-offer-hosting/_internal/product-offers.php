@@ -19,6 +19,40 @@ function validatedProduct(mixed $value, string $id): ?object
         'available' => $value->available, 'availableQuantity' => $value->availableQuantity];
 }
 
+// The web process never includes the shop bootstrap. Only a public UUID crosses
+// the process boundary, not the request, its headers or the CGI environment.
+function readLocalOffer(string $id, ?callable $run = null): object
+{
+    if (!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $id)) {
+        throw new \RuntimeException('Invalid product.');
+    }
+    $reader = '/home/www/carmaja-private-shop/product-offer-reader.php';
+    $command = ['/usr/bin/timeout', '--foreground', '--signal=KILL', '1.5s',
+        '/usr/bin/php8.4', '-d', 'display_errors=0', '-d', 'log_errors=0', $reader, $id];
+    if ($run === null) {
+        if (realpath($reader) !== $reader || !is_file($reader) || !is_readable($reader)) {
+            throw new \RuntimeException('Reader unavailable.');
+        }
+        $run = static function (array $command) use ($reader): array {
+            $child = proc_open($command, [0 => ['file', '/dev/null', 'r'],
+                1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, dirname($reader), []);
+            if (!is_resource($child)) throw new \RuntimeException('Reader unavailable.');
+            try {
+                $body = stream_get_contents($pipes[1], 1025);
+            } finally {
+                fclose($pipes[1]);
+                $status = proc_close($child);
+            }
+            return [$status, $body];
+        };
+    }
+    [$status, $body] = $run($command);
+    if ($status !== 0 || !is_string($body) || strlen($body) > 1024) throw new \RuntimeException('Offer unavailable.');
+    $offer = validatedProduct(json_decode($body, false, 8, JSON_THROW_ON_ERROR), $id);
+    if ($offer === null) throw new \RuntimeException('Invalid offer.');
+    return $offer;
+}
+
 function readPublicApi(string $url, int $timeoutMs): array
 {
     $handle = curl_init($url);
@@ -102,7 +136,7 @@ function replaceScript(string $html, string $id, string $type, string $body): st
     return $result;
 }
 
-/** Reads only the active export and the public live endpoint; writes no files or commerce data. */
+/** Reads the active export and a live public projection; writes no files or commerce data. */
 function render(string $root, string $requestUri, string $method, callable $loadProduct): array
 {
     if (!in_array($method, ['GET', 'HEAD'], true)) return ['status' => 405, 'headers' => headers() + ['Allow' => 'GET, HEAD'], 'body' => ''];
