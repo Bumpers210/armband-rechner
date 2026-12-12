@@ -10,7 +10,7 @@ try {
     $reply = \Carmaja\ProductOffers\render(
         __DIR__, (string) ($_SERVER['REQUEST_URI'] ?? ''),
         (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'),
-        \Carmaja\ProductOffers\fetchLiveProduct(...)
+        \Carmaja\ProductOffers\readLocalOffer(...)
     );
 } catch (Throwable) {
     $reply = ['status' => 503, 'headers' => [
