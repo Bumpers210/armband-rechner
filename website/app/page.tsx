@@ -11,6 +11,7 @@ import { SiteHeader } from "@/components/site-header";
 import { braceletSetsAnchor, firstBraceletSet, visibleProducts } from "@/content/products";
 import { siteContent } from "@/content/site-content";
 import styles from "./advent.module.css";
+import adventStillleben from "./advent-stillleben.webp";
 
 export const metadata: Metadata = {
   title: {
@@ -24,7 +25,9 @@ export const metadata: Metadata = {
 
 export default function Home() {
   const organizationJsonLd = merchantOrganizationStructuredData();
-  const heroSizes = "(min-width: 90rem) 29rem, (min-width: 48rem) 32vw, 68vw";
+  // Match the tableau's 9% side padding, 83% frame and frame padding.
+  // The old 68vw hint crossed the 480px source boundary on common mobile DPRs.
+  const heroSizes = "(min-width: 75rem) min(28.5rem, calc(35.34vw - 1.5rem)), (min-width: 48rem) 33.34vw, (min-width: 40rem) 66.06vw, calc(68.06vw - .8rem)";
 
   return (
     <div className="v2-page">
@@ -33,6 +36,7 @@ export default function Home() {
 
       <main id="main-content">
         <section className={styles.hero} aria-labelledby="advent-season">
+          <link rel="preload" as="image" type="image/webp" href={adventStillleben.src} fetchPriority="high" />
           <link rel="preload" as="image" type="image/webp" href={siteImages.hero.preloadSrc}
             imageSrcSet={siteImages.hero.webpSrcSet} imageSizes={heroSizes} fetchPriority="high" />
           <div className={styles.spread}>

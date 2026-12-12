@@ -1,4 +1,7 @@
-.statistics-consent-shell { max-width: 76rem; margin: 0 auto; padding: 0 1rem; }
+/* Consent is read after hydration. Keep its appearance out of document flow so
+   the whole page does not jump on a first visit or when settings are reopened. */
+.statistics-consent-shell { position: fixed; z-index: 90; inset: auto 0 max(.5rem, env(safe-area-inset-bottom)); max-width: 76rem; margin: 0 auto; padding: 0 1rem; pointer-events: none; }
+.statistics-consent-shell > .statistics-consent { pointer-events: auto; max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; box-shadow: 0 .4rem 1.5rem rgb(40 30 20 / 16%); }
 .statistics-consent { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.5rem; align-items: center; margin: .5rem 0; padding: .85rem 1.1rem .3rem; border: 1px solid #ded2c2; border-radius: .75rem; background: #fffaf2; color: #342c37; font-size: .875rem; }
 .statistics-consent h2 { font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; font-size: 1.125rem; font-weight: 500; line-height: 1.35; margin: 0 0 .25rem; }
 .statistics-consent p { margin: 0; line-height: 1.5; }
@@ -15,7 +18,9 @@
 .statistics-consent-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .statistics-consent-draft { font-weight: 600; }
 .statistics-consent-result:empty, .statistics-settings span:empty { display: none; }
-.statistics-consent-result { margin: .5rem 0; font-size: .875rem; }
+.statistics-consent-result { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* A failed cookie write must stay visible while the choice panel stays open. */
+.statistics-consent + .statistics-consent-result:not(:empty) { position: static; width: auto; height: auto; clip-path: none; white-space: normal; margin: .25rem 0; padding: .5rem; background: #fffaf2; color: #342c37; font-size: .875rem; }
 .statistics-settings { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
 .statistics-settings button { font: inherit; color: inherit; text-decoration: underline; background: none; border: none; padding: .4rem 0; min-height: 44px; text-align: left; cursor: pointer; }
 .statistics-privacy { scroll-margin-top: 2rem; border-top: 1px solid #947a60; margin-top: 2rem; padding-top: 1rem; }

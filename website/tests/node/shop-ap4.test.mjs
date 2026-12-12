@@ -36,7 +36,8 @@ test("Shop-v3-Warenkorb verwendet nur Live-Verfügbarkeit und serverseitige Meng
   const styles = await source("app/site.css");
   assert.match(page, /ShopBuyNow/);
   assert.doesNotMatch(page, /product\.stock/);
-  assert.match(buyNow, /cache: "no-store"/);
+  assert.match(buyNow, /readShopJson/);
+  assert.match(await source("lib/shop-read.mjs"), /cache: "no-store"/);
   assert.match(buyNow, /shop\/v3\/products/);
   assert.match(buyNow, /product\?\.available/);
   assert.match(buyNow, /availableQuantity/);

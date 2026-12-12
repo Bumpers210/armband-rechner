@@ -1,3 +1,5 @@
+import { readShopJson } from "@/lib/shop-read.mjs";
+
 export const shopApiOrigin = process.env.CARMAJA_SHOP_API_ORIGIN ??
   (process.env.CARMAJA_SITE_TARGET === "test" ? "https://test-api.carmaja-perlen.de" : "https://api.carmaja-perlen.de");
 export type CartItem = { productId: string; quantity: number; name?: string; priceMinor?: number; previousPriceMinor?: number | null; priceChanged?: boolean; availableQuantity?: number; buyable: boolean };
@@ -19,15 +21,13 @@ export function shopContext(): Promise<{csrfToken: string}> {
   return contextRequest;
 }
 async function loadContext(): Promise<{csrfToken: string}> {
-  const response = await fetch(`${shopApiOrigin}/shop/v3/context`, { credentials: "include", cache: "no-store" });
-  const data = await response.json();
+  const { response, data } = await readShopJson<{context?: {csrfToken: string}}>(`${shopApiOrigin}/shop/v3/context`);
   if (!response.ok || typeof data.context?.csrfToken !== "string") throw new Error("Shop ist momentan nicht erreichbar.");
   return data.context;
 }
 export async function readCart(): Promise<Cart> {
-  const response = await fetch(`${shopApiOrigin}/shop/v3/cart`, { credentials: "include", cache: "no-store" });
-  const data = await response.json();
-  if (!response.ok || !Array.isArray(data.cart?.items)) throw new Error("Warenkorb konnte nicht geladen werden.");
+  const { response, data } = await readShopJson<{cart?: Cart}>(`${shopApiOrigin}/shop/v3/cart`);
+  if (!response.ok || !data.cart || !Array.isArray(data.cart.items)) throw new Error("Warenkorb konnte nicht geladen werden.");
   return data.cart;
 }
 export async function replaceCart(cart: Cart, items: Array<{productId: string; quantity: number}>): Promise<Cart> {

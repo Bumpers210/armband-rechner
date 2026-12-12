@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import ts from 'typescript';
+import { readShopJson } from '../../lib/shop-read.mjs';
 
 // Execute the actual client/components with artificial replies, without a
 // browser login, network, Stripe, test product or database access.
@@ -42,6 +43,7 @@ function harness(quantities = [6, 4], rejectPut = false, productPreviews = []) {
         if (name === 'next/link') return { default: 'a' };
         if (name === 'next/image') return { default: 'img' };
         if (name === '@/lib/cart-client') return client;
+        if (name === '@/lib/shop-read.mjs') return { readShopJson: (url, options) => readShopJson(url, {...options, fetchImpl: fetch}) };
         throw new Error('Unexpected import');
       },
     });

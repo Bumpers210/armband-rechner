@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageViewTracker } from "@/components/pageview-tracker";
+import { shopApiOrigin } from "@/lib/cart-client";
 import { StatisticsConsent } from "@/components/statistics-consent";
 import statisticsPolicy from "@/content/daily-visitors-policy.json";
 import { getActiveLegalBundle } from "@/content/legal-bundles";
@@ -60,6 +61,9 @@ export default function RootLayout({
     target: siteTarget.name, policy: statisticsPolicy, bundle: getActiveLegalBundle() });
   return (
     <html lang="de">
+      <head>
+        <link rel="preconnect" href={shopApiOrigin} crossOrigin="use-credentials" />
+      </head>
       <body>
         <PageViewTracker />
         <a className="skip-link" href="#main-content">
