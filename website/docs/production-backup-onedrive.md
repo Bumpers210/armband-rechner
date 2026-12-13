@@ -140,11 +140,18 @@ werden im `finally`-Pfad bereinigt. OneDrive erhält niemals den Schlüssel.
 
 `restore-dry-run` verlangt eine aktive TLS-Sitzung und eine getrennte leere
 Restore-Datenbank. Es prüft Manifest-HMAC und Archivauthentizität, entschlüsselt
-nur unter einem privaten temporären Restorepfad, stellt MySQL im Restore-Ziel
-wieder her und vergleicht Schemajournal, den semantischen MySQL-8-Fingerabdruck
-aus Tabellenstruktur und Zeileninhalt sowie das Produktinventar. Auch nach einem
-Teilfehler werden Restore-Tabellen und
-temporäre Dateien entfernt.
+nur unter einem privaten temporären Restorepfad, stellt die Sicherung im Restore-Ziel
+wieder her und vergleicht Schemajournal, Tabellenstruktur, Zeileninhalt, weitere
+Datenbankobjekte und Produktinventar. Auch nach einem Teilfehler werden
+Restore-Tabellen und temporäre Dateien entfernt.
+
+Quelle und Restore-Ziel müssen zueinander passen. MySQL 8 und MariaDB 11.8
+verwenden unterschiedliche Systemfelder. MariaDB liefert die Prüfregeln je
+Tabelle und formatiert Spaltennamen je nach SQL-Modus unterschiedlich. Nur die
+beiden Vergleichsverbindungen setzen dafür zusätzlich ANSI_QUOTES. Keine
+globale Änderung und kein Ersetzen von Zeichen in den Prüfregeln. Bei einem
+Serverwechsel zuerst eine neue Sicherung und einen vollständigen Restore prüfen;
+ein Vergleich über unterschiedliche Datenbankfamilien ist nicht nachgewiesen.
 
 Vor jeder Produktionsaktivierung sind in dieser Reihenfolge erforderlich:
 

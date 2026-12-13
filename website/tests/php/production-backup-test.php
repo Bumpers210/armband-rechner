@@ -224,6 +224,25 @@ $tests['manifest hmac and path traversal'] = static function () use ($root, $key
     backup_test_throws(static fn () => $backup->listReady(), 'backup_manifest_authentication_failed');
 };
 
+$tests['native MySQL and MariaDB fingerprint metadata'] = static function (): void {
+    $select = new ReflectionMethod(CarmajaProductionBackup::class, 'fingerprintMetadata');
+    $mysql = $select->invoke(null, '8.0.44');
+    backup_test_assert($mysql['columns'] === 'SRS_ID' && $mysql['indexes'] === 'IS_VISIBLE, EXPRESSION'
+        && str_contains($mysql['constraints'], 'ENFORCED') && str_contains($mysql['checks'], 'tc.ENFORCED')
+        && str_contains($mysql['checks'], 'cc.CHECK_CLAUSE'), 'MySQL-Schemaabgleich verändert.');
+    $maria = $select->invoke(null, '11.8.10-MariaDB');
+    backup_test_assert($mysql['session'] === null && str_starts_with($maria['session'], 'SET SESSION sql_mode')
+        && str_contains($maria['session'], '@@SESSION.sql_mode') && str_contains($maria['session'], 'ANSI_QUOTES'),
+        'MariaDB muss Bezeichner in beiden Lesesitzungen gleich darstellen, ohne die übrigen Modi zu ersetzen.');
+    backup_test_assert($maria === $select->invoke(null, '5.5.5-11.8.10-MariaDB-log'), 'Versionspräfix nicht erkannt.');
+    backup_test_assert(!preg_match('/SRS_ID|IS_VISIBLE|EXPRESSION|ENFORCED/', implode(' ', $maria))
+        && str_contains($maria['columns'], 'IS_GENERATED') && $maria['indexes'] === 'IGNORED'
+        && str_contains($maria['constraints'], 'CONSTRAINT_TYPE'), 'Ungültige MariaDB-Metadaten.');
+    backup_test_assert(str_contains($maria['checks'], 'CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = ?')
+        && str_contains($maria['checks'], 'CHECK_CLAUSE') && str_contains($maria['checks'], 'LEVEL'),
+        'MariaDB-Prüfregeln müssen pro Tabelle verglichen werden.');
+};
+
 $tests['initial auto increment fingerprint normalization'] = static function () use ($root, $key): void {
     $backup = new CarmajaProductionBackup(backup_test_config($root, $key), PHP_BINARY, PHP_BINARY, PHP_BINARY);
     $method = new ReflectionMethod($backup, 'normalizeTableMetadata');
