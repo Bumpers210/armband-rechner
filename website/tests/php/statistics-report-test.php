@@ -302,4 +302,29 @@ check(array_column($trend['points'], 'change') === [null, 4, null, null, -1, 0],
 check($trend['gaps'] && cs_daily_chart([null, null]) === [], 'Keine Messung bleibt offen');
 check(cs_daily_chart([0])['top'] === 1 && cs_daily_chart([0])['points'][0]['height'] === 0.0, 'Einzelner Nullwert sichtbar');
 check(cs_daily_chart([105])['top'] === 110, 'Skala umfasst auch große Werte');
+define('CARMAJA_SOCIAL_TEST', true);
+require dirname(__DIR__, 2) . '/scripts/import-statistics-social.php';
+$buf = ['account'=>'carmaja_perlen', 'rows'=>[[12,33,'20261117'],[0,33,'20261118']]];
+$met = ['brand'=>8220155, 'rows'=>[['5.0','0.0','20261117']]];
+$dailySocial = social_merge([], ['buffer'=>$buf,'metricool'=>$met], $now);
+check(social_merge($dailySocial, ['buffer'=>$buf], $now) === $dailySocial, 'Erneuter Import zählt jeden Tag nur einmal');
+$met['rows'] = [[7,1,'20261117'],[0,0,'20261118']];
+$fixed = social_merge($dailySocial, ['metricool'=>$met], $now);
+check($fixed['channels']['pinterest']['days'] === ['2026-11-17'=>[7,1],'2026-11-18'=>[0,0]], 'Korrektur und nachgelieferte Null');
+check($fixed['channels']['instagram'] === $dailySocial['channels']['instagram'], 'Getrennte Quellen erhalten den anderen Stand');
+foreach ([['buffer'=>['account'=>'fremd','rows'=>$buf['rows']]], ['metricool'=>['brand'=>0,'rows'=>$met['rows']]],
+    ['buffer'=>['account'=>'carmaja_perlen','rows'=>[[1,0,'20261119']]]],
+    ['metricool'=>['brand'=>8220155,'rows'=>[[1,0,'20261117'],[2,0,'20261117']]]],
+    ['buffer'=>['account'=>'carmaja_perlen','rows'=>[[-1,0,'20261117']]]]] as $invalid) {
+    try { social_merge($dailySocial, $invalid, $now); check(false, 'Unzulässige Tageswerte'); }
+    catch (InvalidArgumentException) { check(true, 'Falsche Zuordnung oder ungültiger Tag verworfen'); }
+}
+$socialTemp = tempnam(sys_get_temp_dir(), 'social-');
+try {
+    file_put_contents($socialTemp, json_encode($fixed));
+    check(cs_snapshot_file($socialTemp,'social-daily')['data'] === $fixed, 'Geprüfte Tageswerte in der Übersicht');
+    $fixed['channels']['instagram']['account'] = 'fremd';
+    file_put_contents($socialTemp, json_encode($fixed));
+    check(cs_snapshot_file($socialTemp,'social-daily')['status'] === 'error', 'Keine Werte eines anderen Kontos');
+} finally { unlink($socialTemp); }
 echo "Statistik: $assertions Prüfungen erfolgreich.\n";

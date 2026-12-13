@@ -1,5 +1,13 @@
 # Geschützte Statistikauswertung
 
+## Täglicher Verlauf für Instagram und Pinterest
+
+Die Zeitreihe verwendet die [Buffer-Ansicht Visibility](https://publish.buffer.com/insights/6aff5091ece6dfde5f24563e) von Instagram @carmaja_perlen und Metricool, Marke 8220155, Pinterest Evolution. Pro abgeschlossenem Tag zeigt das Diagramm die von Buffer für diesen Tag gemeldeten Content Views oder die Pinterest-Einblendungen (PIEV01). Die Tabelle ergänzt Followerstand und ausgehende Klicks (PIEV06). Follower sind ein Bestand. Keine Summierung über Tage. Einblendungen sind keine eindeutigen Personen und Linkklicks keine Käufe.
+
+Zum täglichen Abgleich um 9 Uhr Berliner Zeit wird in Codex die sichtbare Buffer-Tabelle der letzten 30 Tage gelesen. Dafür müssen Codex und Chrome verfügbar und Buffer angemeldet sein. Metricool wird für die letzten 90 abgeschlossenen Tage getrennt abgefragt. Korrekturen ersetzen Tageswerte. Ein fehlender Tag bleibt offen, eine gemeldete Null bleibt null. Die jüngsten Daten können sich noch ändern. Das Diagramm zeigt je Quelle den letzten Abruf, auch wenn der andere Abruf scheitert. Die bisherigen Konto- und Pinberichte bleiben getrennte Auszüge mit eigenem Datum.
+
+Der Import erwartet JSON über Standardeingabe mit mindestens einer Quelle. `buffer` enthält `account` und `rows` aus Aufrufen, Followerstand und Datum. `metricool` enthält `brand` und `rows` aus Einblendungen, ausgehenden Klicks und Datum. Datum immer als Zeichenkette YYYYMMDD. Keine Anmeldedaten übermitteln. Mit `php import-statistics-social.php --preview` nur in einem privaten Verzeichnis außerhalb des Projekts testen. Der Aufruf von `scripts/update-statistics-social.ps1` schreibt ausschließlich die gesonderte Datei `social-daily.json` neben dem privaten Shopauszug. Sie wird unter Sperre atomar ersetzt und zurückgelesen. Keine öffentlichen Dateien oder Kontoinhalte ändern. Erste Messwerte aus Buffer ab 14.11.2026 und aus Metricool ab 20.11.2026. Zuordnung zum Tag erfolgt nach dem von der Quelle ausgewiesenen Kalenderdatum.
+
 ## Bereitstellung am 13. Dezember 2026
 
 Ohne explizite Pfadangabe liest die geschützte Produktionsansicht die getrennten Dateien
