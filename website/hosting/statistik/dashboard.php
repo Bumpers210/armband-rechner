@@ -99,6 +99,7 @@ $daily = [];
 foreach ($days as $day) {
     $daily[] = [
         'day' => $day,
+        'products' => cs_all_product_views($stats, [$day])['value'],
         'views' => cdv_metric($visitorData, [$day])['value'],
         'orders' => cs_business($business, [$day], 'orders')['value'],
     ];
@@ -188,7 +189,7 @@ small, .note { display: block; color: var(--quiet); font-size: .875rem; }
 .period-bar [aria-current] { background: var(--green); color: white; border-color: var(--green); }
 header details { margin-top: .2rem; }
 .summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; }
-.card, .traffic { background: var(--paper); padding: 1.1rem; border: 1px solid var(--line); border-radius: .6rem; }
+.card, .trend { background: var(--paper); padding: 1.1rem; border: 1px solid var(--line); border-radius: .6rem; }
 .card strong { display: block; font-size: clamp(1.65rem, 4vw, 2.5rem); color: var(--green); line-height: 1.2; margin: .25rem 0; }
 .notice { padding: .8rem 1rem; background: #e7eddf; border-radius: .4rem; }
 form { display: flex; gap: .75rem; align-items: end; flex-wrap: wrap; margin: .3rem 0 .8rem; }
@@ -213,15 +214,41 @@ tr:last-child td { border-bottom: 0; }
 .number-list { margin: .5rem 0; }
 .number-list > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
 .number-list dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-.traffic { margin: 0; }
-.traffic figcaption { font-weight: 600; }
-.traffic-plot { display: flex; gap: clamp(1px, .4vw, 5px); height: 9rem; border-bottom: 1px solid var(--line); margin-top: .7rem; }
-.traffic-day { flex: 1 1 0; display: flex; align-items: end; min-width: 0; }
-.traffic-bar, .traffic-gap { width: 100%; border-radius: .15rem .15rem 0 0; background: #56725a; }
-.traffic-gap { height: .28rem; background: #adb5ab; }
-.traffic-dates { display: flex; justify-content: space-between; color: var(--quiet); font-size: .8rem; }
+.trend { display: flex; flex-wrap: wrap; align-items: center; margin-top: 1rem; padding: 1rem 1.35rem 0; border-radius: .85rem; }
+.trend h2 { margin: 0 auto 0 0; font-size: 1.45rem; }
+.trend label { padding: .6rem .8rem; cursor: pointer; border-radius: .5rem; min-height: 44px; align-items: center; }
+.trend input:checked + label { background: #e4ecdf; color: var(--green); font-weight: 600; }
+.trend input:focus-visible + label { outline: 2px solid var(--green); }
+.trend figure, .trend details { order: 1; width: 100%; min-width: 0; margin: 0; }
+.trend figure { display: none; }
+.trend input:checked + label + figure { display: block; }
+.trend summary { width: fit-content; font-size: .88rem; }
+.trend figcaption { color: var(--quiet); font-size: .85rem; margin-top: .55rem; }
+.plot { display: flex; position: relative; height: 8rem; margin: 1.4rem 1.25rem 2rem 2.6rem; border-block: 1px solid var(--line); }
+.plot svg { position: absolute; width: 100%; height: 100%; }
+.plot .tick { position: absolute; right: calc(100% + .55rem); transform: translateY(50%); }
+.plot .mid { position: absolute; width: 100%; border-top: 1px dashed var(--line); }
+.plot .tick, .plot time { color: var(--quiet); font-size: .76rem; font-variant-numeric: tabular-nums; }
+.plot-day { position: relative; flex: 1; cursor: crosshair; -webkit-tap-highlight-color: transparent; }
+.plot-day time, .plot-day i, .plot-day b { position: absolute; left: 50%; transform: translateX(-50%); }
+.plot-day time { top: calc(100% + .45rem); }
+.plot-day i { width: .5rem; height: .5rem; margin-bottom: -.25rem; border-radius: 50%; background: #38644d; }
+.plot-day.gap { background: repeating-linear-gradient(130deg,#f1f1ec 0 3px,transparent 3px 7px); }
+.plot-day b { display: none; width: max-content; max-width: 9rem; text-align: center; line-height: 1.4; top: -.8rem; padding: .3rem .6rem; background: var(--green); color: white; border-radius: .45rem; font-size: .84rem; font-weight: 500; }
+.plot-day.left b { left: 0; transform: none; }
+.plot-day.right b { left: auto; right: 0; transform: none; }
+:is(.plot-day:hover, .plot:not(:hover) .plot-day:focus) { box-shadow: inset 0 0 0 10rem #48684118; z-index: 1; }
+:is(.plot-day:hover, .plot:not(:hover) .plot-day:focus) b { display: block; pointer-events: none; }
+:is(.plot-day:hover, .plot:not(:hover) .plot-day:focus) i { outline: 3px solid #b1c7b1; }
+@media (max-width: 650px) {
+  .trend { padding: .85rem .75rem 0; }
+  .trend h2 { width: 100%; margin-bottom: .35rem; }
+  .trend label { flex: 1 1 auto; padding: .4rem .15rem; text-align: center; font-size: .8rem; }
+  .plot { height: 6.5rem; margin-right: .9rem; margin-left: 2.1rem; }
+  .plot-day i { width: .32rem; height: .32rem; margin-bottom: -.16rem; }
+  .plot-day time.minor { display: none; }
+}
 .traffic-key { margin-top: .45rem; color: var(--quiet); font-size: .8rem; }
-.traffic-key .traffic-gap { display: inline-block; width: 1rem; vertical-align: .15em; }
 details { margin-top: .65rem; }
 summary { cursor: pointer; min-height: 44px; padding-block: .6rem; font-weight: 600; color: var(--green); }
 .thumb { width: 64px; height: 64px; object-fit: cover; }
@@ -232,7 +259,6 @@ summary { cursor: pointer; min-height: 44px; padding-block: .6rem; font-weight: 
   .summary .card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .1rem .7rem; padding: .75rem; }
   .summary .card small { grid-column: 1 / -1; }
   .summary .card strong { margin: 0; }
-  .traffic-plot { height: 6rem; }
   .catalog table { min-width: 29rem; }
 }
 @media (min-width: 970px) { .summary { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
@@ -243,9 +269,6 @@ summary { cursor: pointer; min-height: 44px; padding-block: .6rem; font-weight: 
 .card small { margin-top: auto; }
 .notice li + li { margin-top: .6rem; }
 .notice ol { padding-left: 1.3rem; margin: .3rem 0; }
-.traffic + .traffic { margin-top: .6rem; }
-.traffic.orders .traffic-bar { background: #8c5634; }
-.traffic-plot { background: linear-gradient(transparent 49%, #e8e9df 50%, transparent 51%); }
 .table-wrap table { font-variant-numeric: tabular-nums; }
 .table-wrap th:first-child { min-width: 8rem; }
 .table-wrap td { min-width: 6rem; }
@@ -347,6 +370,80 @@ $recorded = cs_all_product_views($stats, $days);
   <?php endif; ?>
 </section>
 
+<section class="trend" id="timeline" aria-labelledby="trend-title">
+  <h2 id="trend-title">Tag für Tag</h2>
+  <?php
+  $count = count($timelineChart);
+  $labels = [0, (int) floor(($count - 1) / 2), $count - 1];
+  $minor = $count >= 7 ? [(int) floor($count / 4), (int) floor(3 * $count / 4)] : [];
+  foreach (['products'=>'Aufrufe', 'views'=>'Besucher', 'orders'=>'Bestellungen'] as $field => $title):
+      $chart = cs_daily_chart(array_column($timelineChart, $field));
+  ?>
+  <input class="sr-only" type="radio" name="trend" id="trend-<?= $field ?>" <?= $field === 'products' ? 'checked' : '' ?>>
+  <label for="trend-<?= $field ?>"><?= $title ?></label>
+  <figure>
+    <figcaption>
+      <?= ['products'=>'Aufrufe der Armbandseiten', 'views'=>'Besucher pro Tag', 'orders'=>'Bezahlte Bestellungen'][$field] ?>
+      <?= count($daily) > $count ? ' · Letzte 90 Tage der Auswahl' : '' ?>
+      <?= !$chart ? ' · Keine Daten' : ($chart['gaps'] ? ' · Schraffiert bedeutet „keine Daten“.' : '') ?>
+    </figcaption>
+    <?php if ($chart):
+        $top = $chart['top'];
+    ?>
+    <div class="plot">
+      <span class="tick" style="bottom:100%"><?= cs_number($top) ?></span>
+      <?php if ($top > 1): $mid = round(100 * intdiv($top, 2) / $top, 2); ?>
+      <span class="tick" style="bottom:<?= $mid ?>%"><?= cs_number(intdiv($top, 2)) ?></span>
+      <span class="mid" style="bottom:<?= $mid ?>%"></span>
+      <?php endif; ?>
+      <span class="tick" style="bottom:0">0</span>
+      <svg viewBox="0 0 <?= $count ?> 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d="<?= $chart['line'] ?>" stroke="#38644d" stroke-width="2" stroke-linejoin="round" fill="none" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <?php foreach ($timelineChart as $i => $row):
+          $point = $chart['points'][$i];
+          $delta = $point['change'];
+          $date = cs_date($row['day'])->format('d.m.');
+          $edge = ($i + .5) / $count;
+          $hint = '';
+          if ($delta !== null) {
+              $hint = $delta === 0 ? 'wie am Vortag' : ($delta > 0 ? '+' : '') . cs_number($delta) . ' zum Vortag';
+          }
+      ?>
+      <span class="plot-day <?= $edge < .4 ? 'left' : ($edge > .6 ? 'right' : '') ?><?= $point['height'] === null ? ' gap' : '' ?>" tabindex="-1">
+        <?php if ($point['height'] !== null): ?><i style="bottom:<?= $point['height'] ?>%"></i><?php endif; ?>
+        <b><?= $date ?> · <?= cs_number($row[$field]) ?><?php if ($hint !== ''): ?><br><?= cs_escape($hint) ?><?php endif; ?></b>
+        <?php if (in_array($i, $labels, true) || in_array($i, $minor, true)): ?>
+        <time class="<?= in_array($i, $labels, true) ? '' : 'minor' ?>" datetime="<?= $row['day'] ?>"><?= $date ?></time>
+        <?php endif; ?>
+      </span>
+      <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
+  </figure>
+  <?php endforeach; ?>
+  <details>
+    <summary>Tageszahlen ansehen</summary>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Tagesverlauf, seitlich scrollbar">
+      <table>
+        <thead><tr><th scope="col">Tag</th><th scope="col">Armbandaufrufe</th><th scope="col">Tagesbesucher</th><th scope="col">Bestellungen</th><th scope="col">Belegte Beiträge</th></tr></thead>
+        <tbody>
+          <?php foreach ($daily as $row): ?>
+          <tr>
+            <th scope="row"><time datetime="<?= cs_escape($row['day']) ?>"><?= cs_date($row['day'])->format('d.m.Y') ?></time><?= $row['day'] === $today ? ' · Heute' : '' ?></th>
+            <?php foreach (['products', 'views', 'orders'] as $field): ?><td><?= $row[$field] === null ? 'Keine Daten' : cs_number($row[$field]) ?></td><?php endforeach; ?>
+            <td><?php
+              $published = array_filter($posts, static fn ($post) => (new DateTimeImmutable($post['publishedAt']))->setTimezone($period['start']->getTimezone())->format('Y-m-d') === $row['day']);
+              echo $published ? cs_number(count($published)) : cs_missing_cell();
+            ?></td>
+          </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</section>
+
 <div class="channels">
   <section class="channel" aria-labelledby="ig-title">
     <h2 id="ig-title">Instagram</h2>
@@ -437,48 +534,6 @@ $recorded = cs_all_product_views($stats, $days);
   </details>
 </details>
 
-<details class="report" id="timeline"><summary>Wie läuft es Tag für Tag?</summary>
-  <p class="note">Je Tag in Berlin · eigene Skala je Reihe · grauer Strich bei fehlenden Daten, freie Stelle bei null.
-    <?= count($daily) > count($timelineChart) ? 'Die Grafik zeigt die letzten 90 Tage der Auswahl. Die Tabelle enthält alle Tage.' : '' ?></p>
-  <?php foreach (['views'=>'Tagesbesucher', 'orders'=>'Bestätigte Bestellungen'] as $field => $title): ?>
-  <?php $peak = max(1, ...array_column($timelineChart, $field)); ?>
-  <figure class="traffic <?= $field ?>">
-    <figcaption><?= $title ?> · Skala 0 bis <?= cs_number($peak) ?></figcaption>
-    <div class="traffic-plot" aria-hidden="true">
-      <?php foreach ($timelineChart as $row): ?>
-      <div class="traffic-day" title="<?= cs_date($row['day'])->format('d.m.') ?> · <?= cs_number($row[$field]) ?>">
-        <?php if ($row[$field] === null): ?><span class="traffic-gap"></span>
-        <?php else: ?><span class="traffic-bar" style="height:<?= round(100 * $row[$field] / $peak, 2) ?>%"></span><?php endif; ?>
-      </div>
-      <?php endforeach; ?>
-    </div>
-    <div class="traffic-dates" aria-hidden="true">
-      <span><?= cs_date($timelineChart[0]['day'])->format('d.m.') ?></span>
-      <span><?= cs_date($timelineChart[array_key_last($timelineChart)]['day'])->format('d.m.') ?></span>
-    </div>
-  </figure>
-  <?php endforeach; ?>
-  <details>
-    <summary>Tageszahlen ansehen</summary>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Tagesverlauf, seitlich scrollbar">
-      <table>
-        <thead><tr><th scope="col">Tag</th><th scope="col">Tagesbesucher</th><th scope="col">Bestellungen</th><th scope="col">Belegte Beiträge</th></tr></thead>
-        <tbody>
-          <?php foreach ($daily as $row): ?>
-          <tr>
-            <th scope="row"><time datetime="<?= cs_escape($row['day']) ?>"><?= cs_date($row['day'])->format('d.m.Y') ?></time><?= $row['day'] === $today ? ' · Heute' : '' ?></th>
-            <?php foreach (['views', 'orders'] as $field): ?><td><?= $row[$field] === null ? 'Keine Daten' : cs_number($row[$field]) ?></td><?php endforeach; ?>
-            <td><?php
-              $published = array_filter($posts, static fn ($post) => (new DateTimeImmutable($post['publishedAt']))->setTimezone($period['start']->getTimezone())->format('Y-m-d') === $row['day']);
-              echo $published ? cs_number(count($published)) : cs_missing_cell();
-            ?></td>
-          </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
-  </details>
-</details>
 
 <details class="report" id="sources"><summary>Woher kommen die Aufrufe?</summary>
   <p class="note">Einstiege beim Laden einer Seite. Ein erneuter Aufruf kann erneut zählen.
