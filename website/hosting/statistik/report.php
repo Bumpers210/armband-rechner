@@ -79,7 +79,7 @@ function cs_days(DateTimeImmutable $start, DateTimeImmutable $end): array
 function cs_snapshot(string $variable, string $kind, bool $allowTest = false): array
 {
     $path = getenv($variable);
-    if (!$path && defined('CS_LIVE_COMMERCE_CACHE') && in_array($kind, ['marketing', 'instagram'], true)) {
+    if (!$path && defined('CS_LIVE_COMMERCE_CACHE') && in_array($kind, ['marketing', 'instagram', 'social-daily'], true)) {
         $private = dirname(CS_LIVE_COMMERCE_CACHE) . '/' . $kind . '.json';
         if (is_link($private)) { return ['status'=>'error','data'=>null]; }
         if (is_file($private)) { $path = $private; }
@@ -109,6 +109,26 @@ function cs_snapshot_file(string $path, string $kind, bool $allowTest = false): 
         }
         foreach (match ($kind) { 'commerce' => ['days', 'catalog'], 'marketing' => ['posts', 'platforms'], 'google' => ['days', 'queries'], default => [] } as $key) {
             if (!is_array($data[$key] ?? null)) { throw new RuntimeException(); }
+        }
+        if ($kind === 'social-daily') {
+            if (!is_array($data['channels'] ?? null)) { throw new RuntimeException(); }
+            foreach ($data['channels'] as $name => $channel) {
+                [$source, $account] = match ($name) {
+                    'instagram' => ['buffer', 'carmaja_perlen'],
+                    'pinterest' => ['metricool', 8220155],
+                    default => throw new RuntimeException(),
+                };
+                if (($channel['source'] ?? '') !== $source || ($channel['account'] ?? '') !== $account ||
+                    !is_array($channel['days'] ?? null) || !is_string($channel['readAt'] ?? null) ||
+                    new DateTimeImmutable($channel['readAt']) > $generated) { throw new RuntimeException(); }
+                foreach ($channel['days'] as $day => $values) {
+                    if (!is_string($day) || cs_date($day) >= cs_date(substr($channel['readAt'], 0, 10)) ||
+                        !is_array($values) || !array_is_list($values) || count($values) !== 2 ||
+                        cs_count($values[0]) === null || ($values[1] !== null && cs_count($values[1]) === null)) {
+                        throw new RuntimeException();
+                    }
+                }
+            }
         }
         if ($kind === 'instagram') {
             if (($data['account'] ?? '') !== 'carmaja_perlen' || !is_array($data['windows'] ?? null) || !$data['windows']) {

@@ -95,10 +95,16 @@ usort($productRows, static function ($a, $b) use ($sort) {
     }
     return strnatcasecmp($a['name'], $b['name']);
 });
+$social = cs_snapshot('CARMAJA_STATS_SOCIAL_FILE', 'social-daily', $allowTest);
+$channels = $social['data']['channels'] ?? [];
 $daily = [];
 foreach ($days as $day) {
     $daily[] = [
         'day' => $day,
+        'instagram' => $channels['instagram']['days'][$day][0] ?? null,
+        'followers' => $channels['instagram']['days'][$day][1] ?? null,
+        'pinterest' => $channels['pinterest']['days'][$day][0] ?? null,
+        'outbound' => $channels['pinterest']['days'][$day][1] ?? null,
         'products' => cs_all_product_views($stats, [$day])['value'],
         'views' => cdv_metric($visitorData, [$day])['value'],
         'orders' => cs_business($business, [$day], 'orders')['value'],
@@ -240,10 +246,10 @@ tr:last-child td { border-bottom: 0; }
 :is(.plot-day:hover, .plot:not(:hover) .plot-day:focus) { box-shadow: inset 0 0 0 10rem #48684118; z-index: 1; }
 :is(.plot-day:hover, .plot:not(:hover) .plot-day:focus) b { display: block; pointer-events: none; }
 :is(.plot-day:hover, .plot:not(:hover) .plot-day:focus) i { outline: 3px solid #b1c7b1; }
-@media (max-width: 650px) {
+@media (max-width: 800px) {
   .trend { padding: .85rem .75rem 0; }
   .trend h2 { width: 100%; margin-bottom: .35rem; }
-  .trend label { flex: 1 1 auto; padding: .4rem .15rem; text-align: center; font-size: .8rem; }
+  .trend label { flex: 1 1 30%; padding: .4rem .15rem; text-align: center; font-size: .8rem; }
   .plot { height: 6.5rem; margin-right: .9rem; margin-left: 2.1rem; }
   .plot-day i { width: .32rem; height: .32rem; margin-bottom: -.16rem; }
   .plot-day time.minor { display: none; }
@@ -376,14 +382,21 @@ $recorded = cs_all_product_views($stats, $days);
   $count = count($timelineChart);
   $labels = [0, (int) floor(($count - 1) / 2), $count - 1];
   $minor = $count >= 7 ? [(int) floor($count / 4), (int) floor(3 * $count / 4)] : [];
-  foreach (['products'=>'Aufrufe', 'views'=>'Besucher', 'orders'=>'Bestellungen'] as $field => $title):
+  foreach (['products'=>'Aufrufe', 'views'=>'Besucher', 'orders'=>'Bestellungen', 'instagram'=>'Instagram', 'pinterest'=>'Pinterest'] as $field => $title):
       $chart = cs_daily_chart(array_column($timelineChart, $field));
   ?>
   <input class="sr-only" type="radio" name="trend" id="trend-<?= $field ?>" <?= $field === 'products' ? 'checked' : '' ?>>
   <label for="trend-<?= $field ?>"><?= $title ?></label>
   <figure>
     <figcaption>
-      <?= ['products'=>'Aufrufe der Armbandseiten', 'views'=>'Besucher pro Tag', 'orders'=>'Bezahlte Bestellungen'][$field] ?>
+      <?= ['products'=>'Aufrufe der Armbandseiten', 'views'=>'Besucher pro Tag', 'orders'=>'Bezahlte Bestellungen',
+          'instagram'=>'Instagram-Aufrufe · Buffer', 'pinterest'=>'Pinterest-Einblendungen · Metricool'][$field] ?>
+      <?php if (isset($channels[$field])): ?>
+        · Stand <?= cs_escape(cs_time($channels[$field]['readAt'])) ?>
+        <?= new DateTimeImmutable($channels[$field]['readAt']) < new DateTimeImmutable('-36 hours') ? ' · Aktualisierung ausstehend' : '' ?>
+      <?php elseif (in_array($field, ['instagram','pinterest'], true) && $social['status'] === 'error'): ?>
+        · Abruf fehlgeschlagen
+      <?php endif; ?>
       <?= count($daily) > $count ? ' · Letzte 90 Tage der Auswahl' : '' ?>
       <?= !$chart ? ' · Keine Daten' : ($chart['gaps'] ? ' · Schraffiert bedeutet „keine Daten“.' : '') ?>
     </figcaption>
@@ -426,12 +439,12 @@ $recorded = cs_all_product_views($stats, $days);
     <summary>Tageszahlen ansehen</summary>
     <div class="table-wrap" tabindex="0" role="region" aria-label="Tagesverlauf, seitlich scrollbar">
       <table>
-        <thead><tr><th scope="col">Tag</th><th scope="col">Armbandaufrufe</th><th scope="col">Tagesbesucher</th><th scope="col">Bestellungen</th><th scope="col">Belegte Beiträge</th></tr></thead>
+        <thead><tr><th scope="col">Tag</th><th scope="col">Armbandaufrufe</th><th scope="col">Tagesbesucher</th><th scope="col">Bestellungen</th><th scope="col">Instagram-Aufrufe</th><th scope="col">Instagram-Follower</th><th scope="col">Pinterest-Einblendungen</th><th scope="col">Ausgehende Pinterest-Klicks</th><th scope="col">Belegte Beiträge</th></tr></thead>
         <tbody>
           <?php foreach ($daily as $row): ?>
           <tr>
             <th scope="row"><time datetime="<?= cs_escape($row['day']) ?>"><?= cs_date($row['day'])->format('d.m.Y') ?></time><?= $row['day'] === $today ? ' · Heute' : '' ?></th>
-            <?php foreach (['products', 'views', 'orders'] as $field): ?><td><?= $row[$field] === null ? 'Keine Daten' : cs_number($row[$field]) ?></td><?php endforeach; ?>
+            <?php foreach (['products', 'views', 'orders', 'instagram', 'followers', 'pinterest', 'outbound'] as $field): ?><td><?= $row[$field] === null ? 'Keine Daten' : cs_number($row[$field]) ?></td><?php endforeach; ?>
             <td><?php
               $published = array_filter($posts, static fn ($post) => (new DateTimeImmutable($post['publishedAt']))->setTimezone($period['start']->getTimezone())->format('Y-m-d') === $row['day']);
               echo $published ? cs_number(count($published)) : cs_missing_cell();
@@ -448,7 +461,7 @@ $recorded = cs_all_product_views($stats, $days);
   <section class="channel" aria-labelledby="ig-title">
     <h2 id="ig-title">Instagram</h2>
     <?php if ($account): ?>
-      <small>Letzte <?= $account['length'] ?> Tage · Stand <?= cs_escape(cs_time($instagram['data']['generatedAt'])) ?></small>
+      <small>Kontobericht · Letzte <?= $account['length'] ?> Tage · Stand <?= cs_escape(cs_time($instagram['data']['generatedAt'])) ?></small>
       <?php if ($instagram['status'] !== 'ok'): ?><small><?= CS_LABELS[$instagram['status']] ?></small><?php endif; ?>
       <dl class="figures">
         <?php foreach (['viewers'=>'Betrachter', 'profileViews'=>'Profilaufrufe', 'externalTaps'=>'Tipps auf den Link'] as $name=>$label): ?>
@@ -467,7 +480,7 @@ $recorded = cs_all_product_views($stats, $days);
   <section class="channel" aria-labelledby="pin-title">
     <h2 id="pin-title">Pinterest</h2>
     <?php if ($pins): ?>
-      <small><?= count($pins) ?> Pins · <?= $pinArchive ? 'Letzter Bericht vom ' . cs_escape($pinArchive) : ($window === 'period' ? cs_escape($range) : $windowLabel) ?></small>
+      <small>Bericht zu <?= count($pins) ?> <?= count($pins) === 1 ? 'Pin' : 'Pins' ?> · <?= $pinArchive ? 'Letzter Bericht vom ' . cs_escape($pinArchive) : ($window === 'period' ? cs_escape($range) : $windowLabel) ?></small>
       <?php if ($marketing['status'] !== 'ok'): ?><small><?= CS_LABELS[$marketing['status']] ?></small><?php endif; ?>
       <dl class="figures">
         <?php foreach (['impressions'=>'Einblendungen', 'pinClicks'=>'Pin-Öffnungen', 'outboundClicks'=>'Klicks auf den Link'] as $name=>$label): ?>
