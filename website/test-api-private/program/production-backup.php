@@ -713,9 +713,46 @@ final class CarmajaProductionBackup
         return $descriptor;
     }
 
+    // Keep the MySQL 8 projection stable for existing manifests. MariaDB exposes
+    // different index/column flags and permits repeated CHECK names across tables.
+    private static function fingerprintMetadata(string $version): array
+    {
+        if (stripos($version, 'MariaDB') !== false) {
+            return [
+                // MariaDB renders CHECK identifiers according to the reader's
+                // SQL mode. Pin quoting on this connection, never rewrite literals.
+                'session' => "SET SESSION sql_mode = CONCAT_WS(',', NULLIF(@@SESSION.sql_mode, ''), 'ANSI_QUOTES')",
+                'columns' => 'IS_GENERATED, IS_SYSTEM_TIME_PERIOD_START, IS_SYSTEM_TIME_PERIOD_END',
+                'indexes' => 'IGNORED',
+                'constraints' => 'CONSTRAINT_NAME, CONSTRAINT_TYPE',
+                'checks' => 'SELECT CONSTRAINT_NAME, LEVEL AS CHECK_LEVEL, CHECK_CLAUSE
+                             FROM information_schema.CHECK_CONSTRAINTS
+                             WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = ?
+                             ORDER BY CONSTRAINT_NAME',
+            ];
+        }
+        return [
+            'session' => null,
+            'columns' => 'SRS_ID',
+            'indexes' => 'IS_VISIBLE, EXPRESSION',
+            'constraints' => 'CONSTRAINT_NAME, CONSTRAINT_TYPE, ENFORCED',
+            'checks' => 'SELECT tc.CONSTRAINT_NAME, cc.CHECK_CLAUSE, tc.ENFORCED
+                         FROM information_schema.TABLE_CONSTRAINTS tc
+                         JOIN information_schema.CHECK_CONSTRAINTS cc
+                           ON cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+                          AND cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+                         WHERE tc.TABLE_SCHEMA = DATABASE() AND tc.TABLE_NAME = ?
+                         ORDER BY tc.CONSTRAINT_NAME',
+        ];
+    }
+
     private function databaseFingerprint(bool $restore): array
     {
         $pdo = $this->databasePdo($restore);
+        $fields = self::fingerprintMetadata((string) $pdo->query('SELECT VERSION()')->fetchColumn());
+        if ($fields['session'] !== null) {
+            $pdo->exec($fields['session']);
+        }
         $database = $this->databaseName(
             $this->config[$restore ? 'commerceRestoreDsn' : 'commerceDsn']
         );
@@ -771,7 +808,7 @@ final class CarmajaProductionBackup
                         'SELECT COLUMN_NAME, ORDINAL_POSITION, COLUMN_DEFAULT, IS_NULLABLE, DATA_TYPE,
                                 CHARACTER_MAXIMUM_LENGTH, CHARACTER_OCTET_LENGTH, NUMERIC_PRECISION,
                                 NUMERIC_SCALE, DATETIME_PRECISION, CHARACTER_SET_NAME, COLLATION_NAME,
-                                COLUMN_TYPE, COLUMN_KEY, EXTRA, COLUMN_COMMENT, GENERATION_EXPRESSION, SRS_ID
+                                COLUMN_TYPE, COLUMN_KEY, EXTRA, COLUMN_COMMENT, GENERATION_EXPRESSION, ' . $fields['columns'] . '
                          FROM information_schema.COLUMNS
                          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION'
                     );
@@ -785,13 +822,13 @@ final class CarmajaProductionBackup
                     $schema['columns'] = $encodeRows($columnRows);
                     $schema['indexes'] = $schemaRows(
                         'SELECT INDEX_NAME, NON_UNIQUE, SEQ_IN_INDEX, COLUMN_NAME, COLLATION, SUB_PART,
-                                PACKED, NULLABLE, INDEX_TYPE, COMMENT, INDEX_COMMENT, IS_VISIBLE, EXPRESSION
+                                PACKED, NULLABLE, INDEX_TYPE, COMMENT, INDEX_COMMENT, ' . $fields['indexes'] . '
                          FROM information_schema.STATISTICS
                          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? ORDER BY INDEX_NAME, SEQ_IN_INDEX',
                         $name
                     );
                     $schema['constraints'] = $schemaRows(
-                        'SELECT CONSTRAINT_NAME, CONSTRAINT_TYPE, ENFORCED
+                        'SELECT ' . $fields['constraints'] . '
                          FROM information_schema.TABLE_CONSTRAINTS
                          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? ORDER BY CONSTRAINT_NAME',
                         $name
@@ -810,16 +847,7 @@ final class CarmajaProductionBackup
                          WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = ? ORDER BY CONSTRAINT_NAME',
                         $name
                     );
-                    $schema['checks'] = $schemaRows(
-                        'SELECT tc.CONSTRAINT_NAME, cc.CHECK_CLAUSE, tc.ENFORCED
-                         FROM information_schema.TABLE_CONSTRAINTS tc
-                         JOIN information_schema.CHECK_CONSTRAINTS cc
-                           ON cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-                          AND cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-                         WHERE tc.TABLE_SCHEMA = DATABASE() AND tc.TABLE_NAME = ?
-                         ORDER BY tc.CONSTRAINT_NAME',
-                        $name
-                    );
+                    $schema['checks'] = $schemaRows($fields['checks'], $name);
                 } else {
                     $statement = $pdo->prepare(
                         'SELECT VIEW_DEFINITION, CHECK_OPTION, IS_UPDATABLE, SECURITY_TYPE,
