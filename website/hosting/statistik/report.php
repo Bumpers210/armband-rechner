@@ -256,6 +256,30 @@ function cs_views(array $stats, array $days, string $field = 'views', string|Clo
     return ['value' => $known ? $sum : null, 'status' => ($stats['_status'] ?? '') === 'error' ? 'error' : ($known ? 'partial' : 'missing')];
 }
 
+// Gaps start a new line. Points sit in the middle of their calendar day.
+function cs_daily_chart(array $values): array
+{
+    $known = array_filter($values, static fn ($value) => $value !== null);
+    if (!$known) { return []; }
+    $peak = max(1, max($known));
+    $step = 10 ** max(0, strlen((string) $peak) - 2);
+    $top = (int) (ceil($peak / $step) * $step);
+    $points = [];
+    $line = '';
+    foreach ($values as $i => $value) {
+        $previous = $values[$i - 1] ?? null;
+        $height = $value === null ? null : round(100 * $value / $top, 3);
+        $points[] = [
+            'height' => $height,
+            'change' => $previous === null || $value === null ? null : $value - $previous,
+        ];
+        if ($height !== null) {
+            $line .= ($previous === null ? 'M' : 'L') . ($i + .5) . ' ' . (100 - $height);
+        }
+    }
+    return ['top'=>$top, 'line'=>$line, 'points'=>$points, 'gaps'=>count($known) !== count($values)];
+}
+
 function cs_all_product_views(array $stats, array $days): array
 {
     return cs_views($stats, $days, 'views', static fn (string $route): bool =>
