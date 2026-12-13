@@ -56,7 +56,7 @@ function cs_period(array $query, ?DateTimeImmutable $now = null): array
         $start = cs_date($query['from']);
         $end = cs_date($query['to'])->modify('+1 day');
     } else {
-        $end = $tomorrow;
+        $end = $today;
         $start = $end->modify('-' . $preset . ' days');
     }
     $length = (int) $start->diff($end)->format('%r%a');
@@ -79,6 +79,11 @@ function cs_days(DateTimeImmutable $start, DateTimeImmutable $end): array
 function cs_snapshot(string $variable, string $kind, bool $allowTest = false): array
 {
     $path = getenv($variable);
+    if (!$path && defined('CS_LIVE_COMMERCE_CACHE') && in_array($kind, ['marketing', 'instagram'], true)) {
+        $private = dirname(CS_LIVE_COMMERCE_CACHE) . '/' . $kind . '.json';
+        if (is_link($private)) { return ['status'=>'error','data'=>null]; }
+        if (is_file($private)) { $path = $private; }
+    }
     if (!is_string($path) || $path === '') {
         return ['status' => 'disconnected', 'data' => null];
     }
@@ -105,13 +110,37 @@ function cs_snapshot_file(string $path, string $kind, bool $allowTest = false): 
         foreach (match ($kind) { 'commerce' => ['days', 'catalog'], 'marketing' => ['posts', 'platforms'], 'google' => ['days', 'queries'], default => [] } as $key) {
             if (!is_array($data[$key] ?? null)) { throw new RuntimeException(); }
         }
+        if ($kind === 'instagram') {
+            if (($data['account'] ?? '') !== 'carmaja_perlen' || !is_array($data['windows'] ?? null) || !$data['windows']) {
+                throw new RuntimeException();
+            }
+            foreach ($data['windows'] as $length => $metrics) {
+                if (!in_array($length, [7, 14, 30, 90], true) || !is_array($metrics)) { throw new RuntimeException(); }
+                foreach (['viewers', 'views', 'interactions', 'profileViews', 'externalTaps'] as $name) {
+                    if (isset($metrics[$name]) && cs_count($metrics[$name]) === null) { throw new RuntimeException(); }
+                }
+            }
+        }
+        if ($kind === 'marketing') {
+            foreach ($data['platforms'] as $platform) {
+                if (!is_array($platform) || !is_string($platform['status'] ?? null) || !isset(CS_LABELS[$platform['status']])) {
+                    throw new RuntimeException();
+                }
+            }
+            foreach ($data['posts'] as $post) {
+                if (!is_array($post)) { throw new RuntimeException(); }
+                foreach (['sku','productId','title','variant','thumbnail','url','id','readAt','publishedAt'] as $field) {
+                    if (isset($post[$field]) && !is_string($post[$field])) { throw new RuntimeException(); }
+                }
+            }
+        }
         if (isset($data['days'])) {
             foreach ($data['days'] as $day => $bucket) {
                 if (!is_string($day) || cs_date($day)->format('Y-m-d') !== $day || !is_array($bucket)) { throw new RuntimeException(); }
             }
         }
         $status = $generated < new DateTimeImmutable('-36 hours') ? 'partial' : 'ok';
-        if ($kind === 'commerce' && ($data['operatorTestFilterConfirmed'] ?? true) !== true) { $status = 'partial'; }
+        if ($kind === 'commerce' && ($data['operatorTestFilterConfirmed'] ?? false) !== true) { $status = 'partial'; }
         if (is_file($path . '.status.json') && @filesize($path . '.status.json') < 4096) {
             $attempt = json_decode((string) @file_get_contents($path . '.status.json'), true, 8, JSON_THROW_ON_ERROR);
             if (($attempt['status'] ?? '') === 'error' && new DateTimeImmutable($attempt['generatedAt']) >= $generated) { $status = 'error'; }
@@ -147,6 +176,10 @@ function cs_business(array $source, array $days, string $field, ?string $product
             ++$known;
         }
     }
+    if ($field === 'starts' && $known < count($days) && $sum === 0) {
+        return ['value' => null, 'status' => $source['status'] === 'error' ? 'error' : ($known ? 'partial' : 'missing')];
+    }
+    if ($known === 0 && $source['status'] !== 'error') { return ['value' => null, 'status' => 'missing']; }
     return ['value' => $known > 0 ? $sum : null,
         'status' => $source['status'] === 'error' ? 'error' : ($known === count($days) && $source['status'] === 'ok' ? 'ok' : 'partial')];
 }
@@ -257,13 +290,17 @@ function cs_comparison(array $current, array $previous, bool $money = false): st
 {
     $before = $previous['value'];
     if ($before === null) {
-        return 'Vorher: ' . CS_LABELS[$previous['status']] . ' · Veränderung nicht berechenbar';
+        if ($current['value'] === null && $current['status'] === $previous['status']) {
+            return 'Auch zuvor keine Daten · kein Vergleich';
+        }
+        return 'Vorher ' . CS_LABELS[$previous['status']] . ' · kein Vergleich';
     }
     $label = 'Vorher ' . cs_number($before, $money);
     if ($current['value'] === null || $current['status'] !== 'ok' || $previous['status'] !== 'ok') {
-        return $label . ' · Veränderung bei unvollständiger Datengrundlage nicht berechenbar';
+        return $label . ($previous['status'] !== 'ok' ? ' (vorläufig)' : '') . ' · Änderung nicht berechenbar';
     }
     $difference = $current['value'] - $before;
+    if ($difference === 0) { return $label . ' · unverändert'; }
     return $label . ' · ' . cs_number(abs($difference), $money) . ($difference < 0 ? ' weniger' : ' mehr');
 }
 
@@ -281,7 +318,7 @@ function cs_catalog(array $business): array
         $catalog = json_decode((string) @file_get_contents($catalogPath), true, 64, JSON_THROW_ON_ERROR);
         foreach ($catalog['products'] ?? [] as $row) {
             $id = $row['productId'] ?? null;
-            if (is_string($id) && !isset($products[$id])) {
+            if (is_string($id) && !isset($products[$id]) && !array_filter($products, static fn ($p) => ($p['sku'] ?? null) === $row['sku'])) {
                 $products[$id] = ['id' => $id, 'name' => $row['title'], 'sku' => $row['sku'],
                     'path' => '/armbaender/' . $row['slug'] . '/', 'availability' => null,
                     'searchTerms' => implode(' ', array_filter($row['materials'] ?? [], 'is_string'))];
@@ -305,6 +342,15 @@ function cs_catalog(array $business): array
                 'sku' => $item['sku'], 'path' => '/armbaender/' . basename(dirname($file)) . '/', 'availability' => null];
         }
     }
+    foreach ($products as &$product) {
+        $product['searchTerms'] = ($product['searchTerms'] ?? '') . match ($product['sku'] ?? '') {
+            'CP-2026-0008', 'CP-2026-0031' => ' Fluorit Flourit',
+            'CP-2026-0016', 'CP-2026-0030' => ' Serpentin Serpentit',
+            'CP-2026-0014', 'CP-2026-0026' => ' Amethyst Amnethyst',
+            default => '',
+        };
+    }
+    unset($product);
     return $products;
 }
 
@@ -320,9 +366,19 @@ function cs_posts(array $source, array $period, string $window): array
         }
         try { $readAt = (new DateTimeImmutable($post['readAt']))->getTimestamp(); }
         catch (Throwable) { continue; }
+        if (isset($source['data']['generatedAt']) && $readAt > strtotime($source['data']['generatedAt']) + 300) { continue; }
         $key = $post['platform'] . ':' . $post['id'];
         $kind = is_array($post['metrics'] ?? null) ? ($post['metrics']['window'] ?? '') : '';
-        if (in_array($kind, ['first14', 'lifetime'], true)
+        if (($post['status'] ?? '') !== 'published' || !cs_social_url($post['url'] ?? '', $post['platform'])
+            || !is_string($post['publishedAt'] ?? null) || $post['id'] === '') { continue; }
+        try { if ((new DateTimeImmutable($post['publishedAt']))->getTimestamp() > $readAt) { continue; } }
+        catch (Throwable) { continue; }
+        if ($post['platform'] === 'pinterest' && trim(parse_url($post['url'], PHP_URL_PATH), '/') !== 'pin/' . $post['id']) { continue; }
+        if ($kind === 'period' && (($post['metrics']['from'] ?? null) !== $period['start']->format('Y-m-d')
+            || ($post['metrics']['to'] ?? null) !== $period['end']->modify('-1 day')->format('Y-m-d'))) {
+            $kind = '';
+        }
+        if (in_array($kind, ['first14', 'lifetime', 'period'], true)
             && (!isset($observations[$key][$kind]) || $readAt > (new DateTimeImmutable($observations[$key][$kind]['readAt']))->getTimestamp())) {
             $observations[$key][$kind] = $post;
         }
@@ -345,14 +401,16 @@ function cs_posts(array $source, array $period, string $window): array
             $observation = $observations[$key][$window] ?? [];
             $metrics = is_array($observation['metrics'] ?? null) ? $observation['metrics'] : [];
             $end = $at->getTimestamp() + 14 * 86400;
-            $complete = ($metrics['window'] ?? '') === 'first14'
+            $complete = false;
+            try {
+                $complete = ($metrics['window'] ?? '') === 'first14'
                 && (new DateTimeImmutable($metrics['from'] ?? 'invalid'))->getTimestamp() === $at->getTimestamp()
                 && (new DateTimeImmutable($metrics['to'] ?? 'invalid'))->getTimestamp() === $end
                 && ($metrics['complete'] ?? false) === true
                 && (new DateTimeImmutable($observation['readAt']))->getTimestamp() >= $end;
-            if ($window === 'first14' && !$complete) {
-                $metrics = [];
-            } elseif ($window === 'lifetime' && ($metrics['window'] ?? '') !== 'lifetime') {
+            } catch (Throwable) { $complete = false; }
+            if (!$observation || strtotime($observation['publishedAt']) !== $at->getTimestamp()
+                || ($window === 'first14' && !$complete)) {
                 $metrics = [];
             }
             $result[] = [...$post, 'metrics' => $metrics, 'complete' => $complete,
@@ -361,7 +419,33 @@ function cs_posts(array $source, array $period, string $window): array
             continue;
         }
     }
+    usort($result, static fn ($a, $b) => strtotime($b['publishedAt']) <=> strtotime($a['publishedAt']));
     return $result;
+}
+
+// Nur die Übersicht darf den letzten ausdrücklich datierten 28-Tage-Bericht zeigen.
+// Die Produkt- und Beitragstabellen behalten stets den gewählten Shopzeitraum.
+function cs_pin_overview(array $source, array $period, string $window, array $posts): array
+{
+    $pins = array_filter($posts, static fn ($post) => $post['platform'] === 'pinterest');
+    if ($period['preset'] !== '28' || $window !== 'period' || cs_post_total($pins, 'impressions') !== null) {
+        return [$pins, null];
+    }
+    $latest = null;
+    foreach ($source['data']['posts'] ?? [] as $post) {
+        $metrics = $post['metrics'] ?? [];
+        if (($post['platform'] ?? '') !== 'pinterest' || ($post['status'] ?? '') !== 'published'
+            || ($metrics['window'] ?? '') !== 'period') { continue; }
+        try {
+            $candidate = cs_period(['period'=>'custom', 'from'=>$metrics['from'] ?? null, 'to'=>$metrics['to'] ?? null]);
+        } catch (InvalidArgumentException) { continue; }
+        if ($candidate['length'] === 28 && $candidate['end'] < $period['end']
+            && (!$latest || $candidate['end'] > $latest['end'])) { $latest = $candidate; }
+    }
+    if (!$latest) { return [$pins, null]; }
+    $archive = array_filter(cs_posts($source, $latest, 'period'), static fn ($p) => $p['platform'] === 'pinterest');
+    if (!$archive) { return [$pins, null]; }
+    return [$archive, $latest['start']->format('d.m.Y') . ' bis ' . $latest['end']->modify('-1 day')->format('d.m.Y')];
 }
 
 function cs_social_url(mixed $url, string $platform): bool
@@ -370,13 +454,15 @@ function cs_social_url(mixed $url, string $platform): bool
     $parts = parse_url($url);
     $host = strtolower($parts['host'] ?? '');
     $domain = $platform === 'pinterest' ? 'pinterest.com' : 'instagram.com';
-    return ($parts['scheme'] ?? '') === 'https' && !isset($parts['user']) && !isset($parts['pass'])
+    $path = $parts['path'] ?? '';
+    if (!preg_match($platform === 'pinterest' ? '#^/pin/[0-9]+/?$#D' : '#^/(?:p|reels?|tv)/[A-Za-z0-9_-]+/?$#D', $path)) { return false; }
+    return !isset($parts['port']) && ($parts['scheme'] ?? '') === 'https' && !isset($parts['user']) && !isset($parts['pass'])
         && ($host === $domain || $host === 'www.' . $domain);
 }
 
-function cs_insights(array $business, array $days): array
+function cs_insights(array $business, array $days, array $posts = []): array
 {
-    if ($business['status'] === 'error') { return []; }
+    if ($business['status'] === 'error') { $business['data'] = null; }
     $orders = cs_business($business, $days, 'orders');
     $open = cs_business($business, $days, 'open');
     $review = cs_business($business, $days, 'review');
@@ -387,17 +473,35 @@ function cs_insights(array $business, array $days): array
     }
     if (($open['value'] ?? 0) > 0) {
         $result[] = cs_number($open['value']) . ' begonnene Bestellvorgänge sind zum Datenstand noch offen. '
-            . 'Verzögerte SEPA-Zahlungen sind möglich. Zahlungsstatus und Worker prüfen; kein nachgewiesener Kaufabbruch.';
+            . 'Verzögerte SEPA-Zahlungen sind möglich. Zahlungsstatus und automatischen Abgleich prüfen. Ein Abbruch ist damit nicht belegt.';
     }
     if (($review['value'] ?? 0) > 0) {
         $result[] = cs_number($review['value']) . ' Bestellvorgänge benötigen eine manuelle Prüfung. Im geschützten Shop-Admin prüfen.';
     }
     if ($result === [] && $orders['status'] === 'ok' && $orders['value'] !== null && $orders['value'] < 10) {
-        $result[] = cs_number($orders['value']) . ' bestätigte Bestellungen: Die Datenmenge ist klein. '
+        $result[] = cs_number($orders['value']) . ' bestätigte Bestellungen ergeben eine kleine Datenbasis. '
             . 'Weitere abgeschlossene Zeiträume beobachten, bevor Produkte oder Quellen bewertet werden.';
     }
     if ($orders['status'] !== 'ok' || $open['status'] !== 'ok' || $review['status'] !== 'ok') {
-        $result = array_map(static fn ($text) => 'Vorläufig bei unvollständigem Datenstand: ' . $text, $result);
+        $result = array_map(static fn ($text) => 'Unvollständiger Datenstand · ' . $text, $result);
+    }
+    $pins = array_filter($posts, static fn ($post) => $post['platform'] === 'pinterest'
+        && ($post['metrics']['window'] ?? '') === 'period');
+    $impressions = cs_post_total($pins, 'impressions');
+    $outbound = cs_post_total($pins, 'outboundClicks');
+    if ($impressions >= 100 && $outbound !== null && $outbound < 5) {
+        $result[] = 'Pinterest meldet ' . cs_number($impressions) . ' Einblendungen und ' . cs_number($outbound)
+            . ($outbound === 1 ? ' ausgehenden Klick.' : ' ausgehende Klicks.')
+            . ' Prüfe bei den nächsten beiden Pins, ob das Armband schon im kleinen Bild gut zu erkennen ist.';
+    }
+    foreach ($posts as $post) {
+        $shown = cs_count($post['metrics']['impressions'] ?? null);
+        $clicks = cs_count($post['metrics']['outboundClicks'] ?? null);
+        if ($post['platform'] === 'pinterest' && ($post['complete'] ?? false) && $shown >= 100 && $clicks === 0) {
+            $result[] = 'Pin ' . $post['id'] . ' hatte in den ersten 14 Tagen ab ' . cs_time($post['publishedAt'])
+                . ' bei ' . cs_number($shown) . ' Einblendungen keinen ausgehenden Klick. Die Ursache ist offen. Ziel, Titel und Bildausschnitt prüfen.';
+            break;
+        }
     }
     return array_slice($result, 0, 3);
 }
@@ -472,4 +576,50 @@ function cs_origin_verified(array $origin): bool
         if ($paid !== $checks['commerce']['allAvailable']['source']['paidTotalMinor']) { return false; }
     }
     return true;
+}
+
+/** Nur vollständige Einzelbelege derselben Messgröße zusammenfassen. */
+function cs_post_total(array $posts, string $field): ?int
+{
+    if (!$posts) { return null; }
+    $total = 0;
+    foreach ($posts as $post) {
+        $count = cs_count($post['metrics'][$field] ?? null);
+        if ($count === null) { return null; }
+        $total += $count;
+    }
+    return $total;
+}
+
+function cs_rate(?int $part, ?int $whole): string
+{
+    if ($part === null || !$whole || $part > $whole) { return 'Nicht berechenbar'; }
+    return number_format(100 * $part / $whole, 1, ',', '.') . ' %';
+}
+
+// Neue Kategorien vor dem ersten belegten Pinterest-Einstieg nicht als historische Nullen ausgeben.
+function cs_entries(array $stats, array $days, string $source, ?string $pinStart): ?int
+{
+    $sum = null;
+    foreach ($days as $day) {
+        $bucket = $stats['days'][$day] ?? [];
+        if (!isset($bucket['pageviews'])) { continue; }
+        if (str_starts_with($source, 'pinterest') && ($pinStart === null || $day < $pinStart)) { continue; }
+        $count = carmaja_bucket_pageview_source_total($bucket, $source);
+        if ($source === 'pinterest') {
+            for ($i = 2; $i <= 9; ++$i) {
+                $count += carmaja_bucket_pageview_source_total($bucket, 'pinterest-p0' . $i);
+            }
+        }
+        $sum = ($sum ?? 0) + $count;
+    }
+    return $sum;
+}
+
+// Instagram liefert feste, rollierende Kontowerte. Keine Umrechnung in Shop-Tage.
+function cs_instagram_window(array $source, string $preset): ?array
+{
+    $length = match ($preset) { '7'=>7, '28'=>30, '90'=>90, default=>null };
+    if (!$length || !isset($source['data']['windows'][$length])) { return null; }
+    return ['length'=>$length, 'metrics'=>$source['data']['windows'][$length]];
 }

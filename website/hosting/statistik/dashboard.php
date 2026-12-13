@@ -53,25 +53,37 @@ try {
 }
 [$productStats, $productDays] = $productBaseline !== null && !$productHistory
     ? cs_product_views_since($stats, $days, $productBaseline) : [$stats, $days];
-$productViews = cs_all_product_views($productStats, $productDays);
 $orders = cs_business($business, $days, 'orders');
 $revenue = cs_business($business, $days, 'netGoodsMinor');
 $checkouts = cs_business($business, $days, 'checkouts');
-$window = ($_GET['postWindow'] ?? '') === 'lifetime' ? 'lifetime' : 'first14';
+$window = in_array($_GET['postWindow'] ?? '', ['first14', 'lifetime', 'period'], true) ? $_GET['postWindow'] : 'period';
+$windowLabel = ['first14' => 'Erste 14 Tage', 'lifetime' => 'Gesamtstand', 'period' => 'Gewählter Zeitraum'][$window];
 $posts = cs_posts($marketing, $period, $window);
 $catalogStatus = 'ok';
 try { $catalog = cs_catalog($business); }
 catch (Throwable) { $catalog = []; $catalogStatus = 'error'; }
 $productQuery = is_string($_GET['product'] ?? null) ? mb_substr($_GET['product'], 0, 120) : '';
-$availabilityFilter = in_array($_GET['availability'] ?? '', ['available', 'unavailable', 'disabled', 'unknown'], true) ? $_GET['availability'] : '';
-$sort = in_array($_GET['sort'] ?? '', ['name', 'views', 'units', 'revenue'], true) ? $_GET['sort'] : 'views';
+$availabilityFilter = in_array($_GET['availability'] ?? '', ['available', 'unavailable', 'disabled', 'unpublished', 'unknown'], true) ? $_GET['availability'] : '';
+$sort = in_array($_GET['sort'] ?? '', ['name', 'views', 'units', 'revenue', 'starts', 'postCount'], true) ? $_GET['sort'] : 'views';
+$bySku = [];
+foreach ($catalog as $id => $product) {
+    if (!empty($product['sku'])) { $bySku[$product['sku']][] = $id; }
+}
+foreach ($posts as &$post) {
+    $ids = $bySku[$post['sku'] ?? ''] ?? [];
+    if (!isset($post['productId']) && count($ids) === 1) { $post['productId'] = $ids[0]; }
+}
+unset($post);
 $productRows = [];
 foreach ($catalog as $id => $product) {
     $product['id'] = $id;
     $product['views'] = cs_product_views($productStats, $productDays, $product);
+    $product['starts'] = cs_business($business, $days, 'starts', $id);
     $product['units'] = cs_business($business, $days, 'units', $id);
     $product['revenue'] = cs_business($business, $days, 'netGoodsMinor', $id);
     $product['posts'] = array_values(array_filter($posts, static fn ($post) => ($post['productId'] ?? null) === $id));
+    $product['postCount'] = ['value' => $product['posts'] ? count($product['posts']) : null];
+    if (($product['published'] ?? true) === false) { $product['availability'] = 'unpublished'; }
     if ($productQuery !== '' && !str_contains(mb_strtolower($product['name'] . ' ' . ($product['sku'] ?? '') . ' ' . ($product['searchTerms'] ?? '')), mb_strtolower($productQuery))) { continue; }
     if ($availabilityFilter !== '' && ($product['availability'] ?? 'unknown') !== $availabilityFilter) { continue; }
     $productRows[] = $product;
@@ -91,11 +103,23 @@ foreach ($days as $day) {
         'orders' => cs_business($business, [$day], 'orders')['value'],
     ];
 }
-$sources = ['google' => 'Google-Suche', 'instagram' => 'Instagram', 'other-social' => 'Weitere soziale Netzwerke',
+$sources = ['google' => 'Google-Suche', 'pinterest' => 'Pinterest', 'instagram' => 'Instagram', 'other-social' => 'Weitere soziale Netzwerke',
     'other-search' => 'Andere Suchmaschinen', 'other-website' => 'Andere verweisende Websites', 'direct-unknown' => 'Ohne erkennbare Herkunft'];
-$availabilityLabels = ['available' => 'Kaufbar', 'unavailable' => 'Aktuell nicht verfügbar', 'disabled' => 'Verkauf deaktiviert'];
+$availabilityLabels = ['available' => 'Kaufbar', 'unavailable' => 'Aktuell nicht verfügbar', 'disabled' => 'Verkauf deaktiviert', 'unpublished' => 'Nicht veröffentlicht'];
 $timelineChart = array_slice($daily, -90);
-$chartPeak = max(1, ...array_column($timelineChart, 'views'));
+$pinStart = null;
+foreach (array_keys($stats['days'] ?? []) as $day) {
+    if (cs_entries($stats, [$day], 'pinterest', $day) > 0 && ($pinStart === null || $day < $pinStart)) { $pinStart = $day; }
+}
+$visitorDays = array_keys($visitorData['days']);
+$visitorDate = isset($visitorPath) && is_file($visitorPath) ? @filemtime($visitorPath) : false;
+$missing = ['value' => null, 'status' => 'missing'];
+$confirmedStarts = cs_business($business, $days, 'confirmedStarts');
+$insights = cs_insights($business, $days, $marketing['status'] === 'ok' ? $posts : []);
+if ($views['value'] !== null && $views['value'] < 20 && count($insights) < 3) {
+    $insights[] = cs_number($views['value']) . ' Besuchertage an ' . count(array_intersect($visitorDays, $days)) . ' von '
+        . count($days) . ' Tagen mit Daten. Die Basis ist klein. Erfassung prüfen und einen längeren Zeitraum ansehen.';
+}
 $excluded = $business['data']['operatorTestExcludedCount'] ?? (
     ($origin['data']['commerce']['operatorTestFilterConfirmed'] ?? false) ? (int) ($origin['data']['commerce']['excludedCount'] ?? 0) : 0);
 $businessDate = $business['data']['generatedAt'] ?? null;
@@ -109,7 +133,7 @@ $previewScenario = PHP_SAPI === 'cli-server' && is_string($_GET['scenario'] ?? n
 function cs_value(array $metric, bool $money = false): string { return $metric['value'] === null ? CS_LABELS[$metric['status']] : cs_number($metric['value'], $money); }
 function cs_display_value(array $metric, bool $money = false): string
 {
-    return $metric['value'] === null ? '—' : cs_number($metric['value'], $money);
+    return cs_value($metric, $money);
 }
 function cs_missing_cell(): string
 {
@@ -126,13 +150,14 @@ function cs_preserve(array $names): void {
 function cs_period_href(int $length, ?string $scenario, bool $productHistory): string
 {
     return '?' . http_build_query(array_filter([
+        ...array_filter(array_intersect_key($_GET, array_flip(['product', 'availability', 'sort', 'postWindow'])), 'is_string'),
         'period' => $length, 'scenario' => $scenario, 'productViews' => $productHistory ? 'history' : null,
     ], static fn ($value) => $value !== null));
 }
 ?>
 <!doctype html><html lang="de"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow,noimageindex">
-<title>Statistik | Carmaja-Perlen</title>
+<title>Website-Statistik | Carmaja-Perlen</title>
 <style>
 :root {
   color-scheme: light;
@@ -155,14 +180,12 @@ h2 { scroll-margin-top: 1rem; }
 a { color: var(--green); text-underline-offset: .2em; }
 small, .note { display: block; color: var(--quiet); font-size: .875rem; }
 .brand { font: 1rem Georgia, serif; margin: 0 0 .65rem; }
-.period-bar, .period-bar nav, .section-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.period-bar, .period-bar nav { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
 .period-bar { justify-content: space-between; column-gap: 1rem; }
 .period-bar p { margin: .35rem 0; font-weight: 600; }
-.period-bar a, .section-nav a { min-height: 44px; display: inline-flex; align-items: center; padding: .4rem .75rem; border-radius: .45rem; }
+.period-bar a { min-height: 44px; display: inline-flex; align-items: center; padding: .4rem .75rem; border-radius: .45rem; }
 .period-bar a { border: 1px solid var(--line); background: var(--paper); text-decoration: none; }
 .period-bar [aria-current] { background: var(--green); color: white; border-color: var(--green); }
-.section-nav { margin-top: .75rem; }
-.section-nav a { padding-inline: .45rem; }
 header details { margin-top: .2rem; }
 .summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; }
 .card, .traffic { background: var(--paper); padding: 1.1rem; border: 1px solid var(--line); border-radius: .6rem; }
@@ -212,10 +235,76 @@ summary { cursor: pointer; min-height: 44px; padding-block: .6rem; font-weight: 
   .traffic-plot { height: 6rem; }
   .catalog table { min-width: 29rem; }
 }
+@media (min-width: 970px) { .summary { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.card { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
+.card > span { font-weight: 600; min-height: 3em; }
+.card strong { font-size: clamp(1.3rem, 2.2vw, 2rem); margin-block: .6rem; }
+.card strong.unavailable { color: var(--quiet); font-size: 1.05rem; }
+.card small { margin-top: auto; }
+.notice li + li { margin-top: .6rem; }
+.notice ol { padding-left: 1.3rem; margin: .3rem 0; }
+.traffic + .traffic { margin-top: .6rem; }
+.traffic.orders .traffic-bar { background: #8c5634; }
+.traffic-plot { background: linear-gradient(transparent 49%, #e8e9df 50%, transparent 51%); }
+.table-wrap table { font-variant-numeric: tabular-nums; }
+.table-wrap th:first-child { min-width: 8rem; }
+.table-wrap td { min-width: 6rem; }
+.catalog th:first-child { position: sticky; left: 0; background: var(--paper); max-width: 12rem; overflow-wrap: anywhere; }
+.catalog thead th:first-child { z-index: 1; }
+.number-list dd { max-width: 55vw; overflow-wrap: anywhere; }
+label { min-width: 0; max-width: 100%; }
+@media (max-width: 600px) {
+  .summary .card { grid-template-columns: minmax(0, 1fr) minmax(0, 42%); }
+  .card > span { min-height: auto; }
+  .card strong { text-align: right; }
+  .card strong.unavailable { font-size: .94rem; }
+  .catalog th:first-child { max-width: 8rem; }
+  .number-list dd { max-width: 42vw; }
+}
+main { max-width: 57rem; padding-top: 1.8rem; }
+h1 { font-size: clamp(2rem,4vw,2.7rem); }
+.brand { color: #53644f; letter-spacing: .06em; }
+.glance, .channel, .notice { margin-top: 1rem; border-radius: .85rem; padding: 1.1rem 1.35rem; }
+.glance { background: var(--green); color: white; }
+.glance small { color: #e4ecdf; margin-top: .75rem; }
+.facts, .figures { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .75rem; margin: 0; }
+.facts div, .figures div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.facts dd, .figures dd { margin: 0; font-size: 1.65rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.facts dt, .figures dt { font-size: .9rem; margin-top: .2rem; }
+.channels { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+.channel { background: var(--paper); border: 1px solid var(--line); padding-bottom: .35rem; }
+.channel h2, .notice h2 { font-size: 1.45rem; margin-bottom: .2rem; }
+.figures { margin-top: 1rem; }
+.figures dd { color: var(--green); }
+.figures dt { color: var(--quiet); font-size: .86rem; }
+.channel summary { font-size: .88rem; font-weight: 600; }
+.channel details[open] { padding-bottom: .6rem; }
+.notice p { margin: .25rem 0 0; }
+.reports { margin-top: 1.4rem; border-top: 1px solid #c9cfc5; }
+.report { margin-top: 0; border-bottom: 1px solid #c9cfc5; scroll-margin-top: 1rem; }
+.report > summary { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .85rem .25rem; font-weight: 600; }
+.report > summary::-webkit-details-marker { display: none; }
+.report > summary::after { content: '+'; font-size: 1.3rem; line-height: 1; }
+.report[open] > summary::after { content: '−'; }
+.report[open] { padding-bottom: 1rem; }
+.report[open] > summary { color: #25392a; }
+@media (max-width: 760px) {
+  .channels { grid-template-columns: 1fr; gap: 0; }
+  .glance, .channel, .notice { padding: .95rem; }
+  .channel { padding-bottom: .2rem; }
+  .facts { grid-template-columns: 1fr; gap: .45rem; }
+  .facts div { flex-direction: row; align-items: center; justify-content: space-between; gap: .5rem; }
+  .facts dt { margin: 0; }
+  .facts dd { font-size: 1.1rem; text-align: right; }
+  .figures { margin-top: .75rem; gap: .45rem; }
+  .figures dt { overflow-wrap: anywhere; hyphens: auto; }
+  .figures dd { font-size: 1.35rem; }
+  .channel details { margin-top: .2rem; }
+}
 </style></head><body><main>
 <header>
   <p class="brand">Carmaja Perlen</p>
-  <h1>Website-Statistik</h1>
+  <h1>Dein Shop im Überblick</h1>
   <?php if ($allowTest): ?><p class="notice">Vorschau mit Testdaten.</p><?php endif; ?>
   <div class="period-bar">
     <p><?= cs_escape($range) ?><?= $includesToday ? ' · Heute (laufend)' : '' ?></p>
@@ -228,7 +317,7 @@ summary { cursor: pointer; min-height: 44px; padding-block: .6rem; font-weight: 
   <details <?= $period['preset'] === 'custom' ? 'open' : '' ?>>
     <summary>Eigenen Zeitraum wählen</summary>
     <form method="get">
-      <?php cs_preserve(['productViews']); ?>
+      <?php cs_preserve(['productViews', 'product', 'availability', 'sort', 'postWindow']); ?>
       <input type="hidden" name="period" value="custom">
       <label>Von<input type="date" name="from" value="<?= $period['start']->format('Y-m-d') ?>" max="<?= $today ?>" required></label>
       <label>Bis<input type="date" name="to" value="<?= $period['end']->modify('-1 day')->format('Y-m-d') ?>" max="<?= $today ?>" required></label>
@@ -236,57 +325,130 @@ summary { cursor: pointer; min-height: 44px; padding-block: .6rem; font-weight: 
     </form>
   </details>
 </header>
-
-<section aria-labelledby="overview">
-  <h2 id="overview" class="sr-only">Auf einen Blick</h2>
+<?php
+$instagram = cs_snapshot('CARMAJA_STATS_INSTAGRAM_FILE', 'instagram', $allowTest);
+$account = cs_instagram_window($instagram, $period['preset']);
+[$pins, $pinArchive] = cs_pin_overview($marketing, $period, $window, $posts);
+$shopDays = count(array_intersect($days, array_keys($business['data']['days'] ?? [])));
+$measuredDays = count(array_filter($days, static fn ($day) => isset($stats['days'][$day]['pageviews'])));
+$recorded = cs_all_product_views($stats, $days);
+?>
+<section class="glance" aria-label="Dein Shop">
+  <dl class="facts">
+    <div><dt>Armbandseiten aufgerufen</dt><dd><?= cs_escape(cs_value($recorded)) ?></dd></div>
+    <div><dt>Bezahlte Bestellungen</dt><dd><?= cs_escape(cs_value($orders)) ?></dd></div>
+    <div><dt>Umsatz ohne Versand</dt><dd><?= cs_escape(cs_value($revenue, true)) ?></dd></div>
+  </dl>
   <?php if (($localPreviewRefreshFailed ?? false) || $origin['status'] === 'error' || $business['status'] === 'error' || $trackingStatus === 'error'): ?>
-  <p class="notice" role="status">Aktualisierung fehlgeschlagen</p>
-  <?php endif; ?>
-  <div class="summary">
-    <?php foreach ([
-        [$period['length'] === 1 ? 'Tagesbesucher' : 'Besuchertage', $views, false],
-        ['Bestätigte Bestellungen', $orders, false],
-        ['Warenumsatz', $revenue, true],
-    ] as [$label, $metric, $money]): ?>
-    <article class="card">
-      <span><?= cs_escape($label) ?></span>
-      <strong><?= $metric['value'] === null ? cs_missing_cell() : cs_escape(cs_display_value($metric, $money)) ?></strong>
-    </article>
-    <?php endforeach; ?>
-  </div>
-  <p class="note">Ein Browser zählt pro Kalendertag (Europe/Berlin) höchstens einmal.
-    Besuchertage sind die Summe dieser Tageswerte, keine eindeutigen Personen über den gesamten Zeitraum.
-    Nur Browser mit Einwilligung werden erfasst; andere Geräte oder gelöschte Browserdaten können erneut zählen.</p>
-  <?php if ($views['value'] === null): ?><p class="note" role="status"><?= $visitorStatus === 'error' ? 'Besucherzählung konnte nicht geladen werden.' : 'Tagesbesucher: noch nicht erfasst.' ?></p>
-  <?php else: ?><p class="note">Nur erfasste Tage werden summiert. Striche sind unbekannte Werte, nicht null Besucher.</p><?php endif; ?>
-  <?php if (($business['data']['operatorTestFilterConfirmed'] ?? true) !== true): ?>
-  <p class="note" role="status">Bestellungen und Umsatz vorläufig</p>
-  <?php elseif ($business['status'] === 'partial'): ?>
-  <p class="note" role="status">Bestellungen und Umsatz: älterer Datenstand</p>
-  <?php endif; ?>
-  <?php if ($includesToday && !isset($business['data']['days'][$today])): ?>
-  <p class="note">Bestellungen und Umsatz für heute: keine Daten</p>
+    <small role="status">Die Aktualisierung ist fehlgeschlagen. Unter „Datenstand“ siehst du die letzten verfügbaren Zahlen.</small>
+  <?php elseif ($shopDays !== $period['length'] || $measuredDays !== $period['length'] || $includesToday || $orders['status'] !== 'ok'): ?>
+    <small>Unvollständig · <?= $shopDays === $measuredDays ? 'Shopdaten für ' . $shopDays . ' von ' . count($days) . ' Tagen' :
+      'Aufrufe für ' . $measuredDays . ', Bestellungen für ' . $shopDays . ' von ' . count($days) . ' Tagen' ?><?= $businessDate ? ' · Stand ' . cs_escape(cs_time($businessDate)) : '' ?></small>
   <?php endif; ?>
 </section>
 
-<nav class="section-nav" aria-label="Bereiche">
-  <a href="#timeline">Verlauf</a><a href="#funnel">Kaufweg</a><a href="#sources">Herkunft</a><a href="#products">Armbänder</a><a href="#measurement">Datenstand</a>
-</nav>
+<div class="channels">
+  <section class="channel" aria-labelledby="ig-title">
+    <h2 id="ig-title">Instagram</h2>
+    <?php if ($account): ?>
+      <small>Letzte <?= $account['length'] ?> Tage · Stand <?= cs_escape(cs_time($instagram['data']['generatedAt'])) ?></small>
+      <?php if ($instagram['status'] !== 'ok'): ?><small><?= CS_LABELS[$instagram['status']] ?></small><?php endif; ?>
+      <dl class="figures">
+        <?php foreach (['viewers'=>'Betrachter', 'profileViews'=>'Profilaufrufe', 'externalTaps'=>'Tipps auf den Link'] as $name=>$label): ?>
+          <div><dt><?= $label ?></dt><dd><?= cs_number($account['metrics'][$name] ?? null) ?></dd></div>
+        <?php endforeach; ?>
+      </dl>
+      <details><summary>Mehr zu Instagram</summary>
+        <p><?= cs_number($account['metrics']['views'] ?? null) ?> Aufrufe · <?= cs_number($account['metrics']['interactions'] ?? null) ?> Reaktionen und andere Interaktionen</p>
+        <small>Aus den <a href="https://www.instagram.com/accounts/insights/?timeframe=<?= $account['length'] ?>" rel="noreferrer noopener">Konto-Statistiken von Carmaja</a>. Die Werte können Werbung enthalten.
+        Ein Tipp auf einen externen Link zeigt nicht, ob jemand im Shop angekommen ist.</small>
+      </details>
+    <?php else: ?>
+      <p><?= $instagram['data'] ? 'Für diese Auswahl liegt kein passender Instagram-Zeitraum vor.' : CS_LABELS[$instagram['status']] ?></p>
+    <?php endif; ?>
+  </section>
+  <section class="channel" aria-labelledby="pin-title">
+    <h2 id="pin-title">Pinterest</h2>
+    <?php if ($pins): ?>
+      <small><?= count($pins) ?> Pins · <?= $pinArchive ? 'Letzter Bericht vom ' . cs_escape($pinArchive) : ($window === 'period' ? cs_escape($range) : $windowLabel) ?></small>
+      <?php if ($marketing['status'] !== 'ok'): ?><small><?= CS_LABELS[$marketing['status']] ?></small><?php endif; ?>
+      <dl class="figures">
+        <?php foreach (['impressions'=>'Einblendungen', 'pinClicks'=>'Pin-Öffnungen', 'outboundClicks'=>'Klicks auf den Link'] as $name=>$label): ?>
+          <div><dt><?= $label ?></dt><dd><?= cs_number(cs_post_total($pins, $name)) ?></dd></div>
+        <?php endforeach; ?>
+      </dl>
+      <details><summary>Welche Pins brachten Klicks?</summary>
+        <?php foreach ($pins as $pin): ?>
+        <?php if (cs_count($pin['metrics']['outboundClicks'] ?? null) > 0): ?>
+          <p><b><?= cs_number($pin['metrics']['outboundClicks']) ?> ×</b> <a href="<?= cs_escape($pin['url']) ?>" rel="noreferrer noopener"><?= cs_escape($pin['title'] ?? $pin['id']) ?></a></p>
+        <?php endif; ?>
+        <?php endforeach; ?>
+        <?php if (cs_post_total($pins, 'outboundClicks') === null): ?><p>Für dieses Zeitfenster fehlen Klickzahlen.</p>
+        <?php elseif (cs_post_total($pins, 'outboundClicks') === 0): ?><p>Kein ausgehender Klick.</p><?php endif; ?>
+        <small>Stand <?= cs_escape(cs_time($marketing['data']['generatedAt'] ?? null)) ?></small>
+      </details>
+    <?php else: ?>
+      <p><?= $marketing['data'] ? 'Für diese Auswahl liegen keine Pins vor.' : CS_LABELS[$marketing['status']] ?></p>
+    <?php endif; ?>
+  </section>
+</div>
+<?php if ($insights): ?>
+<section class="notice" aria-labelledby="insights">
+  <h2 id="insights">Was fällt auf?</h2>
+  <p><?= cs_escape($insights[0]) ?></p>
+  <?php if (count($insights) > 1): ?>
+  <details><summary>Weitere Hinweise</summary>
+    <?php foreach (array_slice($insights, 1) as $hint): ?><p><?= cs_escape($hint) ?></p><?php endforeach; ?>
+  </details>
+  <?php endif; ?>
+</section>
+<?php endif; ?>
+<div class="reports">
+<details class="report" id="funnel"><summary>Wie weit kommen die Kunden?</summary>
+  <p>Getrennte Zählungen. Ein direkter Einstieg auf einer Armbandseite ist möglich.
+    Wie viele einzelne Besuche zur nächsten Stufe führen oder abbrechen, ist nicht erfasst.</p>
+  <dl class="number-list">
+    <?php foreach ([
+        ['Shop besucht · Besuchertage', $views],
+        ['Armband angesehen · Seitenaufrufe', cs_all_product_views($stats, $days)],
+        ['Armband in den Warenkorb gelegt', $missing],
+        ['Bestellvorgang begonnen · Zahlungsseite bereitgestellt', $checkouts],
+        ['Zahlung bestätigt · Bestellungen nach Bestätigungstag', $orders],
+    ] as [$label, $metric]): ?>
+    <div><dt><?= $label ?></dt><dd><?= cs_escape(cs_value($metric)) ?></dd></div>
+    <?php endforeach; ?>
+  </dl>
+  <p class="note">Kaufquote, Bestellungen mit Besuchszuordnung und Bestellungen mit Herkunft · Nicht erfasst.
+    Die Einwilligung erlaubt keine Verknüpfung eines Besuchs mit einem Kauf.</p>
+  <h3>Was wurde aus den begonnenen Bestellvorgängen?</h3>
+  <?php if ($confirmedStarts['value'] !== null && $checkouts['value'] > 0 && $confirmedStarts['status'] === 'ok' && $checkouts['status'] === 'ok'): ?>
+  <p><?= cs_number($confirmedStarts['value']) ?> von <?= cs_number($checkouts['value']) ?> inzwischen bestätigt
+    (<?= cs_rate($confirmedStarts['value'], $checkouts['value']) ?>) · Stand <?= cs_escape(cs_time($businessDate)) ?></p>
+  <?php endif; ?>
+  <p class="note">Nach Starttag. Späte SEPA-Bestätigungen aktualisieren diesen Stand. Offene Zahlungen können noch eintreffen.
+    Eine Rückkehr zum Shop belegt weder Zahlung noch Abbruch.</p>
+  <details>
+    <summary>Zahlungsstatus ansehen</summary>
+    <dl class="number-list">
+      <?php foreach (['confirmedStarts' => 'Davon inzwischen bestätigt', 'open' => 'Zahlung offen', 'failed' => 'Fehlgeschlagen oder beendet', 'review' => 'Prüfung nötig', 'canceled' => 'Storniert · nach Bestätigungsdatum'] as $field => $label): ?>
+      <div><dt><?= $label ?></dt><dd><?= cs_escape(cs_value(cs_business($business, $days, $field))) ?></dd></div>
+      <?php endforeach; ?>
+    </dl>
+  </details>
+</details>
 
-<section aria-labelledby="timeline">
-  <h2 id="timeline">Verlauf</h2>
-  <?php if ($views['value'] !== null): ?>
-  <figure class="traffic">
-    <figcaption>Tagesbesucher<?= count($daily) > count($timelineChart) ? ' · letzte 90 Tage' : '' ?></figcaption>
+<details class="report" id="timeline"><summary>Wie läuft es Tag für Tag?</summary>
+  <p class="note">Je Tag in Berlin · eigene Skala je Reihe · grauer Strich bei fehlenden Daten, freie Stelle bei null.
+    <?= count($daily) > count($timelineChart) ? 'Die Grafik zeigt die letzten 90 Tage der Auswahl. Die Tabelle enthält alle Tage.' : '' ?></p>
+  <?php foreach (['views'=>'Tagesbesucher', 'orders'=>'Bestätigte Bestellungen'] as $field => $title): ?>
+  <?php $peak = max(1, ...array_column($timelineChart, $field)); ?>
+  <figure class="traffic <?= $field ?>">
+    <figcaption><?= $title ?> · Skala 0 bis <?= cs_number($peak) ?></figcaption>
     <div class="traffic-plot" aria-hidden="true">
       <?php foreach ($timelineChart as $row): ?>
-      <?php
-      $label = cs_date($row['day'])->format('d.m.') . ' · '
-          . ($row['views'] === null ? 'Keine Daten' : cs_number($row['views']) . ' Tagesbesucher');
-      ?>
-      <div class="traffic-day" title="<?= cs_escape($label) ?>">
-        <?php if ($row['views'] === null): ?><span class="traffic-gap"></span>
-        <?php else: ?><span class="traffic-bar" style="height:<?= round(100 * $row['views'] / $chartPeak, 2) ?>%"></span><?php endif; ?>
+      <div class="traffic-day" title="<?= cs_date($row['day'])->format('d.m.') ?> · <?= cs_number($row[$field]) ?>">
+        <?php if ($row[$field] === null): ?><span class="traffic-gap"></span>
+        <?php else: ?><span class="traffic-bar" style="height:<?= round(100 * $row[$field] / $peak, 2) ?>%"></span><?php endif; ?>
       </div>
       <?php endforeach; ?>
     </div>
@@ -294,55 +456,61 @@ summary { cursor: pointer; min-height: 44px; padding-block: .6rem; font-weight: 
       <span><?= cs_date($timelineChart[0]['day'])->format('d.m.') ?></span>
       <span><?= cs_date($timelineChart[array_key_last($timelineChart)]['day'])->format('d.m.') ?></span>
     </div>
-    <?php if (in_array(null, array_column($timelineChart, 'views'), true)): ?><div class="traffic-key"><span class="traffic-gap" aria-hidden="true"></span> Keine Daten</div><?php endif; ?>
   </figure>
-  <?php else: ?><p class="note">Keine Tagesbesucher erfasst</p><?php endif; ?>
+  <?php endforeach; ?>
   <details>
     <summary>Tageszahlen ansehen</summary>
     <div class="table-wrap" tabindex="0" role="region" aria-label="Tagesverlauf, seitlich scrollbar">
       <table>
-        <thead><tr><th scope="col">Tag</th><th scope="col">Tagesbesucher</th><th scope="col">Bestellungen</th></tr></thead>
+        <thead><tr><th scope="col">Tag</th><th scope="col">Tagesbesucher</th><th scope="col">Bestellungen</th><th scope="col">Belegte Beiträge</th></tr></thead>
         <tbody>
           <?php foreach ($daily as $row): ?>
           <tr>
             <th scope="row"><time datetime="<?= cs_escape($row['day']) ?>"><?= cs_date($row['day'])->format('d.m.Y') ?></time><?= $row['day'] === $today ? ' · Heute' : '' ?></th>
             <?php foreach (['views', 'orders'] as $field): ?><td><?= $row[$field] === null ? 'Keine Daten' : cs_number($row[$field]) ?></td><?php endforeach; ?>
+            <td><?php
+              $published = array_filter($posts, static fn ($post) => (new DateTimeImmutable($post['publishedAt']))->setTimezone($period['start']->getTimezone())->format('Y-m-d') === $row['day']);
+              echo $published ? cs_number(count($published)) : cs_missing_cell();
+            ?></td>
           </tr>
           <?php endforeach; ?>
         </tbody>
       </table>
     </div>
   </details>
-</section>
+</details>
 
-<section aria-labelledby="funnel">
-  <h2 id="funnel">Kaufweg</h2>
-  <p class="note">Produktaufrufe bleiben Seitenaufrufe, keine Besucher. Die Schritte sind nicht personenbezogen verknüpft.</p>
-  <dl class="number-list">
-    <?php foreach ([
-        [$productBaseline !== null && !$productHistory ? 'Produktseiten seit Marketing-Neustart' : 'Produktseiten aufgerufen', $productViews],
-        ['In den Warenkorb gelegt', null],
-        ['Zahlungsseite bereitgestellt', $checkouts],
-        ['Bestellung bezahlt', $orders],
-    ] as [$label, $metric]): ?>
-    <div>
-      <dt><?= $label ?></dt>
-      <dd><?= ($metric['value'] ?? null) === null ? cs_missing_cell() : cs_escape(cs_display_value($metric)) ?></dd>
-    </div>
+<details class="report" id="sources"><summary>Woher kommen die Aufrufe?</summary>
+  <p class="note">Einstiege beim Laden einer Seite. Ein erneuter Aufruf kann erneut zählen.
+    Besuche, Warenkorbaktionen, Käufe, Warenumsatz und Kaufquote je Quelle sind nicht erfasst.</p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Herkunft und Einstiege auf Armbandseiten">
+    <table><thead><tr><th scope="col">Herkunft</th><th scope="col">Einstiege</th><th scope="col">Davon direkt auf Armbandseiten</th></tr></thead><tbody>
+    <?php
+    $landingStats = [];
+    foreach ($days as $day) {
+        if (isset($stats['days'][$day]['pageviews'])) {
+            $landingStats['days'][$day]['pageviews'] = array_filter($stats['days'][$day]['pageviews'],
+                static fn ($path) => preg_match('#^/armbaender/cp-\d{4}-\d{4}(?:-[a-z0-9-]+)?/$#D', $path), ARRAY_FILTER_USE_KEY);
+        }
+    }
+    foreach ($sources as $key => $label): ?>
+      <tr><th scope="row"><?= cs_escape($label) ?></th><td><?= cs_number(cs_entries($stats, $days, $key, $pinStart)) ?></td>
+        <td><?= cs_number(cs_entries($landingStats, $days, $key, $pinStart)) ?></td></tr>
     <?php endforeach; ?>
-  </dl>
-  <details>
-    <summary>Zahlungsstatus ansehen</summary>
-    <dl class="number-list">
-      <?php foreach (['open' => 'Zahlung offen', 'failed' => 'Fehlgeschlagen oder beendet', 'review' => 'Prüfung nötig', 'canceled' => 'Später storniert'] as $field => $label): ?>
-      <div><dt><?= $label ?></dt><dd><?= cs_escape(cs_value(cs_business($business, $days, $field))) ?></dd></div>
-      <?php endforeach; ?>
-    </dl>
+    </tbody></table>
+  </div>
+  <p class="note">Früher gehörte Pinterest zu „Weitere soziale Netzwerke“.
+    <?= $pinStart === null ? 'Noch keine getrennten Pinterest-Einstiege belegt.' : 'Erster separater Beleg am ' . cs_date($pinStart)->format('d.m.Y') . '.' ?>
+    Plattformklicks und Einstiege werden getrennt gezählt.</p>
+  <?php if ($pinStart !== null && end($days) >= $pinStart): ?>
+  <details><summary>Pinterest · organische Beiträge · Weihnachten 2026</summary>
+    <p class="note">Teilmenge der Pinterest-Einstiege über gekennzeichnete Links. Die Kennzeichnung allein belegt keine Veröffentlichung.</p>
+    <dl class="number-list"><?php for ($i = 2; $i <= 9; ++$i): ?>
+    <div><dt>Beitrag P0<?= $i ?></dt><dd><?= cs_number(cs_entries($stats, $days, 'pinterest-p0' . $i, $pinStart)) ?></dd></div>
+    <?php endfor; ?></dl>
   </details>
-</section>
-
-<section aria-labelledby="sources">
-  <h2 id="sources">Herkunft pro Tag</h2>
+  <?php endif; ?>
+  <details><summary>Herkunft pro Tag</summary>
   <p class="note">Bisherige Einstiegsaufrufe nach Herkunft; nicht nach Besuchern bereinigt.</p>
   <div class="table-wrap source-table" tabindex="0" role="region" aria-label="Herkunft beim Einstieg">
     <table>
@@ -354,7 +522,7 @@ summary { cursor: pointer; min-height: 44px; padding-block: .6rem; font-weight: 
         <tr>
           <th scope="row"><time datetime="<?= cs_escape($row['day']) ?>"><?= cs_date($row['day'])->format('d.m.Y') ?></time><?= $row['day'] === $today ? ' · Heute' : '' ?></th>
           <?php foreach (array_keys($sources) as $key): ?>
-          <?php $count = cs_views($stats, [$row['day']])['value'] === null ? null : carmaja_bucket_pageview_source_total($stats['days'][$row['day']], $key); ?>
+          <?php $count = cs_entries($stats, [$row['day']], $key, $pinStart); ?>
           <td><?= $count === null ? cs_missing_cell() : cs_number($count) ?></td>
           <?php endforeach; ?>
         </tr>
@@ -363,10 +531,15 @@ summary { cursor: pointer; min-height: 44px; padding-block: .6rem; font-weight: 
     </table>
   </div>
   <?php if (in_array(null, array_column($daily, 'views'), true)): ?><div class="traffic-key">— Keine Daten</div><?php endif; ?>
-</section>
+  </details>
+</details>
 
-<section aria-labelledby="products">
-  <h2 id="products">Armbänder</h2>
+<details class="report" id="products" <?= $productQuery !== '' || $availabilityFilter !== '' || isset($_GET['sort']) || $productHistory ? 'open' : '' ?>><summary>Welche Armbänder werden angeschaut?</summary>
+  <p class="note">Filter gelten nur für diese Tabelle. Aufrufe können sich wiederholen. Besuche je Armband, Warenkorbaktionen und frühere Verfügbarkeit sind nicht erfasst.
+    Wenige Aufrufe können auch wenig Werbung bedeuten.</p>
+  <p class="note">Gezählt werden Zahlungsseiten mit belegter Warenkorbposition für dieses Armband. Verkauft zählt Stücke einschließlich späterer Erstattungen.
+    Verfügbarkeit zum Bestell-Datenstand. Werbung nur für belegte Beiträge im Zeitraum · <?= $windowLabel ?>.
+    Ein fehlender Beitragsbeleg heißt nicht, dass es keine Werbung gab. <a href="#posts">Vergleichsfenster ändern</a></p>
   <?php if ($productBaselineError): ?>
   <p class="notice" role="status">Ausgangsstand für Armband-Aufrufe konnte nicht geladen werden.</p>
   <?php elseif ($productBaseline !== null): ?>
@@ -386,12 +559,12 @@ summary { cursor: pointer; min-height: 44px; padding-block: .6rem; font-weight: 
       <?php cs_preserve(['period', 'from', 'to', 'postWindow', 'productViews']); ?>
       <label>Armband suchen<input name="product" value="<?= cs_escape($productQuery) ?>" placeholder="Name oder Artikelnummer"></label>
       <label>Verfügbarkeit<select name="availability">
-        <?php foreach (['' => 'Alle', 'available' => 'Kaufbar', 'unavailable' => 'Nicht verfügbar', 'disabled' => 'Deaktiviert', 'unknown' => 'Unbekannt'] as $key => $label): ?>
+        <?php foreach (['' => 'Alle', 'available' => 'Kaufbar', 'unavailable' => 'Nicht verfügbar', 'disabled' => 'Deaktiviert', 'unpublished' => 'Nicht veröffentlicht', 'unknown' => 'Unbekannt'] as $key => $label): ?>
         <option value="<?= $key ?>" <?= $availabilityFilter === $key ? 'selected' : '' ?>><?= $label ?></option>
         <?php endforeach; ?>
       </select></label>
       <label>Sortieren nach<select name="sort">
-        <?php foreach (['views' => 'Aufrufen', 'name' => 'Name', 'units' => 'Verkauften Stücken', 'revenue' => 'Warenumsatz'] as $key => $label): ?>
+        <?php foreach (['views' => 'Aufrufen', 'name' => 'Name', 'starts' => 'Zahlungsseiten', 'postCount' => 'Beiträgen', 'units' => 'Verkauften Stücken', 'revenue' => 'Warenumsatz'] as $key => $label): ?>
         <option value="<?= $key ?>" <?= $sort === $key ? 'selected' : '' ?>><?= $label ?></option>
         <?php endforeach; ?>
       </select></label>
@@ -400,47 +573,116 @@ summary { cursor: pointer; min-height: 44px; padding-block: .6rem; font-weight: 
   </details>
   <div class="table-wrap catalog" tabindex="0" role="region" aria-label="Armbandauswertung, seitlich scrollbar">
     <table>
-      <thead><tr><th scope="col">Armband</th><th scope="col">Aufrufe</th><th scope="col">Verkauft</th><th scope="col">Umsatz</th><th scope="col">Heute</th></tr></thead>
+      <thead><tr><th scope="col">Armband</th><th scope="col">Aufrufe</th><th scope="col">Zahlungsseiten</th><th scope="col">Verkauft</th><th scope="col">Umsatz</th><th scope="col">Verfügbarkeit</th><th scope="col">Beiträge / zuletzt</th><th scope="col">Einblendungen</th><th scope="col">Ausgehende Klicks</th></tr></thead>
       <tbody>
         <?php if ($productRows === []): ?>
-        <tr><td colspan="5" class="empty"><?= $catalogStatus === 'error' ? 'Katalog konnte nicht geladen werden.' : ($catalog === [] ? 'Es sind keine Armbanddaten verfügbar.' : 'Kein Armband passt zum Filter.') ?></td></tr>
+        <tr><td colspan="9" class="empty"><?= $catalogStatus === 'error' ? 'Katalog konnte nicht geladen werden.' : ($catalog === [] ? 'Es sind keine Armbanddaten verfügbar.' : 'Kein Armband passt zum Filter.') ?></td></tr>
         <?php endif; ?>
         <?php foreach ($productRows as $product): ?>
         <tr>
-          <th scope="row"><?= cs_escape($product['name']) ?><?php if ($product['posts'] !== []): ?><small><?= count($product['posts']) ?> <?= count($product['posts']) === 1 ? 'Beitrag' : 'Beiträge' ?></small><?php endif; ?></th>
+          <th scope="row"><?= cs_escape($product['name']) ?><small><?= cs_escape($product['sku'] ?? '') ?></small></th>
           <td><?= cs_escape(cs_display_value($product['views'])) ?></td>
+          <td><?= cs_escape(cs_display_value($product['starts'])) ?><?= $product['starts']['value'] !== null && $product['starts']['status'] !== 'ok' ? '<small>Teilsumme</small>' : '' ?></td>
           <td><?= cs_escape(cs_display_value($product['units'])) ?></td>
           <td><?= cs_escape(cs_display_value($product['revenue'], true)) ?></td>
-          <td><?= cs_escape($availabilityLabels[$product['availability'] ?? ''] ?? '—') ?></td>
+          <td><?= cs_escape($availabilityLabels[$product['availability'] ?? ''] ?? 'Nicht erfasst') ?></td>
+          <td><?= cs_number($product['postCount']['value']) ?>
+            <?php if ($product['posts']): ?><small><?= cs_escape(cs_time($product['posts'][0]['publishedAt'])) ?></small><?php endif; ?>
+          </td>
+          <td><?= cs_number(cs_post_total($product['posts'], 'impressions')) ?></td>
+          <td><?= cs_number(cs_post_total($product['posts'], 'outboundClicks')) ?></td>
         </tr>
         <?php endforeach; ?>
       </tbody>
     </table>
   </div>
-</section>
+</details>
 
-<section aria-labelledby="more">
-  <h2 id="more">Weitere Auswertungen</h2>
+<details class="report" id="overview"><summary>Alle Kennzahlen und Vergleich mit vorher</summary>
+  <p class="note">Vergleich mit <?= cs_escape($previousRange) ?> · Berliner Zeit · <?= $includesToday ? 'Heute ist noch unvollständig.' : 'Nur abgeschlossene Tage.' ?></p>
+  <p class="note">Stand der Bestellungen <?= cs_escape(cs_time($businessDate)) ?> · Seitenaufrufe <?= cs_escape(cs_time($websiteDate)) ?> ·
+    Tageszählung <?= cs_escape(cs_time($visitorDate ? date(DATE_ATOM, $visitorDate) : null)) ?></p>
+  <div class="summary">
+    <?php foreach ([
+        ['Gemessene Shopbesuche', $missing, $missing, false],
+        ['Besuche mit Produktansicht', $missing, $missing, false],
+        ['Besuche mit Warenkorbaktion', $missing, $missing, false],
+        ['Bestätigte Bestellungen', $orders, cs_business($business, $previousDays, 'orders'), false],
+        ['Warenumsatz', $revenue, cs_business($business, $previousDays, 'netGoodsMinor'), true],
+    ] as [$label, $metric, $before, $money]): ?>
+    <article class="card">
+      <span><?= cs_escape($label) ?></span>
+      <strong class="<?= $metric['value'] === null ? 'unavailable' : '' ?>"><?= cs_escape(cs_value($metric, $money)) ?></strong>
+      <?php if ($metric['value'] !== null && ($metric['status'] !== 'ok' || $includesToday)): ?>
+        <small><?= cs_escape(CS_LABELS[$metric['status'] === 'error' ? 'error' : 'partial']) ?></small>
+      <?php endif; ?>
+      <small><?= cs_escape(cs_comparison($includesToday ? [...$metric, 'status'=>'partial'] : $metric, $before, $money)) ?></small>
+    </article>
+    <?php endforeach; ?>
+  </div>
+  <?php if ($business['data'] !== null && $orders['status'] !== 'ok'): ?>
+  <p class="notice">Bestelldaten für <?= count(array_intersect($days, array_keys($business['data']['days']))) ?> von <?= count($days) ?> Tagen vorhanden.
+    Stand <?= cs_escape(cs_time($businessDate)) ?>. Auch die Verfügbarkeit und Zahlungszahlen beziehen sich auf diesen Stand.</p>
+  <?php endif; ?>
+  <div class="stats-extra">
+    <p><span><?= $period['length'] === 1 ? 'Tagesbesucher' : 'Besuchertage' ?></span> <strong><?= cs_escape(cs_value($views)) ?></strong>
+      <small>Vorher <?= cs_escape(cs_value($previousViews)) ?> · <?= count(array_intersect($visitorDays, $days)) ?> von <?= count($days) ?> Tagen mit Daten</small></p>
+    <p><b><?= cs_escape(cs_value($pageViews)) ?></b> · Seitenaufrufe
+      <small>Davon Armbandseiten im Zeitraum · <?= cs_escape(cs_value(cs_all_product_views($stats, $days))) ?></small></p>
+    <p><b><?= cs_escape(cs_value($checkouts)) ?></b> · Zahlungsseiten
+      <small>Davon bisher bestätigt · <?= cs_escape(cs_value($confirmedStarts)) ?></small></p>
+  </div>
+  <?php if ($views['status'] === 'missing'): ?><p class="note">Tagesbesucher: noch nicht erfasst.</p><?php endif; ?>
+  <p class="note">Mit Einwilligung zählt jeder Browser einmal pro Berliner Kalendertag. Mehrere Besuche können zusammenfallen.
+    Seitenaufrufe an <?= count(array_filter($days, static fn ($day) => isset($stats['days'][$day]['pageviews']))) ?> von <?= count($days) ?> Tagen erfasst.
+    Besuchertage sind keine eindeutigen Personen. Neuladen zählt erneut als Aufruf. Aufrufe sind keine Besucher. Fehlende Tage bleiben offen.
+    <?php if ($visitorDays): ?>Erster belegter Besuchertag am <?= cs_date(min($visitorDays))->format('d.m.Y') ?>.<?php endif; ?></p>
+  <p class="note">Alle bestätigten Käufe zählen, auch ohne Website-Messung. Warenumsatz nach Erstattungen, ohne Versand.
+    Bei Datenlücken zeigen wir nur belegte Teilsummen. <a href="#measurement">Messung und Datenstand</a></p>
+  <?php if ($business['data'] !== null && ($business['data']['operatorTestFilterConfirmed'] ?? false) !== true): ?>
+  <p class="note" role="status">Bestellungen und Umsatz vorläufig</p>
+  <?php elseif ($business['status'] === 'partial'): ?>
+  <p class="note" role="status">Bestellungen und Umsatz: älterer Datenstand</p>
+  <?php endif; ?>
+  <?php if ($includesToday && !isset($business['data']['days'][$today])): ?>
+  <p class="note">Bestellungen und Umsatz für heute: keine Daten</p>
+  <?php endif; ?>
+
   <details><summary>Bisherige Seitenaufrufe</summary>
     <p><?= cs_escape(cs_value($pageViews)) ?> Seitenaufrufe im gewählten Zeitraum.</p>
     <p class="note">Die bisherigen Daten bleiben erhalten. Seitenaufrufe lassen sich nicht nachträglich in Tagesbesucher umrechnen.</p>
   </details>
-  <details <?= isset($_GET['postWindow']) ? 'open' : '' ?>>
-    <summary id="posts">Beiträge und Bildvarianten</summary>
+  </details>
+<details class="report" id="posts" <?= isset($_GET['postWindow']) ? 'open' : '' ?>><summary>Beiträge und Bildvarianten</summary>
+    <?php if ($account): ?><p class="note">Die Instagram-Zahlen oben gelten für das ganze Konto. Einzelne Beiträge haben eigene Messwerte.</p><?php endif; ?>
+    <p class="note">Veröffentlicht vom <?= cs_escape($range) ?> · Stand <?= cs_escape(cs_time($marketing['data']['generatedAt'] ?? null)) ?> · <?= CS_LABELS[$marketing['status']] ?>.
+      Der Abruf bezieht sich auf die in dieser Zeit veröffentlichten Beiträge. Pin-Öffnungen sind keine ausgehenden Klicks. Eine Weiterleitung belegt keinen Shopbesuch oder Kauf.
+      Nur gleiche Laufzeiten und dasselbe Armband vergleichen. Saison und Häufigkeit der Werbung können sich unterscheiden.</p>
     <form method="get" action="#posts">
       <?php cs_preserve(['period', 'from', 'to', 'product', 'availability', 'sort', 'productViews']); ?>
       <label>Vergleichsfenster<select name="postWindow">
+        <option value="period" <?= $window === 'period' ? 'selected' : '' ?>>Gewählter Zeitraum</option>
         <option value="first14" <?= $window === 'first14' ? 'selected' : '' ?>>Erste 14 Tage</option>
         <option value="lifetime" <?= $window === 'lifetime' ? 'selected' : '' ?>>Gesamtstand</option>
       </select></label>
       <button>Anzeigen</button>
     </form>
     <dl class="number-list">
-      <?php foreach (['pinterest' => 'Pinterest', 'instagram' => 'Instagram'] as $platform => $label): ?>
-      <?php $status = $marketing['data']['platforms'][$platform]['status'] ?? $marketing['status']; ?>
-      <div><dt><?= $label ?></dt><dd><?= CS_LABELS[$status] ?? CS_LABELS['partial'] ?></dd></div>
+      <?php foreach (['pinterest' => 'Pinterest', 'instagram' => 'Einzelne Instagram-Beiträge'] as $platform => $label): ?>
+      <?php $status = $marketing['status'] === 'error' ? 'error' : ($marketing['data']['platforms'][$platform]['status'] ?? 'disconnected'); ?>
+      <div><dt><?= $label ?></dt><dd><?= CS_LABELS[$status] ?? CS_LABELS['partial'] ?>
+        <?php if ($marketing['data'] !== null && $status !== 'disconnected'): ?> · <?= count(array_filter($posts, static fn ($post) => $post['platform'] === $platform)) ?> belegt<?php endif; ?></dd></div>
       <?php endforeach; ?>
     </dl>
+    <?php $periodPins = array_filter($posts, static fn ($post) => $post['platform'] === 'pinterest'); ?>
+    <?php if ($periodPins): ?>
+    <div class="stats-extra">
+      <?php foreach (['impressions'=>'Einblendungen', 'pinClicks'=>'Pin-Öffnungen', 'saves'=>'gespeichert', 'outboundClicks'=>'ausgehende Klicks'] as $field => $label): ?>
+      <p><b><?= cs_number(cs_post_total($periodPins, $field)) ?></b><small>Pinterest · <?= $label ?></small></p>
+      <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
+    <p class="note">Erste 14 Tage und Gesamtstand können über das gewählte Veröffentlichungsdatum hinausreichen. Ein Strich bedeutet fehlende Messwerte.</p>
     <div class="table-wrap" tabindex="0" role="region" aria-label="Beitragsvergleich">
       <table>
         <thead>
@@ -452,24 +694,31 @@ summary { cursor: pointer; min-height: 44px; padding-block: .6rem; font-weight: 
           <tr>
             <th scope="row">
               <a href="<?= cs_escape($post['url']) ?>" rel="noreferrer noopener"><?= cs_escape(ucfirst($post['platform']) . ' · ' . $post['id']) ?></a>
+              <?php if (is_string($post['title'] ?? null)): ?><small><?= cs_escape($post['title']) ?></small><?php endif; ?>
               <?php if (is_string($post['thumbnail'] ?? null) && preg_match('#^/images/products/[A-Z0-9-]+/\d{2}\.jpg$#D', $post['thumbnail'])): ?>
               <img class="thumb" loading="lazy" alt="Beitragsvorschau" src="<?= cs_escape($post['thumbnail']) ?>">
+              <?php elseif (isset($catalog[$post['productId'] ?? '']) && preg_match('/^CP-\d{4}-\d{4}$/D', $sku = $catalog[$post['productId']]['sku'] ?? '') && is_file(carmaja_page_root() . '/images/products/' . $sku . '/01.jpg')): ?>
+              <img class="thumb" loading="lazy" alt="" src="/images/products/<?= cs_escape($sku) ?>/01.jpg"><small>Katalogfoto</small>
               <?php endif; ?>
             </th>
-            <td><?= cs_escape($catalog[$post['productId'] ?? '']['name'] ?? '—') ?><?php if (isset($post['variant'])): ?><small><?= cs_escape($post['variant']) ?></small><?php endif; ?></td>
-            <td><?= cs_escape(cs_time($post['publishedAt'])) ?></td>
+            <td><?= cs_escape($catalog[$post['productId'] ?? '']['name'] ?? 'Nicht zugeordnet') ?><small><?= cs_escape($post['variant'] ?? 'Bildvariante nicht erfasst') ?></small></td>
+            <td><?= cs_escape(cs_time($post['publishedAt'])) ?>
+              <small>Stand <?= cs_escape(cs_time($post['readAt'])) ?></small>
+              <?php if ($window === 'first14' && !$post['complete']): ?><small>Noch unvollständig · kein vollständiger 14-Tage-Beleg</small>
+              <?php elseif (!$post['metrics']): ?><small>Keine Messwerte für dieses Fenster</small><?php endif; ?>
+            </td>
             <?php foreach (['impressions', 'saves', 'pinClicks', 'outboundClicks'] as $field): ?>
             <?php $count = cs_count($post['metrics'][$field] ?? null); ?>
             <td><?= $count === null ? cs_missing_cell() : cs_number($count) ?></td>
             <?php endforeach; ?>
-            <td><?= cs_missing_cell() ?></td>
+            <td>Nicht erfasst</td>
           </tr>
           <?php endforeach; ?>
         </tbody>
       </table>
     </div>
     <details>
-      <summary>Veröffentlichungsstatus</summary>
+      <summary>Veröffentlichungsstatus · letzter Arbeitsstand, unabhängig vom Zeitraum</summary>
       <dl class="number-list">
         <?php foreach (['planned' => 'Geplant', 'attempted' => 'Veröffentlichung versucht', 'failed' => 'Fehlgeschlagen'] as $state => $label): ?>
         <?php $count = cs_count($marketing['data']['workflowCounts'][$state] ?? null); ?>
@@ -477,8 +726,11 @@ summary { cursor: pointer; min-height: 44px; padding-block: .6rem; font-weight: 
         <?php endforeach; ?>
       </dl>
     </details>
-  </details>
-  <details><summary id="google">Google-Suche</summary><?php require __DIR__ . '/google.php'; ?></details>
+</details>
+<details class="report" id="google"><summary>Google-Suche</summary>
+  <?php require __DIR__ . '/google.php'; ?>
+</details>
+<details class="report" id="measurement"><summary>Datenstand und Erklärungen</summary>
   <details>
     <summary>Häufige Seiten</summary>
     <div class="table-wrap" tabindex="0" role="region" aria-label="Häufige Seiten im Zeitraum">
@@ -520,10 +772,19 @@ summary { cursor: pointer; min-height: 44px; padding-block: .6rem; font-weight: 
       <?php endforeach; ?>
     </dl>
   </details>
-  <details id="measurement">
-    <summary>Datenstand und Vorperiode</summary>
+  <details>
+    <summary>Wie werden die Zahlen ermittelt?</summary>
+    <p>Die Shopdaten stammen aus bestätigten Bestellungen und verifizierten Zahlungen. Die Dankeseite allein zählt nicht.
+      Erstattungen mindern den Warenwert am ursprünglichen Verkaufstag. Unklare Teilbeträge lassen den Umsatz offen.
+      Stornierungen allein ändern den Zahlungsbetrag nicht. Gespeicherte Endpreise ohne zusätzliche Steuerberechnung.</p>
+    <p>Die Kaufquote würde den Anteil gemessener Besuche mit mindestens einem bestätigten Kauf zeigen.
+      Der Tageszähler speichert keine Wege, Gerätegruppen oder Kaufverknüpfungen. Herkunft bezeichnet Einstiegsaufrufe.
+      Bestätigte eigene Prüfkäufe und interne Verwaltungsseiten sind ausgenommen. Nicht alle eigenen Aufrufe und Bots sind erkennbar.
+      Die neue Filterung gilt erst ab Veröffentlichung. Vorherige Zähler bleiben unverändert.</p>
     <dl class="number-list">
       <div><dt>Website · Stand</dt><dd><?= cs_escape(cs_time($websiteDate)) ?></dd></div>
+      <div><dt>Tagesbesucher · Stand</dt><dd><?= $visitorStatus === 'error' ? 'Abruf fehlgeschlagen' : cs_escape(cs_time($visitorDate ? date(DATE_ATOM, $visitorDate) : null)) ?></dd></div>
+      <div><dt>Bestelldaten ab</dt><dd><?= isset($business['data']['dataSince']) ? cs_escape($business['data']['dataSince']) : 'Nicht erfasst' ?></dd></div>
       <div><dt>Bestellungen · Stand</dt><dd><?= cs_escape(cs_time($businessDate)) ?></dd></div>
       <?php if ($excluded > 0): ?><div><dt>Ausgeschlossene Testkäufe · insgesamt</dt><dd><?= $excluded ?></dd></div><?php endif; ?>
       <div><dt>Vorperiode</dt><dd><?= cs_escape($previousRange) ?></dd></div>
@@ -532,6 +793,7 @@ summary { cursor: pointer; min-height: 44px; padding-block: .6rem; font-weight: 
       <div><dt>Warenumsatz · Vorperiode</dt><dd><?= cs_escape(cs_value(cs_business($business, $previousDays, 'netGoodsMinor'), true)) ?></dd></div>
     </dl>
   </details>
-</section>
+</details>
+</div>
 </main>
 </body></html>

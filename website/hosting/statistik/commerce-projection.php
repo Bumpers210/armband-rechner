@@ -140,11 +140,12 @@ function carmaja_statistics_projection(PDO $pdo, array $options, ?DateTimeImmuta
         $refunds = $fetch('SELECT refund_id,payment_id,stripe_refund_id,status,amount_minor,currency FROM refunds');
         $checkouts = $fetch('SELECT c.checkout_id,c.created_at,p.status,p.stripe_checkout_session_id
             FROM checkout_sagas c JOIN payments p ON p.checkout_id=c.checkout_id');
+        $checkoutItems = $fetch('SELECT checkout_id,product_id FROM checkout_items');
         $catalog = $fetch('SELECT p.product_id,p.name,p.public_snapshot,p.sales_enabled,i.on_hand,i.quantity_confirmed,
             COALESCE(r.reserved,0) AS reserved FROM commerce_products p LEFT JOIN commerce_inventory i ON i.product_id=p.product_id
             LEFT JOIN (SELECT product_id,SUM(quantity) AS reserved FROM reservations WHERE blocks_stock=1 GROUP BY product_id) r
             ON r.product_id=p.product_id');
-        $result = carmaja_statistics_aggregate($orders, $items, $refunds, $checkouts, $catalog, $options, $now);
+        $result = carmaja_statistics_aggregate($orders, $items, $refunds, $checkouts, $catalog, $options, $now, $checkoutItems);
         $pdo->rollBack(); // Read-only even on successful completion.
         return $result;
     } catch (Throwable $error) {
@@ -154,7 +155,7 @@ function carmaja_statistics_projection(PDO $pdo, array $options, ?DateTimeImmuta
 }
 
 function carmaja_statistics_aggregate(array $orders, array $items, array $refunds, array $checkouts,
-    array $catalog, array $options, DateTimeImmutable $now): array
+    array $catalog, array $options, DateTimeImmutable $now, array $checkoutItems = []): array
 {
     $zone = new DateTimeZone('Europe/Berlin');
     $today = $now->setTimezone($zone)->setTime(0, 0);
@@ -169,7 +170,7 @@ function carmaja_statistics_aggregate(array $orders, array $items, array $refund
     };
     $empty = ['orders' => 0, 'grossGoodsMinor' => 0, 'refundGoodsMinor' => 0, 'netGoodsMinor' => 0,
         'shippingMinor' => 0, 'refundShippingMinor' => 0, 'unresolvedRefunds' => 0, 'canceled' => 0,
-        'checkouts' => 0, 'open' => 0, 'failed' => 0, 'review' => 0, 'products' => []];
+        'checkouts' => 0, 'confirmedStarts' => 0, 'open' => 0, 'failed' => 0, 'review' => 0, 'products' => []];
     $output = ['version' => 1, 'kind' => 'commerce', 'environment' => $options['environment'],
         'generatedAt' => $now->format(DATE_ATOM), 'dataSince' => $options['dataSince'],
         'operatorTestFilterConfirmed' => ($options['operatorTestFilterConfirmed'] ?? false) === true,
@@ -207,6 +208,7 @@ function carmaja_statistics_aggregate(array $orders, array $items, array $refund
         }
         $byPayment[$refund['payment_id']][$key] = $refund;
     }
+    $confirmed = [];
     $seen = [];
     foreach ($orders as $order) {
         if (!$eligible($order) || $order['payment_status'] !== 'succeeded' || $order['verification_status'] !== 'verified') { continue; }
@@ -218,6 +220,10 @@ function carmaja_statistics_aggregate(array $orders, array $items, array $refund
         $seen[$id] = $order;
         $day = $localDay($order['confirmed_at']);
         if (!isset($output['days'][$day])) { continue; }
+        if (isset($confirmed[$order['checkout_id']])) {
+            throw new RuntimeException('Mehrdeutige Zuordnung zum Bestellvorgang.');
+        }
+        $confirmed[$order['checkout_id']] = $order['stripe_checkout_session_id'];
         $lines = $byOrder[$id] ?? [];
         if ($lines === [] || $order['currency'] !== 'eur') { throw new RuntimeException('Bestellnachweis unvollständig.'); }
         $goods = 0;
@@ -264,20 +270,46 @@ function carmaja_statistics_aggregate(array $orders, array $items, array $refund
         }
         unset($bucket);
     }
+    $productsByStart = [];
+    foreach ($checkoutItems as $item) {
+        $productsByStart[$item['checkout_id']][$item['product_id']] = true;
+    }
     $seen = [];
+    $unmapped = [];
     foreach ($checkouts as $checkout) {
-        if (!$eligible($checkout) || isset($seen[$checkout['checkout_id']])) { continue; }
-        $seen[$checkout['checkout_id']] = true;
+        if (!$eligible($checkout)) { continue; }
+        $id = $checkout['checkout_id'];
+        if (isset($seen[$id])) {
+            if ($seen[$id] !== $checkout) { throw new RuntimeException('Widersprüchlicher Zahlungsstand.'); }
+            continue;
+        }
+        $seen[$id] = $checkout;
         $day = $localDay($checkout['created_at']);
         if (!isset($output['days'][$day])) { continue; }
         ++$output['days'][$day]['checkouts'];
-        $field = match ($checkout['status']) {
+        // Nur belegte Positionen. Frühere Einzelkäufe haben keine Warenkorbpositionen.
+        if (!isset($productsByStart[$id])) { $unmapped[$day] = true; }
+        foreach ($productsByStart[$id] ?? [] as $productId => $_) {
+            $count = $output['days'][$day]['products'][$productId]['starts'] ?? 0;
+            $output['days'][$day]['products'][$productId]['starts'] = $count + 1;
+        }
+        if (isset($confirmed[$id]) && $confirmed[$id] !== $checkout['stripe_checkout_session_id']) {
+            throw new RuntimeException('Zahlungsseite und Bestellung widersprechen sich.');
+        }
+        $field = isset($confirmed[$id]) ? 'confirmedStarts' : match ($checkout['status']) {
             'created', 'pending', 'processing' => 'open', 'failed', 'canceled' => 'failed',
-            'manual_review' => 'review', 'succeeded' => null,
+            'manual_review', 'succeeded' => 'review',
             default => throw new RuntimeException('Unbekannter Zahlungsstatus.'),
         };
-        if ($field !== null) { ++$output['days'][$day][$field]; }
+        ++$output['days'][$day][$field];
     }
+    // Null nur bei vollständiger Positionsabdeckung des Tages.
+    foreach ($output['days'] as $day => &$bucket) {
+        if (isset($unmapped[$day])) { continue; }
+        foreach ($bucket['products'] as &$row) { $row['starts'] ??= 0; }
+        unset($row);
+    }
+    unset($bucket);
     return $output;
 }
 

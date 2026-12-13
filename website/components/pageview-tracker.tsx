@@ -9,6 +9,8 @@ type EntrySource =
   | "other-search"
   | "instagram"
   | "other-social"
+  | "pinterest"
+  | `pinterest-p0${2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}`
   | "direct-unknown"
   | "other-website";
 
@@ -19,17 +21,33 @@ function hostMatches(hostname: string, domain: string) {
 }
 
 function classifyEntrySource(referrer: string): EntrySource | undefined {
-  if (!referrer) {
-    return "direct-unknown";
-  }
-
   try {
-    const hostname = new URL(referrer).hostname.toLowerCase();
-
-    if (hostname === window.location.hostname.toLowerCase()) {
+    const hostname = referrer ? new URL(referrer).hostname.toLowerCase() : "";
+    if (hostname === window.location.hostname.toLowerCase()
+        || ["carmaja-perlen.de", "stripe.com", "klarna.com"].some((domain) => hostMatches(hostname, domain))) {
       return undefined;
     }
-    if (/(^|\.)google\.[a-z.]+$/u.test(hostname)) {
+    // Nur feste Kategorien übertragen. Erst nach Freigabe des erweiterten PHP-Zählers aktivieren.
+    const separatePins = process.env.NEXT_PUBLIC_PIN_SOURCES_ENABLED === "true";
+    const params = new URLSearchParams(window.location.search);
+    const source = params.get("utm_source")?.toLowerCase();
+    if (source === "pinterest") {
+      if (!separatePins) return "other-social";
+      const code = params.get("utm_content")?.toLowerCase();
+      if (params.get("utm_medium") === "organic_social"
+          && params.get("utm_campaign") === "carmaja_weihnachten_2026"
+          && code && /^p0[2-9]$/u.test(code)) {
+        return ("pinterest-" + code) as EntrySource;
+      }
+      return "pinterest";
+    }
+    if (source === "instagram") return "instagram";
+    if (source === "google" && params.get("utm_medium") === "organic") return "google";
+    if (!hostname) return "direct-unknown";
+    if (["pinterest.com", "pinterest.de", "pin.it"].some((domain) => hostMatches(hostname, domain))) {
+      return separatePins ? "pinterest" : "other-social";
+    }
+    if (/(^|\.)google\.(?:[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})$/u.test(hostname)) {
       return "google";
     }
     if (["bing.com", "duckduckgo.com", "ecosia.org", "search.yahoo.com", "startpage.com"].some((domain) => hostMatches(hostname, domain))) {
@@ -38,7 +56,7 @@ function classifyEntrySource(referrer: string): EntrySource | undefined {
     if (hostMatches(hostname, "instagram.com")) {
       return "instagram";
     }
-    if (["facebook.com", "pinterest.com", "tiktok.com", "x.com", "t.co", "linkedin.com"].some((domain) => hostMatches(hostname, domain))) {
+    if (["facebook.com", "tiktok.com", "x.com", "t.co", "linkedin.com"].some((domain) => hostMatches(hostname, domain))) {
       return "other-social";
     }
 
@@ -74,9 +92,13 @@ function sendPageView(path: string, source?: EntrySource) {
 export function PageViewTracker() {
   const pathname = usePathname();
   const isInitialPage = useRef(true);
+  const testRun = useRef(false);
 
   useEffect(() => {
-    if (!pathname) {
+    // Eigene Prüfläufe, Browserautomatisierung und ausdrücklich ausgewiesene Crawler auslassen.
+    if (new URLSearchParams(window.location.search).get("statistik") === "test") testRun.current = true;
+    if (!pathname || testRun.current || navigator.webdriver || /(?:Googlebot|bingbot|Pinterestbot|facebookexternalhit|GPTBot)\b/iu.test(navigator.userAgent)
+        || /^\/(?:admin|artikelverwaltung|statistik|armbaender\/cp-2026-0022)(?:[-/]|$)/u.test(pathname)) {
       return;
     }
 
