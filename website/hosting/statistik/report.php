@@ -642,15 +642,19 @@ function cs_rate(?int $part, ?int $whole): string
 }
 
 // Neue Kategorien vor dem ersten belegten Pinterest-Einstieg nicht als historische Nullen ausgeben.
-function cs_entries(array $stats, array $days, string $source, ?string $pinStart): ?int
+function cs_entries(array $stats, array $days, string $source, ?string $pinStart = null): ?int
 {
     $sum = null;
     foreach ($days as $day) {
         $bucket = $stats['days'][$day] ?? [];
         if (!isset($bucket['pageviews'])) { continue; }
         if (str_starts_with($source, 'pinterest') && ($pinStart === null || $day < $pinStart)) { continue; }
-        $count = carmaja_bucket_pageview_source_total($bucket, $source);
-        if ($source === 'pinterest') {
+        $count = $source === 'social'
+            ? carmaja_bucket_pageview_source_total($bucket, 'instagram')
+                + carmaja_bucket_pageview_source_total($bucket, 'other-social')
+                + carmaja_bucket_pageview_source_total($bucket, 'pinterest')
+            : carmaja_bucket_pageview_source_total($bucket, $source);
+        if ($source === 'pinterest' || $source === 'social') {
             for ($i = 2; $i <= 9; ++$i) {
                 $count += carmaja_bucket_pageview_source_total($bucket, 'pinterest-p0' . $i);
             }

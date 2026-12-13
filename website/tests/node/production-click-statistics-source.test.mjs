@@ -48,5 +48,6 @@ test("Statistikbereich verlangt Apache Basic Auth und private Antwortheader", ()
   assert.doesNotMatch(dashboard, /<script\s+src=/i);
   assert.match(view, /Seitenaufrufe/);
   assert.match(view, /Herkunft beim Einstieg/);
-  assert.match(view, /Externe Linkklicks/);
+  assert.match(view, /Soziale Netzwerke/);
+  assert.doesNotMatch(view, /Instagram|Pinterest|Externe Linkklicks/i);
 });

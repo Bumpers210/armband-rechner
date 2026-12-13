@@ -267,6 +267,11 @@ $pinStats = ['days'=>['2026-11-01'=>['pageviews'=>['/'=>['views'=>1]]],
 check(cs_entries($pinStats,['2026-11-01'],'pinterest','2026-11-02') === null, 'Vor der ersten Messung keine Null');
 check(cs_entries($pinStats,['2026-11-02'],'pinterest','2026-11-02') === 2, 'Direkte Einstiege und Kampagnen einmal zählen');
 check(cs_entries($pinStats,['2026-11-02'],'instagram',null) === 0, 'Bekannte Null bei erfassten Einstiegen');
+$combined = $pinStats;
+$combined['days']['2026-11-01']['pageviews']['/'] = ['views'=>4, 'sources'=>['other-social'=>1, 'instagram'=>2, 'google'=>1]];
+check(cs_entries($combined, array_keys($combined['days']), 'social') === 5, 'Soziale Einstiege einschließlich Kampagnen nur einmal zählen');
+check(cs_entries($pinStats, ['2026-11-01'], 'social') === 0, 'Gemessener Tag ohne soziale Einstiege');
+check(cs_entries($combined, ['2026-11-03'], 'social') === null, 'Fehlenden Tag weiterhin offen lassen');
 $periodPost = [...$post, 'metrics'=>['window'=>'period','from'=>'2026-10-22','to'=>'2026-11-18','impressions'=>17,'outboundClicks'=>0]];
 $import = ['data'=>['posts'=>[$periodPost,$periodPost]]];
 $matched = cs_posts($import,$period,'period');
@@ -327,4 +332,13 @@ try {
     file_put_contents($socialTemp, json_encode($fixed));
     check(cs_snapshot_file($socialTemp,'social-daily')['status'] === 'error', 'Keine Werte eines anderen Kontos');
 } finally { unlink($socialTemp); }
+$_GET = ['period'=>'7', 'postWindow'=>'lifetime', 'sort'=>'postCount'];
+ob_start();
+require dirname(__DIR__, 2) . '/hosting/statistik/dashboard.php';
+$html = ob_get_clean();
+check(!preg_match('/instagram|pinterest|metricool|buffer|postWindow|postCount|#posts|Beitragsvergleich/i', $html), 'Keine Plattformberichte oder Links in der Statistik');
+check(substr_count($html, 'name="trend"') === 3 && str_contains($html, 'id="trend-products"')
+    && str_contains($html, 'id="trend-views"') && str_contains($html, 'id="trend-orders"'), 'Tagesverlauf enthält genau die drei Shopkurven');
+check(str_contains($html, 'Soziale Netzwerke') && str_contains($html, 'id="google"')
+    && str_contains($html, 'id="products"'), 'Herkunft, Google und Armbänder bleiben sichtbar');
 echo "Statistik: $assertions Prüfungen erfolgreich.\n";
