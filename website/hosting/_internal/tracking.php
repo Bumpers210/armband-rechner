@@ -10,6 +10,8 @@ const CARMAJA_PAGEVIEW_SOURCES = [
     'other-search',
     'instagram',
     'other-social',
+    'pinterest', 'pinterest-p02', 'pinterest-p03', 'pinterest-p04', 'pinterest-p05',
+    'pinterest-p06', 'pinterest-p07', 'pinterest-p08', 'pinterest-p09',
     'direct-unknown',
     'other-website',
 ];

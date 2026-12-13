@@ -136,7 +136,9 @@ try {
                     || !is_int($row['views'] ?? null) || $row['views'] < 0) { throw new RuntimeException('website_row_invalid'); }
                 $clean['pageviews'][$route] = ['views' => $row['views'], 'sources' => []];
                 foreach ($row['sources'] ?? [] as $source => $count) {
-                    if (!in_array($source, ['google', 'other-search', 'instagram', 'other-social', 'direct-unknown', 'other-website'], true)
+                    if (!in_array($source, ['google', 'other-search', 'instagram', 'other-social',
+                    'pinterest', 'pinterest-p02', 'pinterest-p03', 'pinterest-p04', 'pinterest-p05',
+                    'pinterest-p06', 'pinterest-p07', 'pinterest-p08', 'pinterest-p09', 'direct-unknown', 'other-website'], true)
                         || !is_int($count) || $count < 0) { throw new RuntimeException('website_source_invalid'); }
                     $clean['pageviews'][$route]['sources'][$source] = $count;
                 }

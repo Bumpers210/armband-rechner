@@ -1,6 +1,98 @@
 # Geschützte Statistikauswertung
 
-## Lokale Ergänzung vom 28. November 2026
+## Bereitstellung am 13. Dezember 2026
+
+Ohne explizite Pfadangabe liest die geschützte Produktionsansicht die getrennten Dateien
+`instagram.json` und `marketing.json` aus dem privaten Verzeichnis des bestehenden
+Commerce-Auszuges. Keine Laufzeitdaten im Paket. Nur die Pinterest-Karte der Standardansicht
+kann bei fehlendem aktuellem Zeitfenster den letzten 28-Tage-Bericht mit dessen eigenem
+Datum zeigen. Tabellen und Vergleiche behalten die gewählten Tage. Keine automatische
+Aktualisierung der sozialen Netzwerke. Der Wartungsablauf liefert weder Website noch
+`_internal/tracking.php` aus. Die erweiterten Herkunftskategorien bleiben damit inaktiv.
+
+## Vereinfachte Ansicht und Instagram am 12. Dezember 2026
+
+Die Übersicht zeigt Shop, Instagram und Pinterest getrennt. Tabellen, die fünf vollständigen Kennzahlen,
+Vergleich und Erklärungen lassen sich aufklappen. Fehlende Besuchsmessungen bleiben ausdrücklich offen.
+
+Die [Instagram-Konto-Statistiken](https://www.instagram.com/accounts/insights/?timeframe=30) sind separat
+von den einzelnen Beiträgen. Dafür liest die Ansicht optional `CARMAJA_STATS_INSTAGRAM_FILE` aus einem
+privaten Verzeichnis. Wie bei den anderen Auszügen gelten Version 1, Umgebung und Abrufzeit mit Zeitzone.
+Erwartet werden `kind=instagram`, `account=carmaja_perlen` und unter `windows` die belegten Zeiträume
+7, 14, 30 oder 90 mit `viewers`, `views`, `interactions`, `profileViews` und `externalTaps`.
+Jeder Abruf ersetzt den Gesamtstand. Keine Addition mit Einzelbeiträgen oder Werbeanzeigen.
+Zur 28-Tage-Ansicht wird der separat beschriftete 30-Tage-Stand gezeigt. Bei freier Auswahl
+erfolgt keine Hochrechnung. Link-Tipps sind keine nachgewiesenen Shopbesuche.
+Die lokale Vorschau nutzt eine Ablesung aus dem angemeldeten Instagram-Konto. Keine automatische
+Aktualisierung oder Übernahme von Anmeldedaten.
+
+## Aktueller Stand vom 12. Dezember 2026
+
+Lokale Erweiterung auf Basis von `3bf6943b`. Die folgenden Angaben lösen abweichende ältere
+Beschreibungen unten ab. Der Tageszähler wurde laut [Betriebsnachweis](daily-visitors-live-operations.md)
+am 28.11.2026 um 23:29 Uhr Berliner Zeit aktiviert. Der aktuelle Betrieb wurde hier nicht abgefragt.
+
+- 7, 28 (Standard) oder 90 **abgeschlossene** Berliner Tage, jeweils unmittelbar davor gleich viele
+  Kalendertage. Freie Auswahl einschließlich heute möglich, dann vorläufig. Der Verlauf zeigt bis zu
+  90 Tage grafisch und alle Tage in der Tabelle. Lücken, veraltete Auszüge und fehlgeschlagene Abrufe
+  sind markiert. Differenzen in Stück bzw. Euro nur bei vergleichbaren vollständigen Zeiträumen.
+- `daily-visitors-v2` erlaubt nur Tagesbesucher. [Freigabetext](../content/daily-visitors-policy.json)
+  schließt Seiten-, Herkunfts- und Kaufverknüpfungen aus. Deshalb keine Sitzung, Geräteklasse, gezählte
+  Warenkorbaktion oder Besuchskaufquote. Die drei fehlenden Besuchskennzahlen bleiben offen.
+  Keine Zählung aus Bestellcookies. Ein Browser kann pro Tag mehrfach einkaufen.
+  Kaufquote erst mit neuer Grundlage als Besuche mit mindestens einem bestätigten Kauf geteilt durch
+  gemessene Besuche derselben Startgruppe. Bisher sind nur getrennte Stufen belegt.
+- Beim Einstieg zählt ausschließlich die erste Dokumentansicht mit fester Kategorie.
+  Direkte Armband-Einstiege sind eine Teilmenge. Interne Navigation und bekannte Rückverweise
+  von Stripe und Klarna erhalten keine neue Quelle. Keine Speicherung roher Adressen oder Parameter.
+  Die bekannten Links mit `utm_source=pinterest`, `utm_medium=organic_social`,
+  `utm_campaign=carmaja_weihnachten_2026` und `utm_content=p02` bis `p09` haben feste Unterkategorien.
+  Andere Varianten erhalten keine Beitragszuordnung. Historische Sammelwerte bleiben unverändert.
+  Die erste beobachtete getrennte Pinterest-Kategorie begrenzt die Auswertung nach hinten.
+- Neue Website-Filter ab Auslieferung des Trackers. `?statistik=test` gilt für die aktuelle
+  Seiteninstanz einschließlich interner Navigation. Bei neu geladenen Dokumenten erneut kennzeichnen.
+  WebDriver, explizite Kennungen von Googlebot, bingbot, Pinterestbot, facebookexternalhit und GPTBot
+  sowie Verwaltungs-, Statistik- und Prüfrouten werden im Browser übersprungen.
+  Keine Gerätekennung, keine Übermittlung der Browserkennung an den Zähler, keine Botfreiheitsgarantie.
+- Bereitgestellte Stripe-Zahlungsseiten zählen pro `checkout_id` am Berliner Starttag.
+  `confirmedStarts` verwendet dieselbe Zahlungsseite und eine verifiziert bezahlte Bestellung.
+  Bestätigte Starts / alle erfassten Starts ist eine Vorgangsquote, offene Zahlungen bleiben im Nenner.
+  Erfolge ohne passenden Bestellbeleg werden zur Prüfung ausgewiesen. Widersprüche stoppen die neue
+  Projektion. `checkout_items` belegt Armbänder je Vorgang höchstens einmal. Ohne Positionsbeleg
+  bleibt die Aufschlüsselung lückenhaft. Die nach 24 Stunden löschbaren `cart_operations` belegen
+  kein historisches Hinzufügen. Zahlungs- und Erstattungsregeln stehen unten. Keine aktiven
+  Aktionscodes. Differenzen zwischen Endpreisen plus Versand und Zahlung werden abgewiesen.
+- Katalog per Produktkennung und eindeutiger SKU, inklusive Sets. Suche akzeptiert auch Fluorit,
+  Flourit, Serpentin und Serpentit. Verfügbarkeit gilt zum Abrufzeitpunkt. Keine Bestandshistorie.
+  Fehlende Beitragsnachweise bleiben unbekannt. Nur vollständige Einzelmessungen werden über Beiträge
+  summiert. Ein lokales Katalogfoto ist ausdrücklich als solches markiert.
+- Hinweise sind Prüfideen. Beispielsweise werden ab 100 Einblendungen und weniger als fünf ausgehenden
+  Klicks die verlinkten Motive zur Prüfung vorgeschlagen. Das ist keine statistische Signifikanzgrenze.
+
+### Privater Import und Veröffentlichung
+
+`scripts/import-statistics-pinterest.php` liest per Standardeingabe einen echten Metricool-Abruf als JSON.
+Erwartet werden `timezone` (Europe/Berlin), `from` und `to` als inklusive Kalendertage, `readAt` mit
+Zeitzone, `columns` in der Reihenfolge PIPO02, PIPO03, PIPO05, PIPO07, PIPO08, PIPO09, PIPO10, PIPO11
+und `rows` aus dem Pinterest-Beitragsabruf. Optional enthält `mapping` je Pin-ID eine belegte `sku`
+und ggf. `variant`. Ein Plan oder ein Weihnachtstitel belegt keine Bildvariante.
+Ausgabe nur privat außerhalb des Webroots zunächst als neue Datei prüfen.
+Erst nach erfolgreichem vollständigem Abruf den Pinterest-Stand ersetzen. Andere Plattformen und
+Vergleichsfenster beim Zusammenführen erhalten. Der Import selbst verändert keine bestehende Datei.
+Die Ansicht liest `CARMAJA_STATS_MARKETING_FILE`. Das Fenster `period` zeigt nur genau passende
+Abfragegrenzen und veröffentlichte Pins in diesem Zeitraum. Keine Tagesverteilung oder Leistung
+älterer Pins daraus ableiten. Bei fehlendem 336-Stunden-Nachweis bleibt das Altersfenster offen.
+Instagram und Search Console benötigen die unten beschriebenen privaten Auszüge.
+Es gibt keinen automatischen Abruf durch die Website.
+
+Das geschützte Dashboard folgt dem bisherigen neun Dateien umfassenden Statistik-Wartungsweg.
+Dieser installiert **nicht** `_internal/tracking.php`. Die erweiterte Liste der Kategorien erfordert
+eine gesondert freigegebene Aktualisierung des Zählers, bevor ein Website-Build mit
+`NEXT_PUBLIC_PIN_SOURCES_ENABLED=true` ausgeliefert wird. Bis dahin bleibt die Sammelkategorie aktiv.
+Die Statistik selbst funktioniert auch mit dem bisherigen Zähler. Keine Gates geändert.
+Keine Aktivierung, kein Serverzugriff und keine Veröffentlichung im Rahmen dieser Änderung.
+
+## Historische Ergänzung vom 28. November 2026
 
 Die Zählung „pro Browser und Berliner Kalendertag einmal“ ist getrennt von den
 bestehenden Seitenaufrufen vorbereitet. Hauptzahl und Verlauf nutzen künftig

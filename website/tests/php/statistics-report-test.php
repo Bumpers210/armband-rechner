@@ -19,15 +19,15 @@ function rejects(callable $fn, string $message): void {
 }
 $now = new DateTimeImmutable('2026-11-19T12:00:00+01:00');
 $period = cs_period([], $now);
-check($period['start']->format('Y-m-d') === '2026-10-23', '28 Tage einschließlich heute');
-check($period['previous']->format('Y-m-d') === '2026-09-25', 'Unmittelbarer Vergleich');
-check($period['end']->format('Y-m-d') === '2026-11-20', 'Endgrenze ist morgen in Berlin');
+check($period['start']->format('Y-m-d') === '2026-10-22', '28 abgeschlossene Kalendertage');
+check($period['previous']->format('Y-m-d') === '2026-09-24', 'Unmittelbarer Vergleich');
+check($period['end']->format('Y-m-d') === '2026-11-19', 'Endgrenze ist heute in Berlin');
 check(count(cs_days($period['start'],$period['end'])) === 28, 'Kalendertage statt Sekunden');
 check($period['start']->format('P') === '+02:00' && $period['end']->format('P') === '+01:00', 'Winterzeitgrenze');
 $spring = cs_period(['period'=>'custom','from'=>'2026-03-28','to'=>'2026-03-30'],$now);
 check(count(cs_days($spring['start'],$spring['end'])) === 3, 'Sommerzeitgrenze');
 check(($spring['end']->getTimestamp()-$spring['start']->getTimestamp()) === 71*3600, '23-Stunden-Tag');
-check(cs_period(['period'=>'7'],new DateTimeImmutable('2026-03-01T00:30:00Z'))['start']->format('Y-m-d') === '2026-02-23', 'Monatsgrenze');
+check(cs_period(['period'=>'7'],new DateTimeImmutable('2026-03-01T00:30:00Z'))['start']->format('Y-m-d') === '2026-02-22', 'Monatsgrenze');
 $todayOnly = cs_period(['period' => 'custom', 'from' => '2026-11-19', 'to' => '2026-11-19'], $now);
 check(cs_days($todayOnly['start'], $todayOnly['end']) === ['2026-11-19'], 'Heute ist allein auswählbar');
 foreach ([['period'=>'custom','from'=>'2026-02-30','to'=>'2026-03-03'],['period'=>'custom','from'=>'2026-11-19','to'=>'2026-11-20'],['period'=>[]],['period'=>'custom','from'=>'2026-11-02','to'=>'2026-11-01']] as $query) {
@@ -171,6 +171,7 @@ $pdo->exec('CREATE TABLE orders(order_id,status,confirmed_at,payment_id,shipping
 CREATE TABLE payments(payment_id,checkout_id,order_id,status,verification_status,stripe_checkout_session_id,amount_minor,currency);
 CREATE TABLE order_items(order_id,position_no,product_id,quantity,price_minor,currency);
 CREATE TABLE refunds(refund_id,payment_id,stripe_refund_id,status,amount_minor,currency);
+CREATE TABLE checkout_items(checkout_id,product_id);
 CREATE TABLE checkout_sagas(checkout_id,created_at);
 CREATE TABLE commerce_products(product_id,name,public_snapshot,sales_enabled);
 CREATE TABLE commerce_inventory(product_id,on_hand,quantity_confirmed);
@@ -229,6 +230,19 @@ try {
     check(cs_snapshot('CARMAJA_STATS_COMMERCE_FILE','commerce')['status']==='partial','Ungeklärte Betreiber-Testkäufe machen die Zahlen vorläufig');
     file_put_contents($temporary.'/snapshot.json','{broken');
     check(cs_snapshot('CARMAJA_STATS_COMMERCE_FILE','commerce')['status']==='error','Defekter Auszug kein Nullwert');
+    $ig = ['version'=>1,'kind'=>'instagram','environment'=>'live','account'=>'carmaja_perlen',
+        'generatedAt'=>date(DATE_ATOM),'windows'=>[7=>['viewers'=>9],30=>['viewers'=>42,'externalTaps'=>0]]];
+    $readIg = static function (array $input) use ($temporary): array {
+        file_put_contents($temporary.'/snapshot.json',json_encode($input));
+        return cs_snapshot_file($temporary.'/snapshot.json','instagram');
+    };
+    $native = $readIg($ig);
+    check(cs_instagram_window($native,'28')['length'] === 30, 'Eigenes 30-Tage-Fenster für Instagram');
+    check(cs_instagram_window($native,'28')['metrics']['externalTaps'] === 0, 'Null Link-Tipps bleibt eine Null');
+    check(cs_instagram_window($native,'7')['metrics']['viewers'] === 9, 'Eigenständiger Wochenwert');
+    check(cs_instagram_window($native,'custom') === null && cs_instagram_window($native,'90') === null, 'Keine Hochrechnung für unbelegte Zeiträume');
+    check($readIg([...$ig,'account'=>'anderes_konto'])['status']==='error', 'Kein fremdes Instagram-Konto');
+    check($readIg([...$ig,'windows'=>[7=>['viewers'=>-1]]])['status']==='error', 'Ungültige Kontowerte ablehnen');
     putenv('CARMAJA_STATS_COMMERCE_FILE');
     check(cs_snapshot('CARMAJA_STATS_COMMERCE_FILE','commerce')['status']==='disconnected','Nicht verbundene Quelle');
 } finally {
@@ -238,4 +252,48 @@ try {
     rmdir($temporary . '/web');
     rmdir($temporary);
 }
+check($data['days']['2026-11-12']['confirmedStarts'] === 1 && $data['days']['2026-11-17']['confirmedStarts'] === 0, 'SEPA am Starttag, Umsatz am Bestätigungstag');
+check($make([], [])['days']['2026-11-12']['review'] === 1, 'Erfolg ohne Bestellnachweis prüfen');
+rejects(fn() => $make([], null, [$started, [...$started, 'status' => 'failed']]), 'Widersprüchliche Vorgänge nicht nach Lesereihenfolge zählen');
+$another = [...$paid, 'order_id'=>'order2','payment_id'=>'pay2','checkout_id'=>'c4','stripe_checkout_session_id'=>'cs_test_4'];
+$multi = carmaja_statistics_aggregate([$another,$paid,$paid], [$line,[...$line,'order_id'=>'order2']], [],
+    [$started,[...$started,'checkout_id'=>'c4','stripe_checkout_session_id'=>'cs_test_4']], $catalog,$options,$now,
+    [['checkout_id'=>'c1','product_id'=>'p1'],['checkout_id'=>'c1','product_id'=>'p1']]);
+check($multi['days']['2026-11-17']['orders'] === 2 && $multi['attribution'] === 'not-recorded', 'Zwei Bestellungen auch ohne messbare Besuche zählen, keine Besuchszahl ableiten');
+check($multi['days']['2026-11-12']['products']['p1']['starts'] === 1, 'Pro Produkt und Zahlungsvorgang höchstens einmal');
+check(cs_rate(0,0) === 'Nicht berechenbar' && cs_rate(1,2) === '50,0 %', 'Quoten nur für belegte Grundgesamtheit');
+$pinStats = ['days'=>['2026-11-01'=>['pageviews'=>['/'=>['views'=>1]]],
+    '2026-11-02'=>['pageviews'=>['/armbaender/cp-2026-0008/'=>['views'=>3,'sources'=>['pinterest-p04'=>1,'pinterest'=>1]]]]]];
+check(cs_entries($pinStats,['2026-11-01'],'pinterest','2026-11-02') === null, 'Vor der ersten Messung keine Null');
+check(cs_entries($pinStats,['2026-11-02'],'pinterest','2026-11-02') === 2, 'Direkte Einstiege und Kampagnen einmal zählen');
+check(cs_entries($pinStats,['2026-11-02'],'instagram',null) === 0, 'Bekannte Null bei erfassten Einstiegen');
+$periodPost = [...$post, 'metrics'=>['window'=>'period','from'=>'2026-10-22','to'=>'2026-11-18','impressions'=>17,'outboundClicks'=>0]];
+$import = ['data'=>['posts'=>[$periodPost,$periodPost]]];
+$matched = cs_posts($import,$period,'period');
+check(cs_post_total($matched,'impressions') === 17 && cs_post_total($matched,'outboundClicks') === 0, 'Zeitraumimport ersetzt, Null bleibt erhalten');
+check(cs_post_total($matched,'saves') === null && cs_post_total([], 'impressions') === null, 'Lücken bleiben offen');
+check(cs_posts($import,cs_period(['period'=>'90'],$now),'period')[0]['metrics'] === [], 'Fremder Zeitraum wird nicht umgedeutet');
+check(cs_posts(['data'=>['posts'=>[[...$periodPost,'readAt'=>'2026-10-01T10:00:00Z']]]],$period,'period') === [], 'Kein Nachweis vor Veröffentlichung');
+require_once dirname(__DIR__, 2) . '/scripts/import-statistics-pinterest.php';
+$pinRow = ['20261117100000','Testmotiv','42','https://www.pinterest.com/pin/42/','5',null,'2','0'];
+$input = ['from'=>'2026-11-17', 'to'=>'2026-11-17','timezone'=>'Europe/Berlin','readAt'=>'2026-11-19T13:00:00Z',
+    'columns'=>['PIPO02','PIPO03','PIPO05','PIPO07','PIPO08','PIPO09','PIPO10','PIPO11'], 'rows'=>[$pinRow,$pinRow]];
+$imported = cs_metricool_import($input);
+check(count($imported['posts']) === 1 && $imported['posts'][0]['metrics']['outboundClicks'] === 0
+    && !isset($imported['posts'][0]['metrics']['saves']), 'Pin-Import trennt Öffnungen, fehlende Werte und Null');
+rejects(fn()=>cs_metricool_import([...$input,'rows'=>[$pinRow,array_replace($pinRow,[4=>'30'])]]), 'Widersprüchliche Doppelwerte nicht summieren');
+rejects(fn()=>cs_metricool_import([...$input,'rows'=>[array_replace($pinRow,[2=>'43'])]]), 'Pin-Kennung und Link müssen übereinstimmen');
+check(cs_business(['data'=>$multi,'status'=>'ok'], ['2026-11-12'], 'starts','p1')['value'] === 1, 'Mindestens eine belegte Position');
+check(cs_business(['data'=>$data,'status'=>'ok'], ['2026-11-12','2026-11-13','2026-11-15'], 'starts','p1')['value'] === null, 'Lücke in den Positionen nicht zu null machen');
+check(cs_business(['data'=>$data,'status'=>'ok'], ['2026-11-15'], 'starts','p1')['value'] === 0, 'Null bei vollständigem Tag ohne Start');
+$marked = [...$periodPost, 'metrics'=>[...$periodPost['metrics'],'impressions'=>110,'outboundClicks'=>2]];
+$hints = cs_insights(['status'=>'disconnected','data'=>null], ['2026-11-17'], [$marked]);
+check(count($hints) === 1 && str_contains($hints[0], '110') && str_contains($hints[0], '2 ausgehende'), 'Belegter Hinweis auch ohne Shopanbindung');
+check(cs_insights(['status'=>'error','data'=>null], ['2026-11-17'], []) === [], 'Keine erfundenen Hinweise');
+check(cs_posts(['data'=>['posts'=>[[...$periodPost,'id'=>'42']]]],$period,'period') === [], 'Abweichende Pin-Kennung nicht übernehmen');
+$next = cs_period([], $now->modify('+1 day'));
+[$archivedPins, $label] = cs_pin_overview($import, $next, 'period', cs_posts($import,$next,'period'));
+check($label === '22.10.2026 bis 18.11.2026' && cs_post_total($archivedPins, 'impressions') === 17, 'Letzter Pinterest-Bericht mit eigenem Datum');
+check(cs_pin_overview($import, $spring, 'period', [])[1] === null, 'Kein Ersatz bei freier Zeitwahl');
+check(cs_pin_overview($import, $period, 'period', $matched)[1] === null, 'Passende Daten bleiben aktuell');
 echo "Statistik: $assertions Prüfungen erfolgreich.\n";
