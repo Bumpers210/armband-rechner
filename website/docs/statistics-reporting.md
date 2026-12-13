@@ -1,6 +1,10 @@
 # Geschützte Statistikauswertung
 
-## Täglicher Verlauf für Instagram und Pinterest
+## Aktuelle Shopansicht
+
+Das Diagramm und die Tageszahlen zeigen Armbandaufrufe, Tagesbesucher und Bestellungen. Einstiege aus sozialen Netzwerken werden als gemeinsame Herkunft gezählt. Die Statistik lädt keine privaten Plattformberichte mehr. Die gespeicherten Werte und der getrennte Import bleiben erhalten.
+
+## Bisheriger Verlauf für Instagram und Pinterest (Archiv)
 
 Die Zeitreihe verwendet die [Buffer-Ansicht Visibility](https://publish.buffer.com/insights/6aff5091ece6dfde5f24563e) von Instagram @carmaja_perlen und Metricool, Marke 8220155, Pinterest Evolution. Pro abgeschlossenem Tag zeigt das Diagramm die von Buffer für diesen Tag gemeldeten Content Views oder die Pinterest-Einblendungen (PIEV01). Die Tabelle ergänzt Followerstand und ausgehende Klicks (PIEV06). Follower sind ein Bestand. Keine Summierung über Tage. Einblendungen sind keine eindeutigen Personen und Linkklicks keine Käufe.
 
