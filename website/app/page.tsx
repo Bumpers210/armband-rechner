@@ -12,6 +12,7 @@ import { braceletSetsAnchor, firstBraceletSet, visibleProducts } from "@/content
 import { siteContent } from "@/content/site-content";
 import styles from "./advent.module.css";
 import adventStillleben from "./advent-stillleben.webp";
+import mobileStillleben from "./advent-stillleben-mobile.webp";
 
 export const metadata: Metadata = {
   title: {
@@ -36,7 +37,8 @@ export default function Home() {
 
       <main id="main-content">
         <section className={styles.hero} aria-labelledby="advent-season">
-          <link rel="preload" as="image" type="image/webp" href={adventStillleben.src} fetchPriority="high" />
+          <link rel="preload" as="image" type="image/webp" media="(width < 48rem)" href={mobileStillleben.src} fetchPriority="high" />
+          <link rel="preload" as="image" type="image/webp" media="(width >= 48rem)" href={adventStillleben.src} fetchPriority="high" />
           <link rel="preload" as="image" type="image/webp" href={siteImages.hero.preloadSrc}
             imageSrcSet={siteImages.hero.webpSrcSet} imageSizes={heroSizes} fetchPriority="high" />
           <div className={styles.spread}>

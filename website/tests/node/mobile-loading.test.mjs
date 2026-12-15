@@ -90,6 +90,29 @@ test("mobile hero requests the matching small source; backdrop is discovered bef
   assert.ok(required <= 480 && required > 460);
 });
 
+test("mobile backdrop preload and CSS select the same small derivative", async () => {
+  const page = await source("app/page.tsx");
+  const css = await source("app/adventszeit.css");
+  assert.ok(page.includes('media="(width < 48rem)" href={mobileStillleben.src}'));
+  assert.ok(page.includes('media="(width >= 48rem)" href={adventStillleben.src}'));
+  assert.match(css, /@media \(width < 48rem\)\s*\{\s*:root\s*\{\s*--advent-stillleben: url\("\.\/advent-stillleben-mobile\.webp"\)/);
+  const bytes = await readFile(new URL("../../app/advent-stillleben-mobile.webp", import.meta.url));
+  const { default: sharp } = await import("sharp");
+  const { width, height, format } = await sharp(bytes).metadata();
+  assert.deepEqual([width, height, format], [768, 512, "webp"]);
+  assert.ok(bytes.length < 40000);
+});
+
+test("secondary mobile cards upgrade before scrolling into view, without delaying detail or priority images", async () => {
+  const gallery = await source("components/product-image-gallery.tsx");
+  assert.ok(gallery.includes('variant === "card" && !prioritize && image.webpPreviews?.[240]'));
+  assert.ok(gallery.includes('media="(width < 48rem) and (scripting: enabled)"'));
+  assert.match(gallery, /<img\s+ref=\{previewRef\}/);
+  assert.ok(gallery.includes("observer.observe(previewRef.current)"));
+  assert.ok(gallery.includes("observer.disconnect()"));
+  assert.match(gallery, /thumbnail && !nearViewport[\s\S]*srcSet=\{thumbnail\}[\s\S]*srcSet=\{webpSrcSet\}/);
+});
+
 test("only GETs have a deadline; mutation semantics and retry button stay unchanged", async () => {
   const cart = await source("lib/cart-client.ts");
   const product = await source("components/shop-buy-now.tsx");

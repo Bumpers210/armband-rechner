@@ -153,6 +153,12 @@
   content: "";
 }
 
+@media (width < 48rem) {
+  :root {
+    --advent-stillleben: url("./advent-stillleben-mobile.webp");
+  }
+}
+
 @media (max-width: 47.99rem) {
   .v2-page :is(.v2-page-intro, .products-intro) {
     padding-block: 3.75rem 2rem;
