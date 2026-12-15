@@ -34,12 +34,34 @@ function ProductPreview({ image, variant, prioritize }: {
   };
   const srcSet = sourceSet(image.previews);
   const webpSrcSet = sourceSet(image.webpPreviews);
+  // Native lazy loading may fetch several screens ahead. Only defer secondary
+  // cards; the detail image, first catalogue image and zoom stay full quality.
+  // The picture wrapper uses display: contents and has no observable box.
+  const previewRef = useRef<HTMLImageElement>(null);
+  const [nearViewport, setNearViewport] = useState(false);
+  const thumbnail = variant === "card" && !prioritize && image.webpPreviews?.[240];
+  useEffect(() => {
+    if (!thumbnail || nearViewport || !previewRef.current) return;
+    if (!("IntersectionObserver" in window)) {
+      const frame = requestAnimationFrame(() => setNearViewport(true));
+      return () => cancelAnimationFrame(frame);
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setNearViewport(true);
+    }, { rootMargin: "200px 0px" });
+    observer.observe(previewRef.current);
+    return () => observer.disconnect();
+  }, [thumbnail, nearViewport]);
   const sizes = variant === "card"
     ? "(min-width: 76rem) 22.67rem, (min-width: 64rem) 33vw, (min-width: 48rem) 50vw, calc(100vw - 2rem)"
     : "(min-width: 76rem) 36rem, (min-width: 48rem) 52vw, calc(100vw - 2rem)";
   return <picture className="responsive-picture">
+    {thumbnail && !nearViewport ? (
+      <source type="image/webp" media="(width < 48rem) and (scripting: enabled)" srcSet={thumbnail} />
+    ) : null}
     {webpSrcSet ? <source type="image/webp" srcSet={webpSrcSet} sizes={sizes} /> : null}
     <img
+      ref={previewRef}
       src={image.previews?.[variant === "card" ? 640 : 1200] ?? image.src}
       alt={image.alt} width={image.width} height={image.height}
       srcSet={srcSet || undefined} sizes={srcSet ? sizes : undefined}
