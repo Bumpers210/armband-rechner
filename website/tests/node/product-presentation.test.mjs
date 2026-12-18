@@ -23,8 +23,12 @@ const fixture = {
 // No API calls, authentication, writes or production state.
 function harness(products, target = 'production') {
   const cache = new Map();
+  const links = [];
   function load(name) {
-    if (name === 'next/link') return { __esModule: true, default: props => React.createElement('a', props) };
+    if (name === 'next/link') return { __esModule: true, default: ({ prefetch, ...props }) => {
+      links.push({ href: props.href, prefetch });
+      return React.createElement('a', props);
+    } };
     if (name === 'next/navigation') return { notFound() { throw new Error('not found'); } };
     if (name === '@/content/products') return {
       detailProducts: products, visibleProducts: products,
@@ -59,6 +63,7 @@ function harness(products, target = 'production') {
   }
   return {
     load,
+    links,
     list: () => renderToStaticMarkup(React.createElement(load('@/components/product-list').ProductList, { products })),
     detail: async product => renderToStaticMarkup(await load('@/app/armbaender/[slug]/page').default({ params: Promise.resolve({ slug: product.slug }) })),
   };
@@ -101,7 +106,9 @@ test('Armband und Set verlinken den zugeordneten sichtbaren Artikel einmal bei d
     const product = { ...fixture, sku: `CP-2026-${from}` };
     const target = { ...fixture, sku: `CP-2026-${to}`, slug: `cp-2026-${to}-testartikel`, detailTitle: 'Testartikel' };
     const href = `href="/armbaender/${target.slug}/"`;
-    const html = await harness([product, target]).detail(product);
+    const h = harness([product, target]);
+    const html = await h.detail(product);
+    assert.equal(h.links.find(link => link.href === `/armbaender/${target.slug}/`)?.prefetch, false, from);
     const guides = html.match(/<ul class="product-guide-links">.*?<\/ul>/s)?.[0];
     assert.ok(guides?.includes(`${href}>${label}</a>`), from);
     assert.equal(html.split(href).length - 1, 1, from);
@@ -151,6 +158,23 @@ test('Anfrageartikel hat nur Anfrage und Absprachepreis, unabhängig von der unv
     assert.match(visible(html), /Zweiter Absatz\./);
     assert.equal(JSON.stringify(product), before);
     assert.doesNotMatch(h.list(), /Nicht verfügbar|28,50/);
+  }
+});
+
+test('Produktkarten und Empfehlungen laden keine Detailseiten vor und behalten ihre Links', async () => {
+  const products = [fixture, { ...fixture, sku: 'CP-2099-0002', slug: 'second', salesEnabled: false }];
+  for (const target of ['test', 'production']) {
+    const h = harness(products, target);
+    const html = h.list();
+    for (const { slug } of products) {
+      const href = `/armbaender/${slug}/`;
+      assert.ok(html.includes(`href="${href}"`));
+      assert.deepEqual(h.links.filter(link => link.href === href), [{ href, prefetch: false }]);
+    }
+    const detail = harness(products, target);
+    assert.match(await detail.detail(fixture), /Ähnliche Armbänder/);
+    assert.deepEqual(detail.links.filter(link => link.href === '/armbaender/second/'),
+      [{ href: '/armbaender/second/', prefetch: false }]);
   }
 });
 

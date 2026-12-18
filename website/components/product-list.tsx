@@ -49,7 +49,7 @@ export function ProductList({
           />
           <div className="product-card-copy">
             <Heading>
-              <Link href={`/armbaender/${product.slug}/`}>
+              <Link href={`/armbaender/${product.slug}/`} prefetch={false}>
                 {product.publicTitle}
               </Link>
             </Heading>

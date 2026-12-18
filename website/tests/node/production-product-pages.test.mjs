@@ -238,7 +238,7 @@ test("der Produktoutput nutzt nur oeffentliche, websitegenerierte Werte", async 
   assert.match(detail, /displayPearlSize/);
   assert.match(overview, /displaySize/);
   assert.match(overview, /displayPearlSize/);
-  assert.match(overview, /<Heading>[\s\S]*?<Link href=\{`\/armbaender\/\$\{product\.slug\}\/`\}>/);
+  assert.match(overview, /<Heading>[\s\S]*?<Link href=\{`\/armbaender\/\$\{product\.slug\}\/`\} prefetch=\{false\}>/);
   assert.doesNotMatch(overview, /Details ansehen/);
   assert.match(gallery, /role="dialog"/);
   assert.match(gallery, /const handleKeyDown/);
