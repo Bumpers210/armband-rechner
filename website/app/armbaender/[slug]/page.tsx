@@ -283,7 +283,7 @@ export default async function ProductDetailPage({
             <ul className="product-guide-links">
               {matchingProduct ? (
                 <li>
-                  <Link className="v2-text-link product-matching-set-link" href={productHref(matchingProduct)}>
+                  <Link className="v2-text-link product-matching-set-link" href={productHref(matchingProduct)} prefetch={false}>
                     {matchingLink?.label ?? `Zum ${productDetailTitle(matchingProduct)}`}
                   </Link>
                 </li>
@@ -306,7 +306,7 @@ export default async function ProductDetailPage({
             <ul className="product-guide-links">
               {similarProducts.map(({ candidate }) => (
                 <li key={candidate.sku}>
-                  <Link className="v2-text-link" href={productHref(candidate)}>{candidate.publicTitle}</Link>
+                  <Link className="v2-text-link" href={productHref(candidate)} prefetch={false}>{candidate.publicTitle}</Link>
                 </li>
               ))}
             </ul>
