@@ -3,7 +3,8 @@ import path from "node:path";
 import assertDeep from "node:assert/strict";
 
 import { merchantCatalogFilename, merchantCatalogProjection } from "../lib/merchant-feed.mjs";
-import { withProductEditorial } from "../lib/product-editorial.mjs";
+import { isInquiryProduct, withProductEditorial } from "../lib/product-editorial.mjs";
+import { verifyInquiry } from "./verify-inquiry.mjs";
 import { loadPublicProductsV2 } from "../lib/public-products-v2.mjs";
 
 const projectRoot = process.cwd();
@@ -89,6 +90,7 @@ const productsJson = loadPublicProductsV2(productsFile, productImagesDirectory);
 const merchantCatalog = JSON.parse(await readOutputFile(merchantCatalogFilename));
 assertDeep.deepEqual(merchantCatalog, merchantCatalogProjection(productsJson.products.map(withProductEditorial)));
 for (const product of merchantCatalog.products) {
+  assert(!isInquiryProduct(product), "Anfrageartikel im Händlerkatalog: " + product.sku);
   assert(sitemapXml.includes(`<loc>${siteUrl}armbaender/${product.slug}/</loc>`),
     `Feed-Produkt fehlt in der Sitemap: ${product.sku}`);
   await access(path.join(outputDirectory, "armbaender", product.slug, "index.html"));
@@ -336,6 +338,7 @@ for (const product of publishedProducts.map(withProductEditorial)) {
   const detailHtml = await readOutputFile(`armbaender/${product.slug}/index.html`);
   const card = [...productsOverviewHtml.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g)]
     .map((match) => match[0]).find((entry) => entry.includes(`href="/armbaender/${product.slug}/"`));
+  if (isInquiryProduct(product)) verifyInquiry(product, card, detailHtml);
   const priceLabel = product.custom ? "Preis nach Absprache"
     : new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(product.priceMinor / 100);
   assert(card?.includes(`<p class="product-card-price">${priceLabel}</p>`),

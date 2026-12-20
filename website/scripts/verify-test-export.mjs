@@ -2,7 +2,8 @@ import { access, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 
 import { readJpegDimensions } from "../lib/public-products.mjs";
-import { withProductEditorial } from "../lib/product-editorial.mjs";
+import { isInquiryProduct, withProductEditorial } from "../lib/product-editorial.mjs";
+import { verifyInquiry } from "./verify-inquiry.mjs";
 import { loadPublicProductsV2 } from "../lib/public-products-v2.mjs";
 
 const projectRoot = process.cwd();
@@ -154,7 +155,7 @@ for (const requiredFile of [
 const source = loadPublicProductsV2(productsFile, productImagesDirectory);
 source.products = source.products.map(withProductEditorial);
 const enabled = source.products.filter((product) => product.salesEnabled);
-const unavailable = source.products.filter((product) => !product.salesEnabled);
+const unavailable = source.products.filter((product) => !product.salesEnabled && !isInquiryProduct(product));
 const overviewHtml = await readOutput("armbaender/index.html");
 const robotsText = await readOutput("robots.txt");
 const sitemapXml = await readOutput("sitemap.xml");
@@ -208,6 +209,12 @@ assert(
     expectedSitemap.every((location) => sitemapLocations.includes(location)),
   "Testsitemap enthält nicht exakt Startseite, Übersicht und sichtbare Testprodukte.",
 );
+
+for (const product of source.products.filter(isInquiryProduct)) {
+  const card = [...overviewHtml.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g)]
+    .map(([html]) => html).find((html) => html.includes('href="/armbaender/' + product.slug + '/"'));
+  verifyInquiry(product, card, await readOutput('armbaender/' + product.slug + '/index.html'));
+}
 
 for (const product of enabled) {
   const detailPath = `armbaender/${product.slug}/index.html`;
@@ -378,7 +385,7 @@ assert(
 );
 
 const { PREVIEW_EDGES, productPreviewPath } = await import("../lib/product-image-previews.mjs");
-for (const product of [...enabled, ...unavailable]) {
+for (const product of source.products) {
   for (const image of product.images) {
     const outputImage = path.join(outputDirectory, image.src.slice(1));
     const dimensions = readJpegDimensions(outputImage);

@@ -47,6 +47,33 @@ function checkOfferBatch(PDO $db): void
     $fresh = $shop->loadOfferBatch([$ids[0]], true)[0];
     assertBatch($fresh['priceMinor'] === 3270 && !$fresh['available'] && !$fresh['availableQuantity'], 'Fresh offer after change');
 
+    $wish = CARMAJA_INQUIRY_PRODUCTS['CP-2026-0023'];
+    $product->execute([$wish, 'Inquiry', 4000, 'eur', 1, 'stocked_collection']);
+    $inventory->execute([$wish, 1]);
+    $legacy = new CarmajaCommercePdo($db);
+    foreach ([4000, 8756] as $price) {
+        $db->prepare('UPDATE commerce_products SET price_minor=?, product_version=product_version+1 WHERE product_id=?')
+            ->execute([$price, $wish]);
+        assertBatch($shop->inventory($wish)['available'] === 12, 'Confirmed positive inventory');
+        foreach ([
+            fn () => $shop->loadLiveProduct($wish),
+            fn () => $shop->loadOfferBatch([$wish], false),
+            fn () => $shop->loadOfferBatch([$ids[0], $wish], true),
+            fn () => $legacy->loadLiveProduct($wish),
+            fn () => $legacy->loadProductForCheckout(strtoupper($wish)),
+            fn () => carmaja_commerce_validate_checkout([
+                'checkoutId'=>'checkout-inquiry', 'idempotencyKey'=>'inquiry-key', 'requestHash'=>str_repeat('a',64),
+                'productId'=>$wish, 'productVersion'=>2, 'sourceHash'=>str_repeat('b',64), 'priceMinor'=>$price,
+                'currency'=>'eur', 'shippingSnapshot'=>['amountMinor'=>270], 'legalBundleId'=>'test-bundle', 'expiresAt'=>time()+600,
+            ]),
+        ] as $lookup) {
+            try { $lookup(); throw new RuntimeException('Inquiry offer returned'); }
+            catch (CarmajaCommerceException $error) {
+                assertBatch($error->httpStatus === 404 && $error->errorCode === 'product_not_found', 'No public purchase offer');
+            }
+        }
+    }
+
     foreach ([null, [], '', 'bad', implode(',', [...$ids,$ids[0]])] as $invalid) {
         try { carmaja_cart_offer_ids($invalid); throw new RuntimeException('Invalid query accepted'); }
         catch (CarmajaCommerceException $e) { assertBatch($e->httpStatus === 422, 'Invalid query'); }

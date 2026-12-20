@@ -7,6 +7,10 @@ import test from 'node:test';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
+import { isInquiryProduct, withProductEditorial } from '../../lib/product-editorial.mjs';
+import { buildMerchantFeed, merchantCatalogProjection } from '../../lib/merchant-feed.mjs';
+import { withLiveOffer } from '../../lib/live-product-offer.mjs';
+import { verifyInquiry } from '../../scripts/verify-inquiry.mjs';
 
 const require = createRequire(import.meta.url);
 const root = path.resolve(import.meta.dirname, '../..');
@@ -116,6 +120,37 @@ test('Armband und Set verlinken den zugeordneten sichtbaren Artikel einmal bei d
   }
 });
 
+test('Neuveröffentlichung mit neuer Version, Text, Bild und Preis bleibt eine Anfrage', async () => {
+  const sku = 'CP-2026-0023';
+  const productId = 'a6ff01f8-29a3-45c2-bea2-55a5f08fa2eb';
+  assert.ok(isInquiryProduct({ sku }));
+  assert.ok(isInquiryProduct({ productId: productId.toUpperCase() }));
+  for (const salesEnabled of [true, false]) {
+    const raw = { ...fixture, sku, productId, sourceHash: 'a'.repeat(64), productVersion: 99,
+      publicTitle: 'Neue Gestaltung', slug: 'individuell', description: 'Geänderter Text.',
+      images: [{ ...fixture.images[0], src: '/images/products/CP-2026-0023/02.jpg', alt: 'Anderes Bild' }],
+      salesEnabled, priceMinor: 8756 };
+    const before = structuredClone(raw);
+    const product = withProductEditorial(raw);
+    assert.deepEqual(raw, before);
+    assert.deepEqual(merchantCatalogProjection([raw, fixture]).products.map(p => p.sku), [fixture.sku]);
+    for (const target of ['production', 'test']) {
+      const h = harness([product], target);
+      const detail = await h.detail(product);
+      const card = h.list();
+      assert.match(detail, /Geänderter Text/);
+      assert.match(detail, /Anderes Bild/);
+      verifyInquiry(product, card, detail);
+      for (const leak of ['40&nbsp;€', '87,56 EUR', 'In den Warenkorb', '<meta name="description" content="40 €">',
+        '<script type="application/ld+json">{"@type":"WebPage","description":"40 €"}</script>',
+        '{"@graph":[{"@type":"Offer"}]}', '{"@type":"Product"}', '{"priceMinor":8756}']) {
+        assert.throws(() => verifyInquiry(product, card, detail + leak));
+        assert.throws(() => verifyInquiry(product, card + leak, detail));
+      }
+    }
+  }
+});
+
 test('Anfrageseiten enthalten WebPage, Breadcrumbs und Händlerdaten ohne Produkt- oder Angebotsauszeichnung', async () => {
   for (const salesEnabled of [true, false]) {
     const product = structuredClone({ ...fixture, custom: true, salesEnabled });
@@ -202,13 +237,21 @@ test('Karten zeigen öffentliche EUR-Preise und behalten Reihenfolge, Bilder und
 
 test('Normale Produkte behalten Live-Prüfung und fail-closed Kaufbereich statt statischem Preisfallback', async () => {
   const product = structuredClone(fixture);
-  const html = await harness([product]).detail(product);
+  const h = harness([withProductEditorial(product)]);
+  const html = await h.detail(product);
   assert.match(html, /Preis und Verfügbarkeit werden geprüft/);
   assert.match(html, /<button[^>]*disabled=""[^>]*>In den Warenkorb/);
   assert.doesNotMatch(visible(html), /28,50|Preis nach Absprache|Wunscharmband anfragen/);
   assert.match(html, /cmj-offer-seed-/);
   const products = jsonLd(html).filter(data => data['@type'] === 'Product');
   assert.equal(products.length, 1);
+  const live = { productId: product.productId, priceMinor: product.priceMinor, currency: 'eur', available: true, availableQuantity: 2 };
+  const { offers } = withLiveOffer(products[0], {}, live);
+  assert.match(visible(h.list()), /28,50 €/);
+  assert.equal(offers.price, '28.50');
+  assert.equal(offers.priceCurrency, 'EUR');
+  const xml = await buildMerchantFeed([product], async () => live);
+  assert.ok(xml.includes('<g:price>' + offers.price + ' ' + offers.priceCurrency + '</g:price>'));
   assert.equal(products[0].description, 'Handgefertigtes Künstliches Armband. Armbandumfang 18 cm. Perlengröße 8 mm.');
   assert.match(visible(html), /Unveränderter Originaltext\./);
   assert.equal(jsonLd(html).some(data => data['@type'] === 'WebPage'), false);
