@@ -83,6 +83,12 @@ export default function MaterialsAndCarePage() {
               <li>Halte poröse Lavaperlen und oberflächenbehandelte Perlen von Parfüm, Ölen und Reinigungsmitteln fern.</li>
             </ul>
             <p><Link className="v2-text-link" href="/kontakt/">Frage zur Pflege stellen</Link></p>
+            <p>
+              <Link className="v2-text-link" href="/armbaender/">
+                Natursteinarmbänder nach Material ansehen
+              </Link>
+              {" "}und die Materialangaben der einzelnen Stücke vergleichen.
+            </p>
           </section>
         </section>
       </main>

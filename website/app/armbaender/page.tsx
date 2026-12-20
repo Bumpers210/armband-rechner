@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { ProductList } from "@/components/product-list";
 import { SiteFooter } from "@/components/site-footer";
@@ -34,7 +35,10 @@ export default function ProductsPage() {
             <h1>Handgefertigte Natursteinarmbänder</h1>
             <p>
               Welche Farbe trägt dein Lieblingsmensch am liebsten? Schau dir
-              die Steine aus der Nähe an und vergleiche Material und Größe.
+              die Steine aus der Nähe an und vergleiche Material und Größe.{" "}
+              <Link className="v2-text-link" href="/armbandgroesse/">
+                So ermittelst du die passende Armbandgröße.
+              </Link>
               {firstBraceletSet ? (
                 <>
                   <br />

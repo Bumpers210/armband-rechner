@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CelestialOrnament } from "@/components/celestial-ornament";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { braceletSetsAnchor, firstBraceletSet } from "@/content/products";
 
 export const metadata: Metadata = {
   title: "Armbandgröße ermitteln",
@@ -69,6 +70,14 @@ export default function BraceletSizePage() {
             </p>
             <p><Link className="v2-text-link" href="/kontakt/">Frage zur Größe stellen</Link></p>
             <p><Link className="v2-text-link" href="/armbaender/">Armbänder ansehen</Link></p>
+            {firstBraceletSet ? (
+              <p>
+                Bei den Zweier-Sets sind beide Armbandumfänge angegeben.{" "}
+                <Link className="v2-text-link" href={`/armbaender/#${braceletSetsAnchor}`}>
+                  Armband-Sets für Erwachsene und Kinder ansehen
+                </Link>.
+              </p>
+            ) : null}
           </section>
         </div>
       </main>
