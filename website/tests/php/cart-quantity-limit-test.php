@@ -67,12 +67,32 @@ function limit_reject(callable $action, LimitPdo $pdo, string $label): void {
 $body = ['expectedCartVersion'=>1, 'checkoutContextToken'=>str_repeat('t',43)];
 $key = 'artificial-idempotency'; $owner = 'artificial-owner';
 
+// Even old carts and quotes must not restore a price or reserve an inquiry item.
+$pdo = limit_fixture([1]);
+$pdo->items[0]['productId'] = $pdo->snapshot['items'][0]['productId'] = CARMAJA_INQUIRY_PRODUCTS['CP-2026-0023'];
+$commerce = new CarmajaCartCommerce($pdo);
+$cart = $commerce->readCart($owner);
+limit_assert(!$cart['canCheckout'] && $cart['totalMinor'] === null && !$cart['items'][0]['buyable']
+    && !isset($cart['items'][0]['priceMinor']), 'Old inquiry item is unpriced and cannot be purchased');
+foreach ([
+    [fn () => $commerce->replaceCart($owner, ['items'=>$pdo->items, 'expectedCartVersion'=>1], $key), 'product_not_found'],
+    [fn () => $commerce->quoteCart($owner, ['amountMinor'=>270], 'artificial-legal'), 'cart_not_buyable'],
+    [fn () => $commerce->reserveCart($owner, $body, $key), 'product_not_found'],
+] as [$action, $expected]) {
+    try { $action(); throw new RuntimeException('Inquiry accepted for checkout'); }
+    catch (CarmajaCommerceException $error) {
+        limit_assert($error->errorCode === $expected && !$pdo->writes, 'Inquiry blocked before cart or inventory mutation');
+    }
+}
+
 $pdo = limit_fixture([6,4]); $commerce = new CarmajaCartCommerce($pdo);
 limit_assert($commerce->readCart($owner)['canCheckout'], '6+4 remains buyable');
 $reservation = $commerce->reserveCart($owner, $body, $key);
 $reservations = array_values(array_filter($pdo->writes, static fn ($write) => str_starts_with($write[0], 'INSERT INTO reservations')));
 limit_assert(count($reservations) === 2 && $reservations[0][1][3] === 6 && $reservations[1][1][3] === 4, 'All ten reserved together through real reserveCart');
 limit_assert($reservation['snapshot']['totalMinor'] === 28270, 'Shipping once, unchanged');
+limit_assert($reservation['snapshot']['items'][0]['priceMinor'] === $commerce->loadLiveProduct('product-0001')['priceMinor'],
+    'Regular checkout preserves the public unit price');
 
 $pdo = limit_fixture([6,5]); $commerce = new CarmajaCartCommerce($pdo);
 $cart = $commerce->readCart($owner);

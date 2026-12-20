@@ -107,6 +107,7 @@ final class CarmajaCartCommerce extends CarmajaCommercePdo
 
     private function liveProductView(string $productId, array $product, array $inventory): array
     {
+        carmaja_require_shop_offer($product['product_id']);
         return ['productId' => $productId, 'name' => $product['name'],
             'priceMinor' => (int) $product['price_minor'], 'currency' => $product['currency'],
             'productVersion' => (int) $product['product_version'],
@@ -208,6 +209,9 @@ final class CarmajaCartCommerce extends CarmajaCommercePdo
             throw new CarmajaCommerceException('cart_invalid', 'Warenkorbversion und Positionen erforderlich.', 422);
         }
         $items = carmaja_cart_items($body['items']);
+        foreach ($items as $item) {
+            carmaja_require_shop_offer($item['productId']);
+        }
         carmaja_commerce_assert_id($key, 'Idempotency-Key');
         $this->assertSession($owner);
         $this->transaction(function () use ($owner, $body, $items, $key): void {
@@ -308,6 +312,7 @@ final class CarmajaCartCommerce extends CarmajaCommercePdo
                 throw new CarmajaCommerceException('legal_snapshot_stale', 'Rechtstextfassung bitte erneut prüfen.', 409);
             }
             foreach ($snapshot['items'] as $line) {
+                carmaja_require_shop_offer($line['productId']);
                 $product = $this->row('SELECT * FROM commerce_products WHERE product_id = ? FOR UPDATE', [$line['productId']]);
                 $inventory = $this->inventory($line['productId'], true);
                 if ($product === null || (int) $product['sales_enabled'] !== 1 || $product['sales_model'] !== 'stocked_collection'
@@ -637,6 +642,10 @@ final class CarmajaCartCommerce extends CarmajaCommercePdo
             $publicFields = ['productId','productModelVersion','productVersion','sourceHash','sku','slug','title','description','descriptionDocument',
                 'materials','metalElements','braceletSizeCm','pearlSizeMm','careInstructions','images','priceMinor','currency','noticePolicyId','notices'];
             $publicSnapshot = array_intersect_key($product, array_fill_keys($publicFields, true));
+            $inquiry = carmaja_is_inquiry_product($product['productId']);
+            if ($inquiry) {
+                unset($publicSnapshot['priceMinor'], $publicSnapshot['currency']);
+            }
             $this->execute("UPDATE commerce_products SET sales_model='stocked_collection',notice_snapshot=?,public_snapshot=? WHERE product_id=?",
                 [carmaja_commerce_json(['noticePolicyId' => $product['noticePolicyId'] ?? null, 'notices' => $product['notices'] ?? []]), carmaja_commerce_json($publicSnapshot), $product['productId']]);
             $initial = $this->row('SELECT * FROM inventory_initializations WHERE product_id=? FOR UPDATE', [$product['productId']]);
@@ -646,7 +655,8 @@ final class CarmajaCartCommerce extends CarmajaCommercePdo
                     'idempotencyKey' => $initial['operation_id']], $initial['actor_id']);
                 $this->execute('UPDATE inventory_initializations SET applied_at=UTC_TIMESTAMP(6) WHERE product_id=?', [$product['productId']]);
             }
-            return [...$result, 'salesModel' => 'stocked_collection', 'available' => $this->loadLiveProduct($product['productId'])['available']];
+            return [...$result, 'salesModel' => 'stocked_collection',
+                'available' => !$inquiry && $this->loadLiveProduct($product['productId'])['available']];
         });
     }
 

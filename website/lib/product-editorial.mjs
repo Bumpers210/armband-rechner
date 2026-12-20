@@ -1,6 +1,24 @@
 import editorial from "../content/product-editorial.json" with { type: "json" };
+import inquiries from "../content/inquiry-products.json" with { type: "json" };
+
+// Business policy survives a republish, even if all editorial overrides expire.
+const inquiryIds = new Set(Object.values(inquiries).map((id) => id.toLowerCase()));
+export function isInquiryProduct({ sku, productId }) {
+  return Object.hasOwn(inquiries, sku) || inquiryIds.has(productId?.toLowerCase());
+}
 
 export function withProductEditorial(product) {
+  const edited = applyReviewedCopy(product);
+  if (!isInquiryProduct(product)) return edited;
+
+  const { priceMinor: _price, currency: _currency, ...inquiry } = edited;
+  return {
+    ...inquiry, custom: true, salesEnabled: false,
+    displaySize: "Nach Absprache", displayPearlSize: "Nach Absprache",
+  };
+}
+
+function applyReviewedCopy(product) {
   const entry = editorial[product.sku];
   // New app publications take precedence over copy reviewed against older data and photos.
   if (!entry || entry.sourceHash !== product.sourceHash) return product;
@@ -31,7 +49,6 @@ export function withProductEditorial(product) {
     metalElements: entry.metalElements ?? product.metalElements,
     displaySize: entry.displaySize ?? product.displaySize,
     displayPearlSize: entry.displayPearlSize ?? product.displayPearlSize,
-    custom: entry.custom,
     images: product.images.map((image, index) => ({
       ...image,
       alt: entry.alts[index] ?? image.alt,

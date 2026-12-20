@@ -14,8 +14,30 @@ declare(strict_types=1);
 const CARMAJA_COMMERCE_MINIMUM_AMOUNT_MINOR = 50;
 const CARMAJA_COMMERCE_CURRENCY = 'eur';
 
+// The API is deployed separately. Contract tests keep this list in sync with
+// content/inquiry-products.json. Never derive inquiry status from editable copy.
+const CARMAJA_INQUIRY_PRODUCTS = [
+    'CP-2026-0023' => 'a6ff01f8-29a3-45c2-bea2-55a5f08fa2eb',
+];
+
+function carmaja_is_inquiry_product(string $productId): bool
+{
+    return in_array(strtolower(trim($productId)), CARMAJA_INQUIRY_PRODUCTS, true);
+}
+
+function carmaja_require_shop_offer(string $productId): void
+{
+    if (carmaja_is_inquiry_product($productId)) {
+        throw new CarmajaCommerceException('product_not_found', 'Kein Kaufangebot verfügbar.', 404);
+    }
+}
+
 function carmaja_commerce_projection_sales_enabled(array $product, string $action): bool
 {
+    $registeredId = CARMAJA_INQUIRY_PRODUCTS[$product['sku'] ?? ''] ?? null;
+    if ($registeredId !== null && $registeredId !== ($product['productId'] ?? null)) {
+        throw new CarmajaCommerceException('projection_product_invalid', 'Produkt-ID des Anfrageartikels stimmt nicht überein.', 422);
+    }
     if (($product['productModelVersion'] ?? 0) === 4) {
         if (!is_bool($product['salesEnabled'] ?? null)) {
             throw new CarmajaCommerceException('projection_product_invalid', 'Verkaufsfreigabe fehlt.', 422);
@@ -208,6 +230,7 @@ function carmaja_commerce_validate_checkout(array $input): array
         }
     }
 
+    carmaja_require_shop_offer($input['productId']);
     $input['salesModel'] ??= 'unique';
 
     if (!is_int($input['productVersion']) || $input['productVersion'] < 1
@@ -332,7 +355,7 @@ final class CarmajaCommerceMemory
             'productId' => $productId,
             'productVersion' => (int) ($product['productVersion'] ?? 0),
             'salesModel' => 'collection',
-            'available' => $salesEnabled,
+            'available' => $salesEnabled && !carmaja_is_inquiry_product($productId),
             'action' => $action,
         ];
         $this->projectionOperations[$operationId] = [
@@ -805,6 +828,7 @@ class CarmajaCommercePdo
     /** Read the authoritative product availability without a static fallback. */
     public function loadLiveProduct(string $productId): array
     {
+        carmaja_require_shop_offer($productId);
         $statement = $this->pdo->prepare(
             'SELECT p.product_id, p.name, p.price_minor, p.currency,
                     p.product_version, p.sales_enabled, p.sales_model,
@@ -1216,7 +1240,7 @@ class CarmajaCommercePdo
                 'productId' => $productId,
                 'productVersion' => $productVersion,
                 'salesModel' => 'collection',
-                'available' => $salesEnabled === 1,
+                'available' => $salesEnabled === 1 && !carmaja_is_inquiry_product($productId),
                 'action' => $action,
             ];
             $pdo->prepare(
@@ -1374,6 +1398,7 @@ class CarmajaCommercePdo
 
     public function loadProductForCheckout(string $productId): array
     {
+        carmaja_require_shop_offer($productId);
         $statement = $this->pdo->prepare(
             'SELECT product_id, product_version, source_hash, name, price_minor,
                     currency, sales_enabled, sales_model

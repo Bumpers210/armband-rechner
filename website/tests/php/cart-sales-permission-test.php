@@ -10,10 +10,11 @@ final class CartSalesPdo extends PDO
     public int $rollbacks = 0;
     public function __construct() {}
     public function setAttribute(int $attribute, mixed $value): bool { return true; }
-    public function beginTransaction(): bool { return true; }
-    public function inTransaction(): bool { return true; }
-    public function commit(): bool { $this->commits++; return true; }
-    public function rollBack(): bool { $this->rollbacks++; return true; }
+    private bool $active = false;
+    public function beginTransaction(): bool { $this->active = true; return true; }
+    public function inTransaction(): bool { return $this->active; }
+    public function commit(): bool { $this->active = false; $this->commits++; return true; }
+    public function rollBack(): bool { $this->active = false; $this->rollbacks++; return true; }
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         return new CartSalesStatement($this, $query);
@@ -63,4 +64,23 @@ foreach ([null,0,1,'false'] as $invalid) {
             && count($pdo->statements) === 1, 'invalid permission rejected before product write: ' . get_debug_type($invalid));
     }
 }
-echo "28 sales permission projection checks passed; no MySQL integration claimed.\n";
+$registry = json_decode(file_get_contents(dirname(__DIR__, 2) . '/content/inquiry-products.json'), true, 512, JSON_THROW_ON_ERROR);
+permission_assert($registry === CARMAJA_INQUIRY_PRODUCTS
+    && $registry['CP-2026-0023'] === 'a6ff01f8-29a3-45c2-bea2-55a5f08fa2eb', 'Website and standalone API agree on inquiry products');
+$wish = [...$base, 'sku' => 'CP-2026-0023', 'productId' => $registry['CP-2026-0023'], 'productModelVersion' => 4,
+    'salesEnabled' => true, 'productVersion' => 7, 'priceMinor' => 8756, 'description' => 'New text', 'sourceHash' => str_repeat('c', 64)];
+foreach (['publish', 'restore', 'archive'] as $action) {
+    $pdo = new CartSalesPdo();
+    $result = (new CarmajaCartCommerce($pdo))->projectCollectionProduct($wish, $action, 'inquiry-test', str_repeat('d', 64));
+    $snapshots = array_values(array_filter($pdo->statements, fn ($s) => str_contains($s[0], 'public_snapshot=?')));
+    $snapshot = json_decode($snapshots[0][1][1], true, 32, JSON_THROW_ON_ERROR);
+    permission_assert(!$result['available'] && $pdo->commits === 1 && $snapshot['description'] === 'New text'
+        && !array_intersect(['priceMinor', 'currency'], array_keys($snapshot)), 'Inquiry stays unpriced on ' . $action);
+}
+try {
+    carmaja_commerce_projection_sales_enabled([...$wish, 'productId' => 'different-id'], 'publish');
+    throw new RuntimeException('Unexpected inquiry ID accepted');
+} catch (CarmajaCommerceException $error) {
+    permission_assert($error->errorCode === 'projection_product_invalid', 'Reject unregistered replacement ID for inquiry SKU');
+}
+echo "Sales permission projection checks passed; no MySQL integration claimed.\n";

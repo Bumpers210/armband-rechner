@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { minorPrice, validatedLiveProduct } from "./live-product-offer.mjs";
-import { withProductEditorial } from "./product-editorial.mjs";
+import { isInquiryProduct, withProductEditorial } from "./product-editorial.mjs";
 import { loadPublicProductsV2 } from "./public-products-v2.mjs";
 
 const site = "https://www.carmaja-perlen.de";
@@ -74,7 +74,7 @@ function catalogItem(product) {
 
 export function merchantCatalogProjection(products) {
   const catalog = products.filter((product) =>
-    product.salesEnabled && !product.custom && product.sku !== "CP-2026-0023");
+    product.salesEnabled && !product.custom && !isInquiryProduct(product));
   if (new Set(catalog.map((product) => product.sku)).size !== catalog.length) {
     throw new Error("Der Produktfeed benötigt eindeutige Artikelnummern.");
   }

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { loadCatalogOrder, orderCatalog } from "@/lib/product-catalog-order.mjs";
-import { withProductEditorial } from "@/lib/product-editorial.mjs";
+import { withProductEditorial, type PresentedProduct } from "@/lib/product-editorial.mjs";
 import { withProductPreviews } from "@/lib/product-image-previews.mjs";
 
 import {
@@ -10,14 +10,7 @@ import {
 } from "@/lib/public-products-v2.mjs";
 
 export type ProductImage = ProductImageV2 & { previews?: Record<number, string>; webpPreviews?: Record<number, string> };
-export type PublicProduct = Omit<PublicProductV2, "images"> & {
-  images: ProductImage[];
-  custom?: boolean;
-  descriptionTitle?: string;
-  detailTitle?: string;
-  seoTitle?: string;
-  metaDescription?: string;
-};
+export type PublicProduct = PresentedProduct<Omit<PublicProductV2, "images"> & { images: ProductImage[] }>;
 
 const fixtureMode = process.env.CARMAJA_TEST_FIXTURES === "true";
 const configuredProductsFile = process.env.CARMAJA_PRODUCTS_FILE;
