@@ -318,11 +318,19 @@ assert(
   "Die Produktübersicht fehlt oder zeigt interne Preis-/Kalkulationsdaten.",
 );
 const hasBraceletSets = publishedProducts.some((product) => product.slug.endsWith("-set"));
+const sizeGuideHtml = await readOutputFile("armbandgroesse/index.html");
+const careGuideHtml = await readOutputFile("material-pflege/index.html");
 assert(
   rootHtml.includes('href="/armbaender/#armband-sets"') === hasBraceletSets &&
-    productsOverviewHtml.includes('id="armband-sets"') === hasBraceletSets,
+    productsOverviewHtml.includes('id="armband-sets"') === hasBraceletSets &&
+    sizeGuideHtml.includes('href="/armbaender/#armband-sets"') === hasBraceletSets,
   "Der Link zu den Armband-Sets und sein Sprungziel müssen zum Katalog passen.",
 );
+assert(productsOverviewHtml.includes('href="/armbandgroesse/"') &&
+  productsOverviewHtml.includes("So ermittelst du die passende Armbandgröße.") &&
+  careGuideHtml.includes('href="/armbaender/"') &&
+  careGuideHtml.includes("Natursteinarmbänder nach Material ansehen"),
+  "Die Beratungsseiten müssen mit den kaufbezogenen Einstiegen verknüpft sein.");
 
 for (const product of publishedProducts.map(withProductEditorial)) {
   const detailHtml = await readOutputFile(`armbaender/${product.slug}/index.html`);

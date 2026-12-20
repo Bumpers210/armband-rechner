@@ -72,7 +72,7 @@ for (const target of ["production", "test"]) {
       '@/content/products':products,
       '@/content/site-content':{siteContent:{metadata:{siteUrl:'https://example.invalid'}}},
     });
-    assert.deepEqual(Array.from(sitemap.default().filter(e=>e.lastModified),e=>e.url),
+    assert.deepEqual(Array.from(sitemap.default().filter(e=>e.lastModified && e.url.startsWith('https://example.invalid/armbaender/') && e.url !== 'https://example.invalid/armbaender/'),e=>e.url),
       ['https://example.invalid/armbaender/first/','https://example.invalid/armbaender/second/']);
   });
   test(`${target}: veröffentlichte Produkte ohne Verkaufsfreigabe bleiben in Übersicht und Sitemap`, async () => {
@@ -102,19 +102,29 @@ for (const target of ["production", "test"]) {
       "@/content/site-content": { siteContent: { metadata: { siteUrl: baseUrl } } },
     });
     const entries = sitemap.default();
-    assert.deepEqual(Array.from(entries.filter((entry) => entry.lastModified), (entry) => entry.url),
+    assert.deepEqual(Array.from(entries.filter((entry) => entry.lastModified && entry.url.startsWith(`${baseUrl}/armbaender/`) && entry.url !== `${baseUrl}/armbaender/`), (entry) => entry.url),
       [`${baseUrl}/armbaender/disabled/`, `${baseUrl}/armbaender/enabled/`]);
   });
 }
 
-test("Sitemap berücksichtigt die Veröffentlichung der vier Sets und ihrer Einzelarmbänder nur in Produktion", async () => {
-  const publishedAt = "2026-12-03T17:55:12Z";
+test("Sitemap berücksichtigt bestätigte SEO-Veröffentlichungen und neue Katalogdaten nur für die passenden Seiten", async () => {
   const earlier = "2026-11-26T20:15:00+00:00";
-  const changedSkus = ["0010", "0012", "0015", "0018", "0025", "0027", "0028", "0029"];
-  const products = changedSkus.map((number) => ({
+  const expectedDates = {
+    "0009": "2026-12-01T18:36:01Z",
+    "0010": "2026-12-03T17:55:12Z",
+    "0014": "2026-12-01T18:36:01Z",
+    "0015": "2026-12-03T17:55:12Z",
+    "0016": "2026-12-06T10:09:02Z",
+    "0019": "2026-12-10T19:27:31Z",
+    "0021": "2026-12-06T11:20:09Z",
+    "0024": "2026-12-01T18:36:01Z",
+    "0025": "2026-12-06T11:20:09Z",
+    "0029": "2026-12-06T11:20:09Z",
+  };
+  const products = Object.keys(expectedDates).map((number) => ({
     sku: `CP-2026-${number}`, slug: `artikel-${number}`, updatedAt: earlier,
   }));
-  products.push({ sku: "CP-2026-0024", slug: "unveraendert", updatedAt: earlier });
+  products.push({ sku: "CP-2026-9999", slug: "unveraendert", updatedAt: earlier });
 
   for (const isTest of [false, true]) {
     const siteUrl = isTest ? "https://test.carmaja-perlen.de/" : "https://www.carmaja-perlen.de/";
@@ -126,17 +136,22 @@ test("Sitemap berücksichtigt die Veröffentlichung der vier Sets und ihrer Einz
     const dates = () => new Map(Array.from(sitemap.default(), (entry) => [entry.url, entry.lastModified]));
     const initial = dates();
     for (const product of products) {
-      const expected = isTest || product.slug === "unveraendert" ? earlier : publishedAt;
+      const expected = isTest ? earlier : expectedDates[product.sku.slice(-4)] ?? earlier;
       assert.equal(initial.get(`${siteUrl}armbaender/${product.slug}/`), expected, product.sku);
     }
     assert.equal(initial.has(siteUrl), true);
-    assert.equal(initial.get(siteUrl), undefined);
+    assert.equal(initial.get(siteUrl), isTest ? undefined : "2026-12-06T09:35:42Z");
+    for (const route of ["armbaender/", "armbandgroesse/", "material-pflege/"]) {
+      assert.equal(initial.get(`${siteUrl}${route}`), isTest ? undefined : "2026-12-20");
+    }
+    assert.equal(initial.get(`${siteUrl}kontakt/`), undefined);
     assert.deepEqual(dates(), initial);
 
     // A later catalogue update takes precedence even with a different UTC offset.
-    const later = "2026-12-03T12:00:00-06:00";
+    const later = "2026-12-21T12:00:00-06:00";
     products[0].updatedAt = later;
     assert.equal(dates().get(`${siteUrl}armbaender/${products[0].slug}/`), later);
+    assert.equal(dates().get(`${siteUrl}armbaender/`), isTest ? undefined : later);
     products[0].updatedAt = earlier;
   }
 });
