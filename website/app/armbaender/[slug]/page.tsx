@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { money } from "@/lib/cart-client";
 import { JsonLd } from "@/components/json-ld";
 import { merchantOfferPolicies, merchantOrganizationStructuredData } from "@/lib/merchant-policies";
 import { ProductImageGallery } from "@/components/product-image-gallery";
@@ -112,6 +114,13 @@ function ProductDescription({ product }: { product: PublicProduct }) {
   );
 }
 
+function RelatedPhoto({ product }: { product: PublicProduct }) {
+  const photo = mainProductImage(product);
+  if (!photo) return null;
+  return <Image alt="" width={photo.width} height={photo.height} loading="lazy"
+    src={photo.webpPreviews?.[640] ?? photo.previews?.[640] ?? photo.src} unoptimized />;
+}
+
 export const dynamicParams = false;
 export const dynamic = "force-static";
 
@@ -186,6 +195,12 @@ export default async function ProductDetailPage({
     notFound();
   }
 
+  const measurements = (
+    <dl className="quick-spec">
+      <div><dt>Armbandumfang</dt><dd>{product.displaySize}</dd></div>
+      <div><dt>Perlengröße</dt><dd>{product.displayPearlSize}</dd></div>
+    </dl>
+  );
   const breadcrumbs = productBreadcrumbs(product);
   const structuredProduct = siteTarget.isTest || product.custom ? undefined : productStructuredData(product);
   const structuredInquiry = !siteTarget.isTest && product.custom ? inquiryPageStructuredData(product) : null;
@@ -193,7 +208,8 @@ export default async function ProductDetailPage({
   const matchingLink = matchingProductBySku[product.sku];
   const matchingProduct = visibleProducts.find((candidate) => candidate.sku === matchingLink?.sku);
   const similarProducts = product.custom ? [] : visibleProducts
-    .filter((candidate) => candidate.sku !== product.sku && candidate !== matchingProduct && !candidate.custom)
+    .filter((candidate): candidate is Exclude<PublicProduct, { custom: true }> =>
+      candidate.sku !== product.sku && candidate !== matchingProduct && !candidate.custom)
     .map((candidate) => ({
       candidate,
       score: product.materials.filter((material) => candidate.materials.includes(material)).length * 2
@@ -239,16 +255,30 @@ export default async function ProductDetailPage({
 
           <div className="product-detail-copy">
             <h1>{productDetailTitle(product)}</h1>
-            {!product.custom && !product.salesEnabled ? (
-              <p className="product-status product-status--sold">Nicht verfügbar</p>
-            ) : null}
-            <ProductDescription product={product} />
             {product.custom ? (
               <div className="product-inquiry">
                 <p className="product-inquiry-price">Preis nach Absprache</p>
                 <Link className="v2-text-link" href="/kontakt/">Wunscharmband anfragen</Link>
               </div>
             ) : null}
+            {!product.custom && product.salesEnabled ? (
+              <ShopBuyNow key={product.productId} productId={product.productId} structuredProduct={structuredProduct}
+                measurements={measurements} offerPolicies={structuredProduct ? merchantOfferPolicies() : undefined}>
+                <ProductShippingSummary />
+              </ShopBuyNow>
+            ) : null}
+            {!product.custom && !product.salesEnabled ? (
+              <>
+                {structuredProduct ? <JsonLd data={structuredProduct} /> : null}
+                <div className="product-offline">
+                  <p className="shop-price">{money(product.priceMinor)}</p>
+                  <p className="product-status product-status--sold">Nicht verfügbar</p>
+                </div>
+                {measurements}
+              </>
+            ) : null}
+            {product.custom && measurements}
+            <ProductDescription product={product} />
             <dl className="product-detail-facts">
               <div>
                 <dt>Materialien</dt>
@@ -261,14 +291,6 @@ export default async function ProductDetailPage({
                     ? product.metalElements.join(", ")
                     : "Keine"}
                 </dd>
-              </div>
-              <div>
-                <dt>Armbandumfang</dt>
-                <dd>{product.displaySize}</dd>
-              </div>
-              <div>
-                <dt>Perlengröße</dt>
-                <dd>{product.displayPearlSize}</dd>
               </div>
               <div>
                 <dt>Artikelnummer</dt>
@@ -294,22 +316,19 @@ export default async function ProductDetailPage({
               <li><Link className="v2-text-link" href="/armbandgroesse/">Armbandgröße ermitteln</Link></li>
               <li><Link className="v2-text-link" href="/material-pflege/">Hinweise zu Material &amp; Pflege</Link></li>
             </ul>
-
-            {!product.custom && product.salesEnabled ? (
-              <ShopBuyNow key={product.productId} productId={product.productId} structuredProduct={structuredProduct}
-                offerPolicies={structuredProduct ? merchantOfferPolicies() : undefined}>
-                <ProductShippingSummary />
-              </ShopBuyNow>
-            ) : structuredProduct ? <JsonLd data={structuredProduct} /> : null}
           </div>
         </article>
         {similarProducts.length > 0 ? (
           <section className="content-shell product-related" aria-labelledby="related-title">
             <h2 id="related-title">Ähnliche Armbänder</h2>
-            <ul className="product-guide-links">
+            <ul className="related-grid">
               {similarProducts.map(({ candidate }) => (
                 <li key={candidate.sku}>
-                  <Link className="v2-text-link" href={productHref(candidate)} prefetch={false}>{candidate.publicTitle}</Link>
+                  <Link href={productHref(candidate)} prefetch={false}>
+                    <RelatedPhoto product={candidate} />
+                    <span>{candidate.publicTitle}</span>
+                    <strong>{money(candidate.priceMinor)}</strong>
+                  </Link>
                 </li>
               ))}
             </ul>

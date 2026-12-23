@@ -1,3 +1,5 @@
+import { money } from "@/lib/cart-client";
+import deployment from "@/config/production-shop-deployment.json";
 import Image from "next/image";
 import Link from "next/link";
 import { ProductList } from "@/components/product-list";
@@ -44,6 +46,19 @@ export function BohoHome() {
           <path fill="currentColor" d="M0 12C170 58 340 -10 502 11S860 32 1000 3V36H0Z" />
         </svg>
       </section>
+      <ul className="boho-promises content-shell" aria-label="Über unsere Armbänder">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 19c4-5 4-6 7-6h5a2 2 0 0 1-1 4h-4m6-2 4-3c2-1 3 1 1 3l-6 5H8l-1 1M12 10C3 5 10 1 12 5c2-4 9 0 0 5Z"/>
+        </svg>Von Hand gefertigt</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M2 9l5-5h10l5 5-10 12ZM2 9h20M12 4 8 9l4 12 4-12Z"/>
+        </svg>Echte Natursteine</li>
+        <li><Link href="/versand-und-zahlung/">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m3 7 9-4 9 4v10l-9 4-9-4Zm0 0 9 4 9-4m-9 4v10M8 5l9 4v4"/>
+          </svg>Versand für {money(deployment.shop.shippingAmountMinor)}
+        </Link></li>
+      </ul>
       <ColorShelf count={favorites.length}>
         {favorites.length ? <ProductList products={favorites} headingLevel="h3" />
           : <p>Hier findest du bald neue Armbänder.</p>}
@@ -51,8 +66,11 @@ export function BohoHome() {
       {firstBraceletSet && <p className="content-shell"><Link href={`/armbaender/#${braceletSetsAnchor}`}>Armband-Sets für Erwachsene und Kinder</Link></p>}
       <aside className="boho-story" aria-labelledby="story-title">
         <div className="content-shell">
-          {story && <Image src={story.image.src} alt="Armband aus Amazonit und Lavastein auf Holz."
-            width={story.image.width} height={story.image.height} loading="lazy" />}
+          {story && <picture>
+            <source type="image/webp" srcSet="/images/bracelets/werkstatt-480.webp 480w, /images/bracelets/werkstatt-960.webp 960w" sizes="(max-width: 47.99rem) min(90vw, 26rem), min(42vw, 34rem)" />
+            <Image src={story.image.src} alt="Armband aus Amazonit und Lavastein auf Holz."
+            width={story.image.width} height={story.image.height} loading="lazy" />
+          </picture>}
           <div>
             <p className="v2-eyebrow">{siteContent.gallery.eyebrow}</p>
             <h2 id="story-title">Alles begann mit einer Schatztruhe.</h2>

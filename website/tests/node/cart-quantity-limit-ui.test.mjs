@@ -126,7 +126,7 @@ test('Aelterer uebergrosser Warenkorb bleibt sichtbar, kann nicht bezahlen und i
   assert.deepEqual(nodes(tree, node => node.type === 'input').map(node => node.props.value), [6, 5]);
   button(tree, 'Warenkorb leeren').props.onClick(); await tick(); tree = h.render();
   assert.equal(h.cart.items.length, 0);
-  assert.match(text(tree), /Ihr Warenkorb ist leer/);
+  assert.match(text(tree), /Dein Warenkorb ist noch leer/);
   assert.equal(button(tree, 'Weiter zur Zahlung'), undefined);
 });
 
@@ -220,4 +220,25 @@ test('Warenkorbseite uebergibt nur oeffentliche Bild- und Linkdaten, niemals sta
   assert.match(source, /mainProductImage\(product\)/);
   assert.match(source, /image\.previews\?\.\[240\] \?\? image\.src/);
   assert.doesNotMatch(source, /priceMinor|salesEnabled|stock|availableQuantity|sourceHash|productVersion/);
+});
+
+test('Mengenwahl: Minus entfernt niemals den letzten Artikel, Plus respektiert Bestand und Gesamtgrenze', async () => {
+  const h = harness([1, 8]);
+  h.cart.items[0].availableQuantity = 1;
+  let tree = await loadCart(h);
+  assert.equal(button(tree, '−').props.disabled, true);
+  assert.equal(button(tree, '+').props.disabled, true);
+  nodes(tree, node => node.type === 'input')[0].props.onChange({ target: { value: '' } });
+  assert.equal(h.calls.filter(call => call.method === 'PUT').length, 0);
+  h.cart.items[0].availableQuantity = 9;
+  tree = h.render();
+  assert.equal(button(tree, '+').props.disabled, false);
+  button(tree, '+').props.onClick(); await tick();
+  assert.deepEqual(h.cart.items.map(item => item.quantity), [2,8]);
+  assert.equal(button(h.render(), '+').props.disabled, true);
+  button(h.render(), '−').props.onClick(); await tick();
+  assert.deepEqual(h.cart.items.map(item => item.quantity), [1,8]);
+  button(h.render(), 'Warenkorb leeren').props.onClick(); await tick();
+  assert.match(text(h.render()), /Armbänder entdecken/);
+  assert.equal(button(h.render(), 'Neu laden'), undefined);
 });

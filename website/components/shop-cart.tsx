@@ -44,7 +44,7 @@ export function ShopCart({ productPreviews = [] }: { productPreviews?: CartProdu
       await shopContext();
       const next = await readCart();
       setCart(next); checkoutKey.current = null;
-      setMessage(cartQuantity(next.items) > CART_MAX_QUANTITY || next.quantityLimitExceeded ? CART_QUANTITY_MESSAGE : next.items.length ? "Bitte aktuelle Preise und Mengen prüfen. Erst der Checkout reserviert." : "Ihr Warenkorb ist leer.");
+      setMessage(cartQuantity(next.items) > CART_MAX_QUANTITY || next.quantityLimitExceeded ? CART_QUANTITY_MESSAGE : next.items.length ? "Bitte aktuelle Preise und Mengen prüfen. Erst der Checkout reserviert." : "Dein Warenkorb ist noch leer.");
     } catch { setCart(null); setMessage("Warenkorb ist momentan nicht erreichbar. Es wurde nichts reserviert."); }
   }, []);
   useEffect(() => {
@@ -87,6 +87,10 @@ export function ShopCart({ productPreviews = [] }: { productPreviews?: CartProdu
     } catch (error) { setMessage(error instanceof Error ? error.message : "Zahlung wird geprüft. Nicht erneut bestellen."); }
     finally { setBusy(false); }
   }
+  if (cart?.items.length === 0) return <section className="shop-cart cart-empty" aria-live="polite">
+    <p>{message}</p>
+    <Link href="/armbaender/" className="boho-cta">Armbänder entdecken <span aria-hidden="true">→</span></Link>
+  </section>;
   return <section className="shop-cart" aria-live="polite">
     <div className="cart-toolbar">
       <p className="cart-status">{message}</p>
@@ -99,6 +103,8 @@ export function ShopCart({ productPreviews = [] }: { productPreviews?: CartProdu
           const preview = productPreviews.find((product) => product.productId === item.productId);
           const image = preview?.image;
           const name = item.name ?? "Nicht mehr verfügbares Produkt";
+          const max = Math.min(item.availableQuantity ?? CART_MAX_QUANTITY,
+            CART_MAX_QUANTITY - cartQuantity(cart.items) + item.quantity);
           const thumbnail = image && !failedImages[item.productId]
             ? <Image src={image.src} alt={image.alt} width={112} height={128} sizes="112px"
                 className="cart-item-image" onError={() => setFailedImages((previous) => ({ ...previous, [item.productId]: true }))} />
@@ -110,8 +116,18 @@ export function ShopCart({ productPreviews = [] }: { productPreviews?: CartProdu
               <h2>{preview ? <Link href={preview.href}>{name}</Link> : name}</h2>
               <p className="cart-unit-price">{item.priceMinor !== undefined ? `${money(item.priceMinor)} je Artikel` : "Preis nicht verfügbar"}</p>
               <div className="cart-item-controls">
-                <label>Menge <input aria-label={`Menge ${name}`} type="number" min={1} max={Math.max(1, CART_MAX_QUANTITY - cartQuantity(cart.items) + item.quantity)} step={1} value={item.quantity} disabled={busy}
-                  onChange={(event) => void change(item.productId, Number(event.target.value))} /></label>
+                <div className="quantity-picker" role="group" aria-label={`Menge ${name}`}>
+                  <button type="button" aria-label={`${name}: ein Stück weniger`} disabled={busy || item.quantity <= 1}
+                    onClick={() => void change(item.productId, item.quantity - 1)}>−</button>
+                  <input aria-label={`Menge ${name}`} type="number" inputMode="numeric" min={1} max={Math.max(1, max)}
+                    step={1} value={item.quantity} disabled={busy}
+                    onChange={(event) => {
+                      const next = Number(event.target.value);
+                      if (Number.isInteger(next) && next > 0) void change(item.productId, next);
+                    }} />
+                  <button type="button" aria-label={`${name}: ein Stück mehr`} disabled={busy || item.quantity >= max}
+                    onClick={() => void change(item.productId, item.quantity + 1)}>+</button>
+                </div>
                 <button className="cart-remove" type="button" aria-label={`${name} entfernen`} disabled={busy} onClick={() => void change(item.productId, 0)}>Entfernen</button>
               </div>
             </div>

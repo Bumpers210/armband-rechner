@@ -5,7 +5,8 @@ import Link from "next/link";
 import policy from "@/content/daily-visitors-policy.json";
 import { dailyVisitorChoice, setDailyVisitorChoice, type VisitorChoice } from "@/lib/daily-visitors.mjs";
 
-const enabled = process.env.NEXT_PUBLIC_DAILY_VISITORS_ENABLED === "true";
+const previewSite = process.env.CARMAJA_SITE_TARGET === "test";
+const enabled = !previewSite && process.env.NEXT_PUBLIC_DAILY_VISITORS_ENABLED === "true";
 const changedEvent = "carmaja:analytics-consent";
 const openEvent = "carmaja:analytics-settings";
 const cookieEnvironment = () => ({ cookie: () => document.cookie, setCookie: (value: string) => { document.cookie = value; } });
@@ -17,6 +18,11 @@ export function StatisticsConsent() {
   const focusRequested = useRef(false);
   const returnFocus = useRef<HTMLElement | null>(null);
   useEffect(() => {
+    // The test URL previews only this panel, without reading or writing cookies.
+    if (previewSite && new URLSearchParams(window.location.search).get("statistik") === "test") {
+      const frame = requestAnimationFrame(() => setOpen(true));
+      return () => cancelAnimationFrame(frame);
+    }
     if (!enabled) return;
     const refresh = () => {
       setMessage("");
@@ -46,8 +52,12 @@ export function StatisticsConsent() {
       focusRequested.current = false;
     }
   }, [open]);
-  if (!enabled) return null;
+  if (!enabled && !previewSite) return null;
   const choose = (choice: VisitorChoice) => {
+    if (previewSite) {
+      setOpen(false);
+      return;
+    }
     let stored = false;
     try { stored = setDailyVisitorChoice(cookieEnvironment(), choice); } catch { /* fail closed */ }
     window.dispatchEvent(new Event(changedEvent));
@@ -62,7 +72,7 @@ export function StatisticsConsent() {
         <div className="statistics-consent-copy">
           <h2 id="statistics-consent-heading" ref={heading} tabIndex={-1}>Dürfen wir Besuche zählen?</h2>
           {policy.status !== "approved" && <p className="statistics-consent-draft">{policy.status === "approved_pending_operations" ? "Lokale Testvorschau – Datenschutzfreigabe bestätigt, technische Aktivierung noch gesperrt." : "Lokale Testvorschau – Datenschutzfreigabe ausstehend."}</p>}
-          <p>Mit einem Statistik-Cookie zählen wir deinen Besuch einmal am Tag. Ohne Werbung oder persönliche Profile – freiwillig und jederzeit änderbar.</p>
+          <p>Mit einem Statistik-Cookie zählen wir deinen Besuch einmal am Tag. Freiwillig, ohne Werbung oder Profile. Jederzeit änderbar.</p>
         </div>
         <div className="statistics-consent-actions">
           <button type="button" aria-label="Statistik erlauben" onClick={() => choose("allow")}>Erlauben</button>

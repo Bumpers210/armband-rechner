@@ -1,6 +1,7 @@
 import { access, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import assertDeep from "node:assert/strict";
+import sharp from "sharp";
 
 import { merchantCatalogFilename, merchantCatalogProjection } from "../lib/merchant-feed.mjs";
 import { isInquiryProduct, withProductEditorial } from "../lib/product-editorial.mjs";
@@ -343,8 +344,7 @@ assert(
     sizeGuideHtml.includes('href="/armbaender/#armband-sets"') === hasBraceletSets,
   "Der Link zu den Armband-Sets und sein Sprungziel müssen zum Katalog passen.",
 );
-assert(productsOverviewHtml.includes('href="/armbandgroesse/"') &&
-  productsOverviewHtml.includes("So ermittelst du die passende Armbandgröße.") &&
+assert(/<a\b[^>]*\bhref="\/armbandgroesse\/"[^>]*>Welche Größe passt mir\?<\/a>/u.test(productsOverviewHtml) &&
   careGuideHtml.includes('href="/armbaender/"') &&
   careGuideHtml.includes(`${braceletLabel} ansehen`),
   "Die Beratungsseiten müssen mit den kaufbezogenen Einstiegen verknüpft sein.");
@@ -475,8 +475,22 @@ assert(
 );
 
 const imageDirectory = path.join(outputDirectory, "images", "bracelets");
-const exportedImages = await readdir(imageDirectory);
-assert(exportedImages.length === 8, "Nicht alle acht Bilder wurden exportiert.");
+const originalsDirectory = path.join(projectRoot, "public", "images", "bracelets");
+const originals = await readdir(originalsDirectory);
+const workshopWidths = [480, 960];
+assert(originals.length === 8, "Es werden acht Originalbilder erwartet.");
+assertDeep.deepEqual((await readdir(imageDirectory)).sort(),
+  [...originals, ...workshopWidths.map(width => `werkstatt-${width}.webp`)].sort());
+for (const name of originals) {
+  const original = await readFile(path.join(originalsDirectory, name));
+  assert(original.equals(await readFile(path.join(imageDirectory, name))), `Geändertes Originalbild: ${name}`);
+}
+for (const width of workshopWidths) {
+  const name = `werkstatt-${width}.webp`;
+  const meta = await sharp(path.join(imageDirectory, name)).metadata();
+  assert(meta.format === "webp" && meta.width === width &&
+    rootHtml.includes(`/images/bracelets/${name} ${width}w`), `Werkstattvorschau fehlt oder ist ungültig: ${name}`);
+}
 
 const forbiddenTrackingTokens = [
   "googletagmanager",
