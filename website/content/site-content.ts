@@ -65,9 +65,6 @@ export type SiteContent = {
     url: string;
     label: string;
   };
-  tracking: {
-    endpoint: string;
-  };
   gallery: {
     eyebrow: string;
     title: string;
@@ -124,13 +121,15 @@ export type SiteContent = {
   };
 };
 
+export const braceletLabel = "Handgefertigte Armbänder aus Natursteinen";
+
 export const siteContent: SiteContent = {
   brandName: "Carmaja-Perlen",
   metadata: {
     siteUrl: siteTarget.baseUrl,
-    title: "Handgefertigte Edelsteinarmbänder | Carmaja-Perlen",
+    title: `${braceletLabel} | Carmaja-Perlen`,
     description:
-      "Handgefertigte Edelsteinarmbänder aus Rosenquarz, Amazonit, Achat und weiteren echten Edelsteinen – in kleinen Stückzahlen gefertigt von Carmaja-Perlen.",
+      `${braceletLabel} wie Rosenquarz, Amazonit und Achat. Entdecke die Farben und Muster der Steine bei Carmaja-Perlen.`,
   },
   navigation: [
     { label: "Armbänder", href: "/armbaender/" },
@@ -140,7 +139,7 @@ export const siteContent: SiteContent = {
   ],
   hero: {
     eyebrow: "Von Hand gefertigt",
-    title: "Handgefertigte Edelsteinarmbänder mit Charakter",
+    title: braceletLabel,
     description:
       "Entdecke handgemachten Schmuck aus Naturstein mit individuellen Farben und Maserungen. Für dich selbst oder als Geschenk.",
     image: {
@@ -158,9 +157,6 @@ export const siteContent: SiteContent = {
     profileName: "carmaja_perlen",
     url: "https://www.instagram.com/carmaja_perlen/",
     label: "Instagram: @carmaja_perlen",
-  },
-  tracking: {
-    endpoint: "/click.php",
   },
   gallery: {
     eyebrow: "Aus der Werkstatt",
@@ -558,7 +554,7 @@ export const siteContent: SiteContent = {
     },
   },
   footer: {
-    tagline: "Handgefertigte Perlenarmbänder aus echten Edelsteinen",
+    tagline: braceletLabel,
   },
 };
 import { siteTarget } from "@/config/site-target";

@@ -17,7 +17,14 @@ export function ShopCartLink() {
     window.addEventListener("focus", refresh);
     return () => { active = false; window.removeEventListener("carmaja-cart-changed", refresh); window.removeEventListener("focus", refresh); };
   }, []);
-  return <Link href="/warenkorb/">Warenkorb{count !== null ? ` (${count})` : ""}</Link>;
+  return (
+    <Link href="/warenkorb/">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinejoin="round">
+        <path d="M4.6 7.5h14.8L21 21H3L4.6 7.5ZM8.5 10V6a3.5 3.5 0 0 1 7 0v4" />
+      </svg>
+      <span>Warenkorb</span>{count ? <b>{count}</b> : null}
+    </Link>
+  );
 }
 
 export type CartProductPreview = {

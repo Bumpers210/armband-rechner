@@ -78,7 +78,6 @@ export function SiteHeader() {
           data-open={isMenuOpen}
         >
           <ul className="v2-navigation">
-            <li><ShopCartLink /></li>
             {siteContent.navigation.map((item) => {
               const isActive = item.href === "/armbaender/"
                 ? pathname.startsWith("/armbaender/")
@@ -97,8 +96,13 @@ export function SiteHeader() {
                 </li>
               );
             })}
+            <li className="boho-size">
+              <Link href="/armbandgroesse/" onClick={() => setIsMenuOpen(false)}
+                aria-current={pathname === "/armbandgroesse/" ? "page" : undefined}>Größenhilfe</Link>
+            </li>
           </ul>
         </nav>
+        <div className="boho-bag"><ShopCartLink /></div>
       </div>
     </header>
   );

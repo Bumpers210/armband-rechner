@@ -37,7 +37,8 @@ test("die öffentliche Website hat die vorgesehenen eigenständigen Seiten", asy
     const page = await source(route);
     assert.match(page, /export const metadata: Metadata/);
     assert.ok(page.includes(canonical), `${route} hat keine eigene Canonical-URL`);
-    assert.match(page, /<h1>/);
+    const body = route === "app/page.tsx" ? await source("app/boho/home.tsx") : page;
+    assert.equal([...body.matchAll(/<h1(?:\s|>)/g)].length, 1, route);
   }
 });
 
@@ -84,7 +85,7 @@ test("Produktkarten sind als eigenständige Bereiche klar abgegrenzt", async () 
 });
 
 test("gemeinsame Kontakt- und Armbänder-Weiterleitungen bleiben einheitlich", async () => {
-  const home = await source("app/page.tsx");
+  const home = await source("app/boho/home.tsx");
   const materials = await source("app/material-pflege/page.tsx");
   const contact = await source("app/kontakt/page.tsx");
   const layout = await source("app/layout.tsx");
@@ -98,11 +99,9 @@ test("gemeinsame Kontakt- und Armbänder-Weiterleitungen bleiben einheitlich", a
   assert.match(footer, /className="v2-brand"/);
   await assertOriginalBrandVariants(footer);
   assert.match(footer, /className="v2-brand-primary">armaja</);
-  assert.match(layout, /persistent-bracelet-flag/);
-  assert.match(
-    await source("app/globals.css"),
-    /@media \(max-width: 47\.99rem\)[\s\S]*persistent-bracelet-flag[\s\S]*display: none/,
-  );
+  assert.doesNotMatch(layout, /persistent-bracelet-flag/);
+  assert.match(home, /href="\/armbaender\/" className="boho-cta"/);
+  assert.match(await source("app/boho/shelf.tsx"), /href="\/armbaender\/" className="boho-all"/);
   assert.match(instagram, /v2-instagram-icon/);
   assert.match(instagram, /aria-label="Instagram/);
   assert.doesNotMatch(instagram, /\{siteContent\.instagram\.label\}/);
@@ -113,6 +112,9 @@ test("gemeinsame Kontakt- und Armbänder-Weiterleitungen bleiben einheitlich", a
 test("das gerenderte Frontend enthält keine Vinted-Verweise mehr", async () => {
   const frontendFiles = [
     "app/page.tsx",
+    "app/boho/home.tsx",
+    "app/boho/sunstone.tsx",
+    "app/boho/shelf.tsx",
     "app/armbaender/page.tsx",
     "app/armbaender/[slug]/page.tsx",
     "app/ueber-mich/page.tsx",

@@ -4,13 +4,12 @@ import Link from "next/link";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { siteContent } from "@/content/site-content";
+import { braceletLabel, siteContent } from "@/content/site-content";
 import { CelestialOrnament } from "@/components/celestial-ornament";
 
 export const metadata: Metadata = {
   title: "Über mich",
-  description:
-    "Die persönliche Geschichte hinter den handgefertigten Edelsteinarmbändern von Carmaja-Perlen.",
+  description: `${braceletLabel}: Wie aus meiner Liebe zu Steinen Carmaja-Perlen wurde.`,
   alternates: {
     canonical: "/ueber-mich/",
   },

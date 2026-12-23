@@ -78,29 +78,25 @@ test("consent neither shifts document content nor blocks the whole viewport", as
   for (const choice of ["allow", "deny"]) assert.ok(ui.includes(`choose("${choice}")`));
 });
 
-test("mobile hero requests the matching small source; backdrop is discovered before CSS", async () => {
-  const page = await source("app/page.tsx");
-  assert.match(page, /imageSizes=\{heroSizes\}/);
-  assert.match(page, /sizes=\{heroSizes\}/);
-  assert.match(page, /href=\{adventStillleben.src\} fetchPriority="high"/);
-  assert.match(page, /calc\(68\.06vw - \.8rem\)/);
-  // Moto G Power / Lighthouse: 412 CSS px at DPR 1.75. Its actual frame
-  // needs 469px, not the 491px hint that selected the 960px/95KB image.
-  const required = (412 * .6806 - .8 * 16) * 1.75;
-  assert.ok(required <= 480 && required > 460);
+test("Modern Boho prioritizes one compact main photo without a seasonal background download", async () => {
+  const page = await source("app/boho/home.tsx");
+  const layout = await source("app/layout.tsx");
+  assert.equal(page.match(/fetchPriority="high"/g)?.length, 1);
+  assert.match(page, /className="boho-arch" src=\{portrait\}[^>]*loading="eager"/);
+  assert.doesNotMatch(page + layout, /advent-stillleben|adventszeit\.css|adventsgruss/);
+  const css = await source("app/boho/theme.css");
+  assert.match(css, /\.boho-arch[^{}]*\{[^}]*width: 42%/);
+  assert.doesNotMatch(css, /@import|url\(["']?https?:/);
 });
 
-test("mobile backdrop preload and CSS select the same small derivative", async () => {
-  const page = await source("app/page.tsx");
-  const css = await source("app/adventszeit.css");
-  assert.ok(page.includes('media="(width < 48rem)" href={mobileStillleben.src}'));
-  assert.ok(page.includes('media="(width >= 48rem)" href={adventStillleben.src}'));
-  assert.match(css, /@media \(width < 48rem\)\s*\{\s*:root\s*\{\s*--advent-stillleben: url\("\.\/advent-stillleben-mobile\.webp"\)/);
-  const bytes = await readFile(new URL("../../app/advent-stillleben-mobile.webp", import.meta.url));
+test("Modern Boho keeps both mobile hero images below 100 KiB together", async () => {
   const { default: sharp } = await import("sharp");
-  const { width, height, format } = await sharp(bytes).metadata();
-  assert.deepEqual([width, height, format], [768, 512, "webp"]);
-  assert.ok(bytes.length < 40000);
+  const bytes = await Promise.all(["sonnenstein", "handgelenk"].map(name =>
+    readFile(new URL("../../app/boho/" + name + ".webp", import.meta.url))));
+  const [main, wrist] = await Promise.all(bytes.map(buffer => sharp(buffer).metadata()));
+  assert.deepEqual([main.format, wrist.format], ["webp", "webp"]);
+  assert.ok(main.width >= 412 * .42 * 2 && wrist.width >= 412 * .29 * 2);
+  assert.ok(bytes[0].length + bytes[1].length < 100 * 1024);
 });
 
 test("secondary mobile cards upgrade before scrolling into view, without delaying detail or priority images", async () => {
