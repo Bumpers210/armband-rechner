@@ -10,6 +10,7 @@ import { ShopBuyNow } from "@/components/shop-buy-now";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { siteTarget } from "@/config/site-target";
+import { SunstoneDetail, sunstonePreviewSlug } from "@/app/boho/sunstone";
 import {
   detailProducts,
   findDetailProduct,
@@ -115,13 +116,11 @@ export const dynamicParams = false;
 export const dynamic = "force-static";
 
 export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
-  if (detailProducts.length === 0) {
-    return [{ slug: "__empty" }];
-  }
-
-  return detailProducts.map((product) => ({
+  const pages = detailProducts.map((product) => ({
     slug: product.slug,
   }));
+  if (siteTarget.isTest && sunstonePreviewSlug) pages.push({ slug: sunstonePreviewSlug });
+  return pages.length ? pages : [{ slug: "__empty" }];
 }
 
 export async function generateMetadata({
@@ -131,6 +130,9 @@ export async function generateMetadata({
   const product = findDetailProduct(slug);
 
   if (!product) {
+    if (siteTarget.isTest && slug === sunstonePreviewSlug) {
+      return { title: "Sonnenstein-Armband im Detail", alternates: { canonical: `/armbaender/${slug}/` } };
+    }
     return {};
   }
 
@@ -180,6 +182,7 @@ export default async function ProductDetailPage({
   const product = findDetailProduct(slug);
 
   if (!product) {
+    if (siteTarget.isTest && slug === sunstonePreviewSlug) return <SunstoneDetail />;
     notFound();
   }
 
@@ -208,7 +211,7 @@ export default async function ProductDetailPage({
         {!siteTarget.isTest ? <JsonLd data={breadcrumbStructuredData(breadcrumbs)} /> : null}
         {organization ? <JsonLd data={organization} /> : null}
         {structuredInquiry ? <JsonLd data={structuredInquiry} /> : null}
-        <nav className="advent-pfad product-breadcrumbs" aria-label="Brotkrumennavigation">
+        <nav className="product-breadcrumbs" aria-label="Brotkrumennavigation">
           <div className="content-shell">
             <ol>
               {breadcrumbs.map(({ name, href }, index) => (

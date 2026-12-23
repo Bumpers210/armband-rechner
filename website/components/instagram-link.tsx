@@ -10,7 +10,7 @@ type InstagramLinkProps = {
 export function InstagramLink({ position }: InstagramLinkProps) {
   const href = siteTarget.isTest
     ? siteContent.instagram.url
-    : `${siteContent.tracking.endpoint}?target=instagram&position=${position}`;
+    : `/click.php?target=instagram&position=${position}`;
 
   return (
     <a

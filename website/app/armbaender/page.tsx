@@ -5,12 +5,12 @@ import { ProductList } from "@/components/product-list";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { siteTarget } from "@/config/site-target";
+import { braceletLabel } from "@/content/site-content";
 import { braceletSetsAnchor, firstBraceletSet, visibleProducts } from "@/content/products";
 
 export const metadata: Metadata = {
-  title: "Natursteinarmbänder kaufen – handgefertigt",
-  description:
-    "Entdecke handgefertigte Natursteinarmbänder und passende Zweier-Sets für Erwachsene und Kinder. Finde dein Armband in deiner Lieblingsfarbe.",
+  title: `${braceletLabel} – Übersicht`,
+  description: `${braceletLabel}. Vergleiche Farben, Materialien und Größen und finde dein Lieblingsarmband.`,
   alternates: {
     canonical: "/armbaender/",
   },
@@ -31,10 +31,10 @@ export default function ProductsPage() {
       <main id="main-content" className="products-main">
         <section className="products-intro">
           <div className="content-shell products-intro-inner">
-            <p className="v2-eyebrow">Armbänder zum Fest</p>
-            <h1>Handgefertigte Natursteinarmbänder</h1>
+            <p className="v2-eyebrow">Lieblingsfarben</p>
+            <h1>{braceletLabel}</h1>
             <p>
-              Welche Farbe trägt dein Lieblingsmensch am liebsten? Schau dir
+              Welche Farbe passt zu dir? Schau dir
               die Steine aus der Nähe an und vergleiche Material und Größe.{" "}
               <Link className="v2-text-link" href="/armbandgroesse/">
                 So ermittelst du die passende Armbandgröße.

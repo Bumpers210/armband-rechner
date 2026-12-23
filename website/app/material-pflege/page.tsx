@@ -3,13 +3,12 @@ import Link from "next/link";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { siteContent } from "@/content/site-content";
+import { braceletLabel, siteContent } from "@/content/site-content";
 import { CelestialOrnament } from "@/components/celestial-ornament";
 
 export const metadata: Metadata = {
   title: "Material & Pflege",
-  description:
-    "So reinigst und lagerst du Natursteinarmbänder schonend und schützt Perlen, Metallelemente und Elastikband beim Tragen.",
+  description: `${braceletLabel} schonend reinigen und aufbewahren. So schützt du Perlen, Metallelemente und Elastikband.`,
   alternates: {
     canonical: "/material-pflege/",
   },
@@ -85,7 +84,7 @@ export default function MaterialsAndCarePage() {
             <p><Link className="v2-text-link" href="/kontakt/">Frage zur Pflege stellen</Link></p>
             <p>
               <Link className="v2-text-link" href="/armbaender/">
-                Natursteinarmbänder nach Material ansehen
+                {`${braceletLabel} ansehen`}
               </Link>
               {" "}und die Materialangaben der einzelnen Stücke vergleichen.
             </p>

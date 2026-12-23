@@ -10,9 +10,10 @@ import { loadPublicProductsV2 } from "../lib/public-products-v2.mjs";
 const projectRoot = process.cwd();
 const outputDirectory = path.join(projectRoot, "out");
 const siteUrl = "https://www.carmaja-perlen.de/";
-const pageTitle = "Handgefertigte Edelsteinarmbänder | Carmaja-Perlen";
+const braceletLabel = "Handgefertigte Armbänder aus Natursteinen";
+const pageTitle = `${braceletLabel} | Carmaja-Perlen`;
 const pageDescription =
-  "Handgefertigte Edelsteinarmbänder aus Rosenquarz, Amazonit, Achat und weiteren echten Edelsteinen – in kleinen Stückzahlen gefertigt von Carmaja-Perlen.";
+  `${braceletLabel} wie Rosenquarz, Amazonit und Achat. Entdecke die Farben und Muster der Steine bei Carmaja-Perlen.`;
 const heroUrl = `${siteUrl}images/bracelets/hero-dunkelrot-braun-holz.jpg`;
 const fixtureMode = process.env.CARMAJA_TEST_FIXTURES === "true";
 const productsFile = fixtureMode && process.env.CARMAJA_PRODUCTS_FILE
@@ -99,7 +100,8 @@ for (const product of merchantCatalog.products) {
 
 assert(
   rootHtml.includes("v2-page") &&
-    rootHtml.includes("Handgefertigte Perlenarmbänder aus echten Edelsteinen"),
+    rootHtml.includes(`class="v2-footer-tagline">${braceletLabel}</p>`) &&
+    rootHtml.includes(`<p>${braceletLabel}. Welcher Farbton passt zu dir?</p>`),
   "Die freigegebene Gestaltung fehlt in out/index.html.",
 );
 assert(
@@ -248,11 +250,24 @@ assert(
   "Die Sitemap enthält nicht exakt die freigegebenen öffentlichen Produktseiten.",
 );
 
+const sunstone = productsJson.products.find(product =>
+  product.sku === "CP-2026-0021" && product.slug === "cp-2026-0021-sonnenstein-armband" &&
+  sitemapLocations.includes(`${siteUrl}armbaender/${product.slug}/`));
+const heroHref = sunstone ? `/armbaender/${sunstone.slug}/` : "/armbaender/";
+assert([...rootHtml.matchAll(/<a\b[^>]*>/g)].some(([link]) =>
+  link.includes('class="boho-collage"') && link.includes(`href="${heroHref}"`)),
+  "Titelbild muss zum Sonnenstein-Einzelarmband oder zur Übersicht führen.");
+assert(!rootHtml.includes("sonnenstein-im-detail") && !rootHtml.includes("advent-stillleben"),
+  "Testansicht oder Adventsmotiv im öffentlichen Einstieg.");
 const sitemapTitles = new Set();
 for (const location of sitemapLocations) {
   const pathname = new URL(location).pathname;
   const html = await readOutputFile(`${pathname.slice(1)}index.html`);
   const head = readHead(html);
+  assert(html.includes('data-design="modern-boho"') &&
+    html.includes(`class="v2-footer-tagline">${braceletLabel}</p>`) &&
+    !html.includes("Eine schöne Adventszeit"),
+    `Seitenrahmen oder Bezeichnung fehlt: ${pathname}`);
   const title = head.match(/<title>([^<]+)<\/title>/)?.[1];
   assert(title && !sitemapTitles.has(title), `Fehlender oder doppelter Titel: ${pathname}`);
   sitemapTitles.add(title);
@@ -314,7 +329,7 @@ for (const trackedLink of expectedTrackedLinks) {
 
 const productsOverviewHtml = await readOutputFile("armbaender/index.html");
 assert(
-  productsOverviewHtml.includes("Handgefertigte Natursteinarmbänder") &&
+  productsOverviewHtml.includes(`<h1>${braceletLabel}</h1>`) &&
     !productsOverviewHtml.toLowerCase().includes("verkaufspreis") &&
     !productsOverviewHtml.toLowerCase().includes("materialkosten"),
   "Die Produktübersicht fehlt oder zeigt interne Preis-/Kalkulationsdaten.",
@@ -331,7 +346,7 @@ assert(
 assert(productsOverviewHtml.includes('href="/armbandgroesse/"') &&
   productsOverviewHtml.includes("So ermittelst du die passende Armbandgröße.") &&
   careGuideHtml.includes('href="/armbaender/"') &&
-  careGuideHtml.includes("Natursteinarmbänder nach Material ansehen"),
+  careGuideHtml.includes(`${braceletLabel} ansehen`),
   "Die Beratungsseiten müssen mit den kaufbezogenen Einstiegen verknüpft sein.");
 
 for (const product of publishedProducts.map(withProductEditorial)) {

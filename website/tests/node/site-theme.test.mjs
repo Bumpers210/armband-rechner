@@ -5,15 +5,17 @@ import { test } from "node:test";
 const source = (name) => readFile(new URL(`../../${name}`, import.meta.url), "utf8");
 
 test("Startseitenfoto bleibt ohne Mond- und Kreisornamente; andere Bereiche bleiben dekoriert", async () => {
-  const page = await source("app/page.tsx");
-  const hero = page.match(/<section className=\{styles\.hero\}[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  const page = await source("app/boho/home.tsx");
+  const hero = page.match(/<section className="boho-hero"[^>]*>([\s\S]*?)<\/section>/)?.[1];
   assert.ok(hero, "Startseitenbild fehlt");
-  assert.match(hero, /src=\{siteContent\.hero\.image\.src\}/);
-  assert.match(hero, /srcSet=\{siteImages\.hero\.webpSrcSet\}/);
-  assert.match(hero, /loading="eager" fetchPriority="high"/);
-  assert.match(hero, /<figcaption>/);
+  assert.match(hero, /className="boho-collage" href=\{sunstoneHref\}/);
+  assert.match(hero, /src=\{portrait\}[^>]*fetchPriority="high"[^>]*loading="eager"/);
+  assert.match(hero, /src=\{wrist\}/);
+  assert.match(hero, /<figcaption>Sonnenstein/);
   assert.doesNotMatch(hero, /CelestialOrnament|v2-hero-orbit/);
-  assert.match(page, /className="v2-section-ornament"><CelestialOrnament/);
+  assert.match(hero, /boho-sun/);
+  assert.match(await source("app/page.tsx"), /<BohoHome\s*\/>/);
+  assert.match(await source("app/layout.tsx"), /data-design="modern-boho"/);
   assert.doesNotMatch(await source("app/site.css"), /\.v2-hero-orbit/);
 });
 
@@ -31,7 +33,8 @@ test("Design bleibt dekorativ; Produkthinweise bleiben kompakt und der neue Eins
   assert.match(ornament, /aria-hidden="true"/);
   assert.match(ornament, /focusable="false"/);
   const copy = await source("content/site-content.ts");
-  assert.match(copy, /Edelsteinarmbänder mit Charakter/);
+  assert.match(copy, /braceletLabel = "Handgefertigte Armbänder aus Natursteinen"/);
+  assert.match(copy, /tagline: braceletLabel/);
   assert.doesNotMatch(copy, /Ein kleines Ritual|Handarbeit · Herzensstücke/);
   const css = await source("app/site.css");
   assert.match(css, /--background: var\(--v2-canvas\)/);

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { PageViewTracker } from "@/components/pageview-tracker";
 import { shopApiOrigin } from "@/lib/cart-client";
@@ -12,7 +11,7 @@ import { siteContent } from "@/content/site-content";
 
 import "./globals.css";
 import "./site.css";
-import "./adventszeit.css";
+import "./boho/theme.css";
 import "./statistics-consent.css";
 
 export const metadata: Metadata = {
@@ -60,7 +59,7 @@ export default function RootLayout({
   assertDailyVisitorsPublication({ enabled: process.env.NEXT_PUBLIC_DAILY_VISITORS_ENABLED === "true",
     target: siteTarget.name, policy: statisticsPolicy, bundle: getActiveLegalBundle() });
   return (
-    <html lang="de">
+    <html lang="de" data-design="modern-boho" data-preview={siteTarget.isTest ? "true" : undefined}>
       <head>
         <link rel="preconnect" href={shopApiOrigin} crossOrigin="use-credentials" />
       </head>
@@ -70,10 +69,6 @@ export default function RootLayout({
           Zum Inhalt springen
         </a>
         <StatisticsConsent />
-        <p className="adventsgruss">Eine schöne Adventszeit</p>
-        <Link className="persistent-bracelet-flag" href="/armbaender/">
-          Armbänder ansehen
-        </Link>
         {children}
       </body>
     </html>
