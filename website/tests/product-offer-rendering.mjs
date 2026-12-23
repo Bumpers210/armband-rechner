@@ -10,11 +10,12 @@ import {renderToString} from 'react-dom/server';
 import ts from 'typescript';
 import * as liveHelpers from '../lib/live-product-offer.mjs';
 import {withProductEditorial} from '../lib/product-editorial.mjs';
+import {loadPublicProductsV2} from '../lib/public-products-v2.mjs';
 
 const root=path.resolve(import.meta.dirname,'..');
 const php=process.env.CARMAJA_PHP_BINARY??'php';
 assert.equal(execFileSync(php,['-r','echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;'],{encoding:'utf8'}),'8.4');
-const catalog=JSON.parse(readFileSync(path.join(root,'content/products.json'),'utf8')).products;
+const catalog=loadPublicProductsV2(path.join(root,'content/products.json'),path.join(root,'public/images/products')).products.map(withProductEditorial);
 const ld=html=>[...html.matchAll(/<script\b(?=[^>]*\btype="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1]));
 const phpRunner=String.raw`$c=json_decode(stream_get_contents(STDIN),false,32,JSON_THROW_ON_ERROR); require $c->library; $reply=\Carmaja\ProductOffers\render($c->root,$c->uri,'GET',static function($id) use($c){if($c->fail)throw new RuntimeException('fixture unavailable');return $c->product;}); echo json_encode($reply,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);`;
 function phpReply(uri,product,fail=false){const result=spawnSync(php,['-r',phpRunner],{input:JSON.stringify({library:path.join(root,'product-offer-hosting/_internal/product-offers.php'),root:path.join(root,'out'),uri,product,fail}),encoding:'utf8'});assert.equal(result.status,0,result.stderr);return JSON.parse(result.stdout);}
@@ -41,7 +42,7 @@ for(const [index,p] of catalog.entries()){
  const uri='/armbaender/'+p.slug+'/';
  const baseline=readFileSync(path.join(root,'out',uri,'index.html'),'utf8');
  const docs=ld(baseline),base=docs.find(d=>d['@type']==='Product'),org=docs.find(d=>d['@type']==='Organization');
- const custom=withProductEditorial({...p,publicTitle:p.title}).custom;
+ const custom=p.custom;
  if(custom || !p.salesEnabled){
   // An inquiry is not a priced or out-of-stock offer, even with salesEnabled=true.
   // The existing PHP renderer must leave it intact, without any API dependency.
@@ -62,6 +63,11 @@ for(const [index,p] of catalog.entries()){
   continue;
  }
  const policies={seller:{'@id':org['@id']},hasMerchantReturnPolicy:org.hasMerchantReturnPolicy,shippingDetails:{'@type':'OfferShippingDetails',hasShippingService:{'@id':org.hasShippingService['@id']}}};
+ // Mirror the detail page's slot using the catalog values, not the HTML under test.
+ const h=React.createElement;
+ const measurements=h('dl',{className:'quick-spec'},
+  h('div',null,h('dt',null,'Armbandumfang'),h('dd',null,p.displaySize)),
+  h('div',null,h('dt',null,'Perlengröße'),h('dd',null,p.displayPearlSize)));
  const fixture={productId:p.productId,priceMinor:2701+index,currency:'eur',available:true,availableQuantity:4,privateField:'MUST_NOT_LEAK'};
  for(const mode of ['in-stock','out-of-stock','upstream-failure']){
   const current=mode==='out-of-stock'?{...fixture,available:false,availableQuantity:0}:fixture;
@@ -80,7 +86,7 @@ for(const [index,p] of catalog.entries()){
   const seedText=reply.body.match(new RegExp('<script[^>]*id="cmj-offer-seed-'+p.productId+'"[^>]*>(.*?)</script>'))[1];
   seed=liveHelpers.parseOfferBootstrap(seedText,p.productId);assert.ok(seed);
   const actual=reply.body.match(/<section class="shop-buy-now"[^>]*>[\s\S]*?<\/section>/)[0];
-  const expected=renderToString(React.createElement(ShopBuyNow,{productId:p.productId,structuredProduct:base,offerPolicies:policies},React.createElement(ProductShippingSummary)));
+  const expected=renderToString(React.createElement(ShopBuyNow,{productId:p.productId,structuredProduct:base,offerPolicies:policies,measurements},React.createElement(ProductShippingSummary)));
   assert.equal(actual,expected,p.sku+' '+mode+' must hydrate without suppression or replacing HTML');
   assert.match(actual,/<button[^>]*disabled=""[^>]*>In den Warenkorb/);
   assert.doesNotMatch(actual,/MUST_NOT_LEAK/);
