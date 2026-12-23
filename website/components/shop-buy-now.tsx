@@ -10,10 +10,11 @@ import { readShopJson } from "@/lib/shop-read.mjs";
 import { offerBoxId, offerSchemaId, offerSeedId, readOfferBootstrap, validatedLiveProduct, withLiveOffer,
   type LiveProduct } from "@/lib/live-product-offer.mjs";
 
-export function ShopBuyNow({ productId, structuredProduct, offerPolicies, children }: {
+export function ShopBuyNow({ productId, structuredProduct, offerPolicies, measurements, children }: {
   productId: string;
   structuredProduct?: ProductStructuredData;
   offerPolicies?: MerchantOfferPolicies;
+  measurements?: ReactNode;
   children?: ReactNode;
 }) {
   // PHP supplies matching markup and this request's validated API projection.
@@ -57,6 +58,8 @@ export function ShopBuyNow({ productId, structuredProduct, offerPolicies, childr
     finally { setBusy(false); }
   }
   const displayOffer = product ?? serverOffer?.product ?? null;
+  const max = Math.min(CART_MAX_QUANTITY, product?.availableQuantity ?? 0);
+  const unavailable = busy || loadFailed || !product?.available;
   const schema = withLiveOffer(structuredProduct, offerPolicies, displayOffer);
 
   return <section className="shop-buy-now" aria-live="polite">
@@ -78,8 +81,14 @@ export function ShopBuyNow({ productId, structuredProduct, offerPolicies, childr
         }}>Erneut prüfen</button>
       </div> : null}
     </div>
-    <label>Menge <input type="number" min={1} step={1} max={Math.min(CART_MAX_QUANTITY, product?.availableQuantity || 1)} value={quantity}
-      onChange={(event) => setQuantity(Number(event.target.value))} /></label>
+    {measurements}
+    <div className="quantity-picker" role="group" aria-label="Menge">
+      <button type="button" aria-label="Ein Stück weniger" disabled={unavailable || quantity <= 1}
+        onClick={() => setQuantity(quantity - 1)}>−</button>
+      <output aria-label="Menge">{quantity}</output>
+      <button type="button" aria-label="Ein Stück mehr" disabled={unavailable || quantity >= max}
+        onClick={() => setQuantity(quantity + 1)}>+</button>
+    </div>
     {message ? <p>{message}</p> : null}
     <button className="shop-buy-button" type="button" disabled={busy || loadFailed || !product?.available || !Number.isInteger(quantity) || quantity < 1 || quantity > CART_MAX_QUANTITY || quantity > product.availableQuantity}
       onClick={() => void add()}>{busy ? "Wird hinzugefügt …" : "In den Warenkorb"}</button>

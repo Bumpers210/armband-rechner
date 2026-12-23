@@ -290,3 +290,12 @@ test('Testdarstellung bleibt ohne Produktions-URLs oder private Deploymentkonfig
     assert.doesNotMatch(html, /www\.carmaja-perlen\.de|\/home\/www\/|runtime-config|production-shop-deployment/);
   }
 });
+
+test('Detailseite: Kaufbereich und Maße vor dem Originaltext, danach passende Bilder und Preise', async () => {
+  const second = { ...fixture, sku: 'CP-2099-0002', slug: 'second', priceMinor: 3590, publicTitle: 'Zweites Armband' };
+  const h = harness([fixture, second], 'test');
+  const html = await h.detail(fixture);
+  assert.match(visible(html), /Verfügbarkeit werden geprüft.*Armbandumfang.*Perlengröße.*In den Warenkorb.*Unveränderter Originaltext.*Ähnliche Armbänder.*Zweites Armband.*35,90 €/);
+  assert.match(html, /class="related-grid".*?<img /s);
+  assert.match(html, /aria-label="Ein Stück mehr" disabled/);
+});

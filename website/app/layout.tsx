@@ -13,6 +13,7 @@ import "./globals.css";
 import "./site.css";
 import "./boho/theme.css";
 import "./statistics-consent.css";
+import "./boho/comfort.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteContent.metadata.siteUrl),

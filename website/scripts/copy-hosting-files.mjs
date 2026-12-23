@@ -1,5 +1,6 @@
 import { access, cp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import sharp from "sharp";
 import { merchantCatalogFilename, merchantCatalogProjection } from "../lib/merchant-feed.mjs";
 import { withProductEditorial } from "../lib/product-editorial.mjs";
 import { loadPublicProductsV2 } from "../lib/public-products-v2.mjs";
@@ -21,6 +22,14 @@ if (siteTarget !== "production" && siteTarget !== "test") {
 
 await access(outputDirectory);
 await verifySiteImages(projectRoot);
+
+// Keep the workshop original intact and generate only the two display widths.
+const bracelets = path.join(outputDirectory, "images", "bracelets");
+for (const width of [480, 960]) {
+  await sharp(path.join(bracelets, "galerie-aqua-weiss-holz.jpg"))
+    .resize({ width, withoutEnlargement: true }).webp({ quality: 84 })
+    .toFile(path.join(bracelets, `werkstatt-${width}.webp`));
+}
 
 const entries = await readdir(hostingDirectory, { withFileTypes: true });
 

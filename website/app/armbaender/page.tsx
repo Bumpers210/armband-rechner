@@ -31,23 +31,8 @@ export default function ProductsPage() {
       <main id="main-content" className="products-main">
         <section className="products-intro">
           <div className="content-shell products-intro-inner">
-            <p className="v2-eyebrow">Lieblingsfarben</p>
             <h1>{braceletLabel}</h1>
-            <p>
-              Welche Farbe passt zu dir? Schau dir
-              die Steine aus der Nähe an und vergleiche Material und Größe.{" "}
-              <Link className="v2-text-link" href="/armbandgroesse/">
-                So ermittelst du die passende Armbandgröße.
-              </Link>
-              {firstBraceletSet ? (
-                <>
-                  <br />
-                  <a className="v2-text-link" href={`#${braceletSetsAnchor}`}>
-                    Armband-Sets für Erwachsene und Kinder
-                  </a>
-                </>
-              ) : null}
-            </p>
+            <Link className="v2-text-link" href="/armbandgroesse/">Welche Größe passt mir?</Link>
           </div>
         </section>
 

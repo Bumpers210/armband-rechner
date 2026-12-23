@@ -38,3 +38,16 @@
   .statistics-consent-info { column-gap: .5rem; font-size: .8125rem; }
   .statistics-consent-links { gap: 0 .5rem; }
 }
+
+@media (max-width: 50rem) {
+  .statistics-consent-shell { padding-inline: .5rem; }
+  .statistics-consent { margin: 0; padding: .6rem .75rem 0; row-gap: 0; }
+  .statistics-consent h2 { font-size: 1rem; line-height: 1.25; margin-bottom: .15rem; }
+  .statistics-consent-copy p { font-size: .8125rem; line-height: 1.33; }
+  .statistics-consent-actions { margin-top: .45rem; justify-self: stretch; }
+  .statistics-consent-actions button { padding: .3rem; }
+  .statistics-consent-info { column-gap: .3rem; font-size: .8rem; }
+  .statistics-consent-links { gap: .45rem; }
+  .statistics-consent-info:has(details[open]) { display: block; }
+  .statistics-consent-details summary { padding: 0; line-height: 44px; }
+}

@@ -15,9 +15,8 @@ import type { ProductImage } from "@/content/products";
 type ProductImageGalleryProps = {
   images: ProductImage[];
   productName: string;
-  variant: "card" | "detail";
   prioritize?: boolean;
-};
+} & ({ variant: "card"; href: string } | { variant: "detail"; href?: never });
 
 function ProductPreview({ image, variant, prioritize }: {
   image: ProductImage;
@@ -53,7 +52,7 @@ function ProductPreview({ image, variant, prioritize }: {
     return () => observer.disconnect();
   }, [thumbnail, nearViewport]);
   const sizes = variant === "card"
-    ? "(min-width: 76rem) 22.67rem, (min-width: 64rem) 33vw, (min-width: 48rem) 50vw, calc(100vw - 2rem)"
+    ? "(min-width: 80rem) 18rem, (min-width: 64rem) 23vw, (min-width: 48rem) 30vw, calc(46vw - .4rem)"
     : "(min-width: 76rem) 36rem, (min-width: 48rem) 52vw, calc(100vw - 2rem)";
   return <picture className="responsive-picture">
     {thumbnail && !nearViewport ? (
@@ -84,6 +83,7 @@ export function ProductImageGallery({
   images,
   productName,
   variant,
+  href,
   prioritize = false,
 }: ProductImageGalleryProps) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -102,7 +102,7 @@ export function ProductImageGallery({
   const closeLightbox = useCallback(() => {
     setActiveIndex(null);
     window.requestAnimationFrame(() => {
-      triggerRefs.current[lastTriggerIndex.current]?.focus();
+      triggerRefs.current[lastTriggerIndex.current]?.focus({ preventScroll: true });
     });
   }, []);
 
@@ -277,23 +277,21 @@ export function ProductImageGallery({
   if (variant === "card") {
     return (
       <>
-        <button
-          ref={(element) => {
-            triggerRefs.current[mainIndex] = element;
-          }}
-          type="button"
-          className="product-card-media"
-          onClick={() => openLightbox(mainIndex)}
-          aria-label={`${mainImage.alt} vergrößern`}
-          data-lightbox-open={mainIndex}
-        >
-          <ProductPreview image={mainImage} variant="card" prioritize={prioritize} />
-          {images.length > 1 ? (
-            <span className="product-card-image-count">
-              {images.length} Bilder
-            </span>
-          ) : null}
-        </button>
+        <div className="product-card-media">
+          <a className="card-photo" href={href} aria-label={productName + " ansehen"}>
+            <ProductPreview image={mainImage} variant="card" prioritize={prioritize} />
+            {images.length > 1 && <span className="product-card-image-count">{images.length} Bilder</span>}
+          </a>
+          <button type="button" className="card-zoom"
+            ref={(element) => { triggerRefs.current[mainIndex] = element; }}
+            onClick={() => openLightbox(mainIndex)} aria-label={mainImage.alt + " vergrößern"}
+            data-lightbox-open={mainIndex}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/>
+            </svg>
+          </button>
+        </div>
         {lightbox}
       </>
     );
