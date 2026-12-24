@@ -4,6 +4,15 @@ import { test } from "node:test";
 
 const source = (name) => readFile(new URL(`../../${name}`, import.meta.url), "utf8");
 
+test("Modern Boho: Carmaja bleibt auch bei wenig Platz in Kopf- und Fußzeile ungeteilt", async () => {
+  const css = await source("app/boho/theme.css");
+  for (const component of ["site-header", "site-footer"]) {
+    assert.match(await source(`components/${component}.tsx`), /className="v2-brand-primary"/);
+  }
+  assert.match(css, /\.v2-page \.v2-brand-primary\s*\{[^}]*white-space:\s*nowrap/);
+  assert.doesNotMatch(css, /\.v2-brand-primary[^{}]*\{[^}]*(?:overflow-wrap:\s*anywhere|text-wrap:\s*balance)/);
+});
+
 test("Startseitenfoto bleibt ohne Mond- und Kreisornamente; andere Bereiche bleiben dekoriert", async () => {
   const page = await source("app/boho/home.tsx");
   const hero = page.match(/<section className="boho-hero"[^>]*>([\s\S]*?)<\/section>/)?.[1];
