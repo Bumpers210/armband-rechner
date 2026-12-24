@@ -66,7 +66,8 @@ for(const [index,p] of catalog.entries()){
  // Mirror the detail page's slot using the catalog values, not the HTML under test.
  const h=React.createElement;
  const measurements=h('dl',{className:'quick-spec'},
-  h('div',null,h('dt',null,'Armbandumfang'),h('dd',null,p.displaySize)),
+  h('div',null,h('dt',null,'Armbandumfang'),h('dd',null,p.displaySize,' ',
+   h('a',{className:'size-help',href:'/armbandgroesse/'},'Größenhilfe'))),
   h('div',null,h('dt',null,'Perlengröße'),h('dd',null,p.displayPearlSize)));
  const fixture={productId:p.productId,priceMinor:2701+index,currency:'eur',available:true,availableQuantity:4,privateField:'MUST_NOT_LEAK'};
  for(const mode of ['in-stock','out-of-stock','upstream-failure']){

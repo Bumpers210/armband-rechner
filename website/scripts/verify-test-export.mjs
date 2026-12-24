@@ -50,10 +50,12 @@ function escapeHtmlText(value) {
 }
 
 function visibleDescriptionFragments(product) {
+  // Match ProductDescription: the original headline may differ from the catalog title.
+  const descriptionTitle = (product.descriptionTitle ?? product.publicTitle).trim();
   if (product.descriptionDocument) {
     const blocks = [...product.descriptionDocument.blocks];
     const leadingText = blocks[0]?.spans.map((span) => span.text).join("").trim();
-    if (blocks.length > 1 && leadingText === product.publicTitle.trim()) {
+    if (blocks.length > 1 && leadingText === descriptionTitle) {
       blocks.shift();
     }
     return blocks.flatMap((block) => block.spans.map((span) => span.text));
@@ -65,7 +67,7 @@ function visibleDescriptionFragments(product) {
     .split(/\n\s*\n+/)
     .map((paragraph) => paragraph.trim())
     .filter(Boolean);
-  if (paragraphs.length > 1 && paragraphs[0] === product.publicTitle.trim()) {
+  if (paragraphs.length > 1 && paragraphs[0] === descriptionTitle) {
     paragraphs.shift();
   }
   return paragraphs;

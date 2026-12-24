@@ -112,6 +112,7 @@ test('Armband und Set verlinken den zugeordneten sichtbaren Artikel einmal bei d
     const href = `href="/armbaender/${target.slug}/"`;
     const h = harness([product, target]);
     const html = await h.detail(product);
+    assert.match(html, /class="quick-spec".*?href="\/armbandgroesse\/">Größenhilfe<\/a><\/dd>/s);
     assert.equal(h.links.find(link => link.href === `/armbaender/${target.slug}/`)?.prefetch, false, from);
     const guides = html.match(/<ul class="product-guide-links">.*?<\/ul>/s)?.[0];
     assert.ok(guides?.includes(`${href}>${label}</a>`), from);
@@ -138,6 +139,10 @@ test('Neuveröffentlichung mit neuer Version, Text, Bild und Preis bleibt eine A
       const h = harness([product], target);
       const detail = await h.detail(product);
       const card = h.list();
+      for (const markup of [card, detail]) {
+        assert.match(markup, /Größe und Perlen nach Wunsch/);
+        assert.doesNotMatch(visible(markup), /Nach Absprache.*Nach Absprache/);
+      }
       assert.match(detail, /Geänderter Text/);
       assert.match(detail, /Anderes Bild/);
       verifyInquiry(product, card, detail);

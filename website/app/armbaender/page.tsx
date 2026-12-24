@@ -51,7 +51,7 @@ export default function ProductsPage() {
                 products={visibleProducts}
                 showDetailLinks
                 prioritizeFirstImage
-                anchor={firstBraceletSet ? { id: braceletSetsAnchor, slug: firstBraceletSet.slug } : undefined}
+                setsAnchor={firstBraceletSet ? braceletSetsAnchor : undefined}
               />
             )}
           </div>
