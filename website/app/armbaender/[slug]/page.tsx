@@ -197,7 +197,10 @@ export default async function ProductDetailPage({
 
   const measurements = (
     <dl className="quick-spec">
-      <div><dt>Armbandumfang</dt><dd>{product.displaySize}</dd></div>
+      <div>
+        <dt>Armbandumfang</dt>
+        <dd>{product.displaySize} <Link className="size-help" href="/armbandgroesse/" prefetch={false}>Größenhilfe</Link></dd>
+      </div>
       <div><dt>Perlengröße</dt><dd>{product.displayPearlSize}</dd></div>
     </dl>
   );
@@ -258,6 +261,7 @@ export default async function ProductDetailPage({
             {product.custom ? (
               <div className="product-inquiry">
                 <p className="product-inquiry-price">Preis nach Absprache</p>
+                <p>Größe und Perlen nach Wunsch · <Link href="/armbandgroesse/">Größenhilfe</Link></p>
                 <Link className="v2-text-link" href="/kontakt/">Wunscharmband anfragen</Link>
               </div>
             ) : null}
@@ -277,7 +281,6 @@ export default async function ProductDetailPage({
                 {measurements}
               </>
             ) : null}
-            {product.custom && measurements}
             <ProductDescription product={product} />
             <dl className="product-detail-facts">
               <div>
@@ -313,7 +316,6 @@ export default async function ProductDetailPage({
                   </Link>
                 </li>
               ) : null}
-              <li><Link className="v2-text-link" href="/armbandgroesse/">Armbandgröße ermitteln</Link></li>
               <li><Link className="v2-text-link" href="/material-pflege/">Hinweise zu Material &amp; Pflege</Link></li>
             </ul>
           </div>

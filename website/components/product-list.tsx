@@ -11,7 +11,7 @@ type ProductListProps = {
   headingLevel?: "h2" | "h3";
   prioritizeFirstImage?: boolean;
   showDetailLinks?: boolean;
-  anchor?: { id: string; slug: string };
+  setsAnchor?: string;
 };
 
 // Display filters only. Unclassified stones stay visible in the full catalogue.
@@ -46,14 +46,13 @@ export function ProductList({
   headingLevel = "h2",
   prioritizeFirstImage = false,
   showDetailLinks = false,
-  anchor,
+  setsAnchor,
 }: ProductListProps) {
   const Heading = headingLevel;
 
   const cards = products.map((product, index) => (
     <article
       className="product-card"
-      id={anchor?.slug === product.slug ? anchor.id : undefined}
       key={product.sku}
     >
       <ProductImageGallery
@@ -77,6 +76,7 @@ export function ProductList({
             Nicht verfügbar
           </p>
         ) : null}
+        {product.custom ? <p className="custom-sizing">Größe und Perlen nach Wunsch</p> : (
         <dl className="product-facts">
           <div>
             <dt>Materialien</dt>
@@ -99,6 +99,7 @@ export function ProductList({
             <dd>{product.displayPearlSize}</dd>
           </div>
         </dl>
+        )}
         {showDetailLinks && <CatalogDetailLink product={product} />}
       </div>
     </article>
@@ -109,5 +110,5 @@ export function ProductList({
     size: product.displayPearlSize,
     set: product.slug.endsWith("-set"),
   }));
-  return <CatalogGrid facets={facets}>{cards}</CatalogGrid>;
+  return <CatalogGrid facets={facets} setsAnchor={setsAnchor}>{cards}</CatalogGrid>;
 }
