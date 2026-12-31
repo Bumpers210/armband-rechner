@@ -49,5 +49,13 @@ test("Statistikbereich verlangt Apache Basic Auth und private Antwortheader", ()
   assert.match(view, /Seitenaufrufe/);
   assert.match(view, /Herkunft beim Einstieg/);
   assert.match(view, /Soziale Netzwerke/);
-  assert.doesNotMatch(view, /Instagram|Pinterest|Externe Linkklicks/i);
+  for (const channel of ["Instagram", "Pinterest", "Facebook", "TikTok", "WhatsApp"]) {
+    assert.ok(view.includes(`'${channel.toLowerCase()}' => '${channel}'`));
+  }
+  // Kanalnamen gehören nur zur Herkunft. Keine Plattformberichte oder externen Links.
+  const outsideSources = view
+    .replace(/\$sources = \[[\s\S]*?\];/, "")
+    .replace(/<details class="report" id="sources">[\s\S]*?<div class="table-wrap"/, "");
+  assert.doesNotMatch(outsideSources, /Instagram|Pinterest|Facebook|TikTok|WhatsApp/i);
+  assert.doesNotMatch(view, /Externe Linkklicks|Beitragsvergleich|metricool|buffer|href=["']https?:[^"']*(?:instagram|pinterest|facebook|tiktok|whatsapp)/i);
 });
