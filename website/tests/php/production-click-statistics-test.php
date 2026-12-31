@@ -175,9 +175,16 @@ try {
     expect_true(($directPageview['status'] ?? 0) === 204, 'Seitenaufruf ohne Herkunft wurde nicht akzeptiert.');
     $instagramPageview = run_pageview_request($pageviewPath, ['path' => '/kontakt/', 'source' => 'instagram'], $environment);
     expect_true(($instagramPageview['status'] ?? 0) === 204, 'Gueltiger Instagram-Seitenaufruf wurde nicht akzeptiert.');
+    $channels = ['facebook','whatsapp','tiktok','pinterest','marketing','pinterest-link',
+        'facebook-link','instagram-link','whatsapp-link','tiktok-link'];
+    foreach ($channels as $channel) {
+        $request = run_pageview_request($pageviewPath, ['path'=>'/kontakt/','source'=>$channel], $environment);
+        expect_true(($request['status'] ?? 0) === 204, 'Feste Quelle abgelehnt: '.$channel);
+    }
 
     foreach ([
         ['path' => '/statistik/', 'source' => 'google'],
+        ['path' => '/kontakt/', 'source' => 'whatsapp-link-free-text'],
         ['path' => '/kontakt', 'source' => 'google'],
         ['path' => '/kontakt/?campaign=test', 'source' => 'google'],
         ['path' => '/', 'source' => 'unknown-source'],
@@ -232,6 +239,10 @@ try {
     expect_true(($finalStats['days'][(new DateTimeImmutable('today', new DateTimeZone('Europe/Berlin')))->format('Y-m-d')]['pageviews']['/']['sources']['google'] ?? 0) === 1, 'Google-Herkunft fehlt.');
     expect_true(($finalStats['days'][(new DateTimeImmutable('today', new DateTimeZone('Europe/Berlin')))->format('Y-m-d')]['pageviews']['/kontakt/']['sources']['instagram'] ?? 0) === 1, 'Instagram-Herkunft fehlt.');
     expect_true(!contains_personal_statistic_key($finalStats), 'Personenbezogene Statistikfelder vorhanden.');
+    foreach ($channels as $channel) {
+        expect_true(($todayStats['pageviews']['/kontakt/']['sources'][$channel] ?? 0) === 1,
+            'Quelle nicht genau einmal erhalten: '.$channel);
+    }
 
     $source = file_get_contents($hostingRoot . DIRECTORY_SEPARATOR . 'statistik' . DIRECTORY_SEPARATOR . 'index.php');
     $headersSource = $source;

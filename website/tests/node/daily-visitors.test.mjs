@@ -168,6 +168,7 @@ test("compact consent keeps complete policy behind native disclosure and visible
   const ui=readFileSync(new URL("../../components/statistics-consent.tsx",import.meta.url),"utf8");
   assert.match(ui,/Dürfen wir Besuche zählen\?/);
   assert.match(ui,/Mit einem Statistik-Cookie zählen wir deinen Besuch einmal am Tag/);
+  assert.match(ui,/Besucherzahl besser einschätzen\. Freiwillig und jederzeit widerrufbar\./);
   const details=ui.match(/<details className="statistics-consent-details">([\s\S]*?)<\/details>/);
   assert.ok(details, "details are closed by default without an extra consent action");
   assert.match(details[1],/<summary>Mehr erfahren<\/summary>/);

@@ -8,6 +8,8 @@ type EntrySource =
   | "google"
   | "other-search"
   | "instagram"
+  | "facebook" | "tiktok" | "whatsapp" | "marketing"
+  | "instagram-link" | "pinterest-link" | "facebook-link" | "tiktok-link" | "whatsapp-link"
   | "other-social"
   | "pinterest"
   | `pinterest-p0${2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}`
@@ -27,25 +29,32 @@ function classifyEntrySource(referrer: string): EntrySource | undefined {
         || ["carmaja-perlen.de", "stripe.com", "klarna.com"].some((domain) => hostMatches(hostname, domain))) {
       return undefined;
     }
-    // Nur feste Kategorien übertragen. Erst nach Freigabe des erweiterten PHP-Zählers aktivieren.
-    const separatePins = process.env.NEXT_PUBLIC_PIN_SOURCES_ENABLED === "true";
+    // Nur feste Kategorien, auch wenn der Link weitere Parameter enthält.
+    const separate = process.env.NEXT_PUBLIC_PIN_SOURCES_ENABLED === "true";
     const params = new URLSearchParams(window.location.search);
-    const source = params.get("utm_source")?.toLowerCase();
+    const source = params.getAll("utm_source").length === 1 ? params.get("utm_source")?.toLowerCase() : undefined;
     if (source === "pinterest") {
-      if (!separatePins) return "other-social";
+      if (!separate) return "other-social";
       const code = params.get("utm_content")?.toLowerCase();
       if (params.get("utm_medium") === "organic_social"
           && params.get("utm_campaign") === "carmaja_weihnachten_2026"
           && code && /^p0[2-9]$/u.test(code)) {
         return ("pinterest-" + code) as EntrySource;
       }
-      return "pinterest";
+      return "pinterest-link";
     }
-    if (source === "instagram") return "instagram";
+    if (source === "instagram") return separate ? "instagram-link" : "instagram";
+    if (source === "facebook" || source === "tiktok" || source === "whatsapp") {
+      return separate ? `${source}-link` : "other-social";
+    }
+    if (separate && source === "carmaja" && params.getAll("utm_medium").length === 1
+        && ["qr", "print", "email", "campaign"].includes(params.get("utm_medium")?.toLowerCase() ?? "")) {
+      return "marketing";
+    }
     if (source === "google" && params.get("utm_medium") === "organic") return "google";
     if (!hostname) return "direct-unknown";
-    if (["pinterest.com", "pinterest.de", "pin.it"].some((domain) => hostMatches(hostname, domain))) {
-      return separatePins ? "pinterest" : "other-social";
+    if (["pinterest.com", "pinterest.de", "pinterest.at", "pinterest.ch", "pinterest.co.uk", "pin.it"].some((domain) => hostMatches(hostname, domain))) {
+      return separate ? "pinterest" : "other-social";
     }
     if (/(^|\.)google\.(?:[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})$/u.test(hostname)) {
       return "google";
@@ -56,7 +65,10 @@ function classifyEntrySource(referrer: string): EntrySource | undefined {
     if (hostMatches(hostname, "instagram.com")) {
       return "instagram";
     }
-    if (["facebook.com", "tiktok.com", "x.com", "t.co", "linkedin.com"].some((domain) => hostMatches(hostname, domain))) {
+    if (hostMatches(hostname, "facebook.com") || hostMatches(hostname, "fb.me")) return separate ? "facebook" : "other-social";
+    if (hostMatches(hostname, "tiktok.com")) return separate ? "tiktok" : "other-social";
+    if (hostMatches(hostname, "whatsapp.com") || hostMatches(hostname, "wa.me")) return separate ? "whatsapp" : "other-social";
+    if (["x.com", "t.co", "linkedin.com"].some((domain) => hostMatches(hostname, domain))) {
       return "other-social";
     }
 

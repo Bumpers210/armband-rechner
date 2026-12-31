@@ -641,24 +641,38 @@ function cs_rate(?int $part, ?int $whole): string
     return number_format(100 * $part / $whole, 1, ',', '.') . ' %';
 }
 
-// Neue Kategorien vor dem ersten belegten Pinterest-Einstieg nicht als historische Nullen ausgeben.
+// Vor dem Start bleibt die Aufschlüsselung offen. Der Umstellungstag ist ein Teiltag.
+const CS_CHANNEL_START = '2026-12-31';
+const CS_SOCIAL_CHANNELS = ['instagram','pinterest','facebook','tiktok','whatsapp'];
+
+function cs_channel_keys(string $source): array
+{
+    if ($source === 'referral') return ['other-website'];
+    if ($source === 'other-website') return ['other-website','marketing'];
+    if ($source === 'social') {
+        $keys = ['other-social'];
+        foreach (CS_SOCIAL_CHANNELS as $channel) $keys = [...$keys, ...cs_channel_keys($channel)];
+        return $keys;
+    }
+    if (!in_array($source, CS_SOCIAL_CHANNELS, true)) return [$source];
+    $keys = [$source, $source.'-link'];
+    if ($source === 'pinterest') {
+        for ($i=2; $i<=9; ++$i) $keys[] = 'pinterest-p0'.$i;
+    }
+    return $keys;
+}
+
 function cs_entries(array $stats, array $days, string $source, ?string $pinStart = null): ?int
 {
     $sum = null;
+    $keys = cs_channel_keys($source);
     foreach ($days as $day) {
         $bucket = $stats['days'][$day] ?? [];
         if (!isset($bucket['pageviews'])) { continue; }
-        if (str_starts_with($source, 'pinterest') && ($pinStart === null || $day < $pinStart)) { continue; }
-        $count = $source === 'social'
-            ? carmaja_bucket_pageview_source_total($bucket, 'instagram')
-                + carmaja_bucket_pageview_source_total($bucket, 'other-social')
-                + carmaja_bucket_pageview_source_total($bucket, 'pinterest')
-            : carmaja_bucket_pageview_source_total($bucket, $source);
-        if ($source === 'pinterest' || $source === 'social') {
-            for ($i = 2; $i <= 9; ++$i) {
-                $count += carmaja_bucket_pageview_source_total($bucket, 'pinterest-p0' . $i);
-            }
-        }
+        if (str_starts_with($source, 'pinterest') && $day < ($pinStart ?? CS_CHANNEL_START)) continue;
+        if (in_array($source, ['facebook','tiktok','whatsapp','marketing'], true) && $day < CS_CHANNEL_START) continue;
+        $count = 0;
+        foreach ($keys as $key) $count += carmaja_bucket_pageview_source_total($bucket, $key);
         $sum = ($sum ?? 0) + $count;
     }
     return $sum;

@@ -81,6 +81,25 @@ am 28.11.2026 um 23:29 Uhr Berliner Zeit aktiviert. Der aktuelle Betrieb wurde h
 - Hinweise sind Prüfideen. Beispielsweise werden ab 100 Einblendungen und weniger als fünf ausgehenden
   Klicks die verlinkten Motive zur Prüfung vorgeschlagen. Das ist keine statistische Signifikanzgrenze.
 
+### Shop-Einstiege ab 31.12.2026
+
+Der Umstellungstag ist ein Teiltag. Bei Verweisen ohne Kennzeichnung entscheidet die bekannte Domain.
+Für geteilte Links an eine öffentliche Zielseite etwa `?utm_source=whatsapp` anhängen.
+Weitere feste Werte sind `instagram`, `facebook`, `pinterest` und `tiktok`.
+Bei vorhandenen Parametern mit `&` anschließen und jede Quelle nur einmal angeben.
+Für eigene Aktionen gilt `?utm_source=carmaja&utm_medium=qr` mit den zulässigen Medien
+`qr`, `email`, `print` und `campaign`. Diese zählen zusammen als Marketinglinks.
+Keine Namen, Kundendaten oder Einzelkennungen an Links hängen.
+
+Markierte Einstiege sind Teil der Kanalzahl. Das bisherige Feld social bleibt die Summe aller
+sozialen Kanäle. Das bisherige Feld other-website enthält auch eigene Marketinglinks.
+Bericht und Herkunftsblatt zeigen beide Gruppen aufgeschlüsselt. Eine Quelle beschreibt den
+Einstieg und belegt weder einen individuellen Besucher noch eine Bestellung.
+Die PHP-Zulassungsliste muss vor dem statischen Website-Export live sein. Die statische
+Veröffentlichung installiert den separat verwalteten Zähler nicht. Für einen Rückbau zuerst
+die Website auf die bisherige Klassifizierung umstellen und die erweiterten Leseschlüssel
+für bestehende Zähler beibehalten.
+
 ### Privater Import und Veröffentlichung
 
 `scripts/import-statistics-pinterest.php` liest per Standardeingabe einen echten Metricool-Abruf als JSON.

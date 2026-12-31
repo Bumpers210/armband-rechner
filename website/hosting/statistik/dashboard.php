@@ -90,8 +90,10 @@ foreach ($days as $day) {
         'orders' => cs_business($business, [$day], 'orders')['value'],
     ];
 }
-$sources = ['google' => 'Google-Suche', 'social' => 'Soziale Netzwerke',
-    'other-search' => 'Andere Suchmaschinen', 'other-website' => 'Andere verweisende Websites', 'direct-unknown' => 'Ohne erkennbare Herkunft'];
+$sources = ['google' => 'Google', 'instagram' => 'Instagram', 'pinterest' => 'Pinterest',
+    'facebook' => 'Facebook', 'tiktok' => 'TikTok', 'whatsapp' => 'WhatsApp',
+    'other-social' => 'Weitere Netzwerke', 'marketing' => 'Marketinglinks',
+    'other-search' => 'Andere Suchmaschinen', 'referral' => 'Andere Websites', 'direct-unknown' => 'Direkt oder unbekannt'];
 $availabilityLabels = ['available' => 'Kaufbar', 'unavailable' => 'Aktuell nicht verfügbar', 'disabled' => 'Verkauf deaktiviert', 'unpublished' => 'Nicht veröffentlicht'];
 $timelineChart = array_slice($daily, -90);
 $visitorDays = array_keys($visitorData['days']);
@@ -452,6 +454,9 @@ $recorded = cs_all_product_views($stats, $days);
 
 
 <details class="report" id="sources"><summary>Woher kommen die Aufrufe?</summary>
+  <p class="note">Soziale Netzwerke werden seit dem 31.12.2026 einzeln ausgewiesen. Der erste Tag ist unvollständig.
+    Ältere Werte für Instagram bleiben erhalten. Markierte Links zählen einmal zur jeweiligen Quelle.
+    Ohne erkennbare Herkunft kann auch ein geteilter Link als direkt oder unbekannt erscheinen.</p>
   <p class="note">Einstiege beim Laden einer Seite. Ein erneuter Aufruf kann erneut zählen.
     Besuche, Warenkorbaktionen, Käufe, Warenumsatz und Kaufquote je Quelle sind nicht erfasst.</p>
   <div class="table-wrap" tabindex="0" role="region" aria-label="Herkunft und Einstiege auf Armbandseiten">
