@@ -137,6 +137,8 @@ try {
                 $clean['pageviews'][$route] = ['views' => $row['views'], 'sources' => []];
                 foreach ($row['sources'] ?? [] as $source => $count) {
                     if (!in_array($source, ['google', 'other-search', 'instagram', 'other-social',
+                    'facebook', 'tiktok', 'whatsapp', 'marketing',
+                    'instagram-link', 'pinterest-link', 'facebook-link', 'tiktok-link', 'whatsapp-link',
                     'pinterest', 'pinterest-p02', 'pinterest-p03', 'pinterest-p04', 'pinterest-p05',
                     'pinterest-p06', 'pinterest-p07', 'pinterest-p08', 'pinterest-p09', 'direct-unknown', 'other-website'], true)
                         || !is_int($count) || $count < 0) { throw new RuntimeException('website_source_invalid'); }

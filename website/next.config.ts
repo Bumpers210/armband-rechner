@@ -47,6 +47,7 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: true,
   env: {
+    NEXT_PUBLIC_PIN_SOURCES_ENABLED: siteTarget === "production" && process.env.NEXT_PUBLIC_PIN_SOURCES_ENABLED !== "false" ? "true" : "false",
     CARMAJA_SITE_TARGET: siteTarget,
     CARMAJA_SITE_URL: configuredSiteUrl,
     CARMAJA_SHOP_API_ORIGIN: configuredShopApiOrigin,

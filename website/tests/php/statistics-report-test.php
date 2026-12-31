@@ -272,6 +272,19 @@ $combined['days']['2026-11-01']['pageviews']['/'] = ['views'=>4, 'sources'=>['ot
 check(cs_entries($combined, array_keys($combined['days']), 'social') === 5, 'Soziale Einstiege einschließlich Kampagnen nur einmal zählen');
 check(cs_entries($pinStats, ['2026-11-01'], 'social') === 0, 'Gemessener Tag ohne soziale Einstiege');
 check(cs_entries($combined, ['2026-11-03'], 'social') === null, 'Fehlenden Tag weiterhin offen lassen');
+$newDay = '2027-01-01';
+$codes = ['instagram','instagram-link','pinterest','pinterest-link','pinterest-p03','facebook',
+    'facebook-link','tiktok','tiktok-link','whatsapp','whatsapp-link','other-social','marketing','other-website'];
+$newSources = ['days'=>[$newDay=>['pageviews'=>['/'=>['views'=>14,'sources'=>array_fill_keys($codes,1)]]]]];
+check(cs_entries($newSources, [$newDay], 'social') === 12, 'Keine doppelten sozialen Einstiege');
+check(cs_entries($newSources, [$newDay], 'other-website') === 2, 'Bestehender Export enthält Marketing');
+check(cs_entries($newSources, [$newDay], 'referral') === 1, 'Verweise ohne Marketing');
+foreach (CS_SOCIAL_CHANNELS as $channel) {
+    check(cs_entries($newSources, [$newDay], $channel) === ($channel === 'pinterest' ? 3 : 2), 'Markierung für '.$channel);
+}
+foreach (['facebook','tiktok','whatsapp','pinterest','marketing'] as $channel) {
+    check(cs_entries($combined, ['2026-11-01'], $channel) === null, 'Keine historische Null für '.$channel);
+}
 $periodPost = [...$post, 'metrics'=>['window'=>'period','from'=>'2026-10-22','to'=>'2026-11-18','impressions'=>17,'outboundClicks'=>0]];
 $import = ['data'=>['posts'=>[$periodPost,$periodPost]]];
 $matched = cs_posts($import,$period,'period');
@@ -336,7 +349,10 @@ $_GET = ['period'=>'7', 'postWindow'=>'lifetime', 'sort'=>'postCount'];
 ob_start();
 require dirname(__DIR__, 2) . '/hosting/statistik/dashboard.php';
 $html = ob_get_clean();
-check(!preg_match('/instagram|pinterest|metricool|buffer|postWindow|postCount|#posts|Beitragsvergleich/i', $html), 'Keine Plattformberichte oder Links in der Statistik');
+check(!preg_match('/metricool|buffer|postWindow|postCount|#posts|Beitragsvergleich|href="https?:\/\/[^"]*(instagram|pinterest)/i', $html), 'Keine Plattformberichte oder Links in der Statistik');
+foreach (['Instagram','Pinterest','Facebook','TikTok','WhatsApp','Marketinglinks'] as $title) {
+    check(str_contains($html, '<th scope="row">'.$title.'</th>'), 'Herkunft sichtbar: '.$title);
+}
 check(substr_count($html, 'name="trend"') === 3 && str_contains($html, 'id="trend-products"')
     && str_contains($html, 'id="trend-views"') && str_contains($html, 'id="trend-orders"'), 'Tagesverlauf enthält genau die drei Shopkurven');
 check(str_contains($html, 'Soziale Netzwerke') && str_contains($html, 'id="google"')

@@ -72,7 +72,7 @@ export function StatisticsConsent() {
         <div className="statistics-consent-copy">
           <h2 id="statistics-consent-heading" ref={heading} tabIndex={-1}>Dürfen wir Besuche zählen?</h2>
           {policy.status !== "approved" && <p className="statistics-consent-draft">{policy.status === "approved_pending_operations" ? "Lokale Testvorschau – Datenschutzfreigabe bestätigt, technische Aktivierung noch gesperrt." : "Lokale Testvorschau – Datenschutzfreigabe ausstehend."}</p>}
-          <p>Mit einem Statistik-Cookie zählen wir deinen Besuch einmal am Tag. Freiwillig, ohne Werbung oder Profile. Jederzeit änderbar.</p>
+          <p>Mit einem Statistik-Cookie zählen wir deinen Besuch einmal am Tag, auch wenn du dir mehrere Armbänder ansiehst. So können wir die Besucherzahl besser einschätzen. Freiwillig und jederzeit widerrufbar.</p>
         </div>
         <div className="statistics-consent-actions">
           <button type="button" aria-label="Statistik erlauben" onClick={() => choose("allow")}>Erlauben</button>
