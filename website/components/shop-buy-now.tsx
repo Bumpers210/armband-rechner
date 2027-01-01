@@ -10,8 +10,9 @@ import { readShopJson } from "@/lib/shop-read.mjs";
 import { offerBoxId, offerSchemaId, offerSeedId, readOfferBootstrap, validatedLiveProduct, withLiveOffer,
   type LiveProduct } from "@/lib/live-product-offer.mjs";
 
-export function ShopBuyNow({ productId, structuredProduct, offerPolicies, measurements, children }: {
+export function ShopBuyNow({ productId, structuredProduct, offerPolicies, measurements, children, compactPurchase }: {
   productId: string;
+  compactPurchase?: boolean;
   structuredProduct?: ProductStructuredData;
   offerPolicies?: MerchantOfferPolicies;
   measurements?: ReactNode;
@@ -25,7 +26,7 @@ export function ShopBuyNow({ productId, structuredProduct, offerPolicies, measur
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [quantity, setQuantity] = useState(1);
-  const [message, setMessage] = useState("");
+  const [result, setResult] = useState<"added" | { error: string } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     void (async () => {
@@ -45,6 +46,7 @@ export function ShopBuyNow({ productId, structuredProduct, offerPolicies, measur
   }, [productId, loadAttempt]);
   async function add(): Promise<void> {
     setBusy(true);
+    if (compactPurchase) setResult(null);
     try {
       await shopContext();
       const cart = await readCart();
@@ -53,10 +55,17 @@ export function ShopBuyNow({ productId, structuredProduct, offerPolicies, measur
       if (existing) existing.quantity += quantity;
       else items.push({productId, quantity});
       await replaceCart(cart, items);
-      setMessage("Im Warenkorb. Die Menge wird erst beim Checkout reserviert.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Bitte erneut versuchen."); }
-    finally { setBusy(false); }
+      setResult("added");
+    } catch (error) {
+      setResult({ error: error instanceof Error ? error.message : "Bitte erneut versuchen." });
+    } finally { setBusy(false); }
   }
+  function changeQuantity(next: number) {
+    if (compactPurchase) setResult(null);
+    setQuantity(next);
+  }
+  const message = result === "added" ? "Im Warenkorb. Die Menge wird erst beim Checkout reserviert." : result?.error;
+  const showCartLink = compactPurchase && result === "added";
   const displayOffer = product ?? serverOffer?.product ?? null;
   const max = Math.min(CART_MAX_QUANTITY, product?.availableQuantity ?? 0);
   const unavailable = busy || loadFailed || !product?.available;
@@ -84,16 +93,22 @@ export function ShopBuyNow({ productId, structuredProduct, offerPolicies, measur
     {measurements}
     <div className="quantity-picker" role="group" aria-label="Menge">
       <button type="button" aria-label="Ein Stück weniger" disabled={unavailable || quantity <= 1}
-        onClick={() => setQuantity(quantity - 1)}>−</button>
+        onClick={() => changeQuantity(quantity - 1)}>−</button>
       <output aria-label="Menge">{quantity}</output>
       <button type="button" aria-label="Ein Stück mehr" disabled={unavailable || quantity >= max}
-        onClick={() => setQuantity(quantity + 1)}>+</button>
+        onClick={() => changeQuantity(quantity + 1)}>+</button>
     </div>
-    {message ? <p>{message}</p> : null}
+    {!compactPurchase && message ? <p>{message}</p> : null}
     <button className="shop-buy-button" type="button" disabled={busy || loadFailed || !product?.available || !Number.isInteger(quantity) || quantity < 1 || quantity > CART_MAX_QUANTITY || quantity > product.availableQuantity}
       onClick={() => void add()}>{busy ? "Wird hinzugefügt …" : "In den Warenkorb"}</button>
+    {showCartLink ? (
+      <div className="cart-added">
+        <p>Hinzugefügt. <Link href="/warenkorb/" prefetch={false}>Zum Warenkorb</Link></p>
+        <p>Die Menge wird erst beim Checkout reserviert.</p>
+      </div>
+    ) : compactPurchase && message ? <p role="alert">{message}</p> : null}
     {children}
     <p>{CART_QUANTITY_NOTICE}</p>
-    <p><Link href="/warenkorb/">Warenkorb ansehen</Link></p>
+    {!showCartLink && <p><Link href="/warenkorb/">Warenkorb ansehen</Link></p>}
   </section>;
 }

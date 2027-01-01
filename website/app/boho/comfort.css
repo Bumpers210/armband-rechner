@@ -157,6 +157,23 @@ html[data-design="modern-boho"] {
     color: var(--clay);
   }
   .v2-page .shop-buy-now > p { margin: 0; line-height: 1.5; font-size: .9rem; }
+  .cart-added {
+    background: var(--peach);
+    color: var(--ink);
+    padding: 0 .75rem .5rem;
+    border-radius: .75rem;
+  }
+  .cart-added p { margin: 0; font-size: .9rem; line-height: 1.45; }
+  .cart-added p:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .75rem; }
+  .cart-added a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--clay);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
   .v2-page .quantity-picker {
     display: inline-flex;
     width: fit-content;
@@ -270,6 +287,39 @@ html[data-design="modern-boho"] {
       grid-column: 2;
       padding-inline: .5rem;
       font-size: 1rem;
+    }
+  }
+  @media (min-width: 20rem) and (max-width: 21.99rem) {
+    [data-compact-purchase] .shop-buy-now {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+    }
+    [data-compact-purchase] .shop-buy-now > * { grid-column: 1 / -1; }
+    [data-compact-purchase] .shop-buy-now .quantity-picker { grid-column: 1; }
+    .v2-page [data-compact-purchase] .quantity-picker output { width: 1.7rem; }
+    .v2-page [data-compact-purchase] .shop-buy-now .shop-buy-button {
+      grid-column: 2;
+      padding-inline: .25rem;
+      font-size: 1rem;
+    }
+  }
+  @media (max-width: 23.4rem) {
+    /* Keep the two navigation links and leave the repeated name to the H1. */
+    .product-detail-main:has([data-compact-purchase]) .product-breadcrumbs li:last-child {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+  }
+  @media (max-width: 27rem) and (max-height: 54rem) {
+    /* Keep all three alternative photos reachable beside the main photo. */
+    [data-compact-purchase] .product-detail-gallery:has(.product-detail-thumb-trigger:nth-child(3):last-child) {
+      grid-template-columns: minmax(0, 1fr) clamp(3rem, 10svh, 4.25rem);
+      align-items: center;
+      .product-detail-image-trigger { max-height: max(12rem, 34svh); }
+      .product-detail-thumbs { grid-template-columns: 1fr; }
     }
   }
   @media (max-width: 47.99rem) and (max-height: 700px) {
