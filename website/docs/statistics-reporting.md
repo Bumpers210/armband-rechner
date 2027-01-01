@@ -160,8 +160,9 @@ Zahlungsseiten. „Armband in den Warenkorb gelegt“ zählt bestätigte Änderu
 mindestens eine Artikelmenge erhöhen. Mehrere Einheiten in einer Änderung
 zählen einmal. Wiederholungen derselben erfolgreichen Anfrage, reine
 Verringerungen, Leeren und Ablehnungen erhöhen den Zähler nicht. Für die
-Diagnose zählen Versions- und Schlüsselkonflikte, Mengenlimit und ungültige
-Warenkorbdaten separat je abgelehnter Anfrage. Diese Hilfszahl kann bei
+Diagnose zählen Versions- und Schlüsselkonflikte separat je abgelehnter Anfrage.
+Ungültige Eingaben und Überschreitungen des Mengenlimits werden bereits vor
+dem Datenbankzugriff abgewiesen und bleiben ungezählt. Diese Hilfszahl kann bei
 Statistikausfall unvollständig sein. Ein gespeicherter Warenkorb belegt
 weder die Kaufbarkeit noch eine eindeutige Person. „Herkunft pro Tag“ zeigt
 die bereits tagesweise gespeicherten Einstiege je Kanal, neueste Tage zuerst.

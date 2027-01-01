@@ -246,8 +246,8 @@ final class CarmajaCartCommerce extends CarmajaCommercePdo
         try {
             return $this->persistCart($owner, $body, $key);
         } catch (CarmajaCommerceException $error) {
-            // Count rejected requests separately. No session, product or request key is retained.
-            if (in_array($error->errorCode, ['cart_version_conflict', 'idempotency_conflict', 'cart_quantity_limit', 'cart_invalid'], true)) {
+            // Only conflicts reached persistence. Malformed or oversized requests must never access the database.
+            if (in_array($error->errorCode, ['cart_version_conflict', 'idempotency_conflict'], true)) {
                 try {
                     $this->execute("INSERT INTO cart_addition_hours (utc_hour, additions, unclassified, rejected)
                         SELECT DATE_FORMAT(UTC_TIMESTAMP(), '%Y-%m-%d %H:00:00'), 0, 0, 1 FROM schema_migrations

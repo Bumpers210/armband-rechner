@@ -438,9 +438,9 @@ $recorded = cs_all_product_views($stats, $days);
   <?php if (isset($business['data']['cartAdditionsSince'])): ?>
   <p class="note">Warenkorb ab <?= cs_escape($business['data']['cartAdditionsSince']) ?> · Jede gespeicherte Änderung,
     bei der mindestens eine Artikelmenge steigt, zählt einmal. Auch Mengenänderungen im Warenkorb zählen dazu.</p>
-  <p class="note">Separat erfasste Ablehnungen wegen Mengenlimit, ungültiger Eingabe oder Konflikt ·
+  <p class="note">Separat erfasste Ablehnungen wegen Versions- oder Schlüsselkonflikt ·
     <?= cs_escape(cs_value($cartRejections)) ?><?= $cartRejections['value'] !== null && $cartRejections['status'] !== 'ok' ? ' (Teilsumme)' : '' ?>.
-    Gezählt werden abgelehnte Anfragen, auch bei erneutem Versuch.</p>
+    Jeder Konflikt zählt einmal je Anfrage. Ungültige Eingaben und Überschreitungen des Mengenlimits bleiben ungezählt.</p>
   <?php elseif (!empty($business['data']['cartAdditionsUnavailable'])): ?>
   <p class="note">Die Warenkorbzahlen sind vorübergehend nicht verfügbar.</p>
   <?php endif; ?>

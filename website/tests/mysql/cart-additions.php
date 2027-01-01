@@ -36,7 +36,8 @@ function checkCartAdditionLifecycle(PDO $db): void
         $shop->replaceCart($owner, $op(3, 1), 'fixture-reduce');
         $shop->replaceCart($owner, $op(4, 0), 'fixture-clear');
         $check((int) $db->query("SELECT SUM(JSON_EXTRACT(result,'$.cartAddition')) FROM cart_operations")->fetchColumn() === 2, 'Expected exactly two committed increases');
-        $check((int) $db->query('SELECT SUM(rejected) FROM cart_addition_hours')->fetchColumn() === 3, 'Three separate rejections');
+        $check((int) $db->query('SELECT SUM(rejected) FROM cart_addition_hours')->fetchColumn() === 2,
+            'Only key and version conflicts recorded, oversized request causes no write');
         $db->exec('SAVEPOINT multi_item');
         $secondId = 'cart-addition-second';
         $shop->projectCollectionProduct(array_replace($product, ['productId'=>$secondId, 'sourceHash'=>hash('sha256',$secondId)]),
