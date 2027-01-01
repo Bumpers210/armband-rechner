@@ -5,6 +5,7 @@ export type PresentedProduct<T extends PublicProductV2> = (
   | (Omit<T, "priceMinor" | "currency" | "salesEnabled"> & { custom: true; salesEnabled: false })
 ) & {
   descriptionTitle?: string;
+  catalogLinkText?: string;
   detailTitle?: string;
   seoTitle?: string;
   metaDescription?: string;
