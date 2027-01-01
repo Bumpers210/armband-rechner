@@ -195,6 +195,7 @@ export default async function ProductDetailPage({
     notFound();
   }
 
+  const compactPurchase = product.sku === "CP-2026-0010" || product.sku === "CP-2026-0019";
   const measurements = (
     <dl className="quick-spec">
       <div>
@@ -245,6 +246,7 @@ export default async function ProductDetailPage({
         </nav>
         <article
           className="content-shell product-detail"
+          data-compact-purchase={compactPurchase || undefined}
           data-product-id={product.productId}
           data-product-version={product.productVersion}
         >
@@ -267,7 +269,8 @@ export default async function ProductDetailPage({
             ) : null}
             {!product.custom && product.salesEnabled ? (
               <ShopBuyNow key={product.productId} productId={product.productId} structuredProduct={structuredProduct}
-                measurements={measurements} offerPolicies={structuredProduct ? merchantOfferPolicies() : undefined}>
+                compactPurchase={compactPurchase} measurements={measurements}
+                offerPolicies={structuredProduct ? merchantOfferPolicies() : undefined}>
                 <ProductShippingSummary />
               </ShopBuyNow>
             ) : null}

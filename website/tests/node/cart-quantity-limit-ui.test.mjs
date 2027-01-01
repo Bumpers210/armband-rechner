@@ -4,6 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { readShopJson } from '../../lib/shop-read.mjs';
+import * as offers from '../../lib/live-product-offer.mjs';
 
 // Execute the actual client/components with artificial replies, without a
 // browser login, network, Stripe, test product or database access.
@@ -25,7 +26,9 @@ function harness(quantities = [6, 4], rejectPut = false, productPreviews = []) {
       cart = { ...cart, items: JSON.parse(options.body).items, cartVersion: cart.cartVersion + 1 };
     }
     if (url.endsWith('/cart')) return response({ cart });
-    if (url.includes('/products/')) return response({ product: { priceMinor: 2800, available: true, availableQuantity: 50 } });
+    if (url.includes('/products/')) return response({ product: {
+      productId: url.split('/').at(-1), currency: 'eur', priceMinor: 2800, available: true, availableQuantity: 50,
+    } });
     throw new Error('Unexpected network action');
   };
  function load(file) {
@@ -36,13 +39,15 @@ function harness(quantities = [6, 4], rejectPut = false, productPreviews = []) {
     const jsx = (type, props) => ({ type, props });
     vm.runInNewContext(code, { module: testModule, exports: testModule.exports, fetch, process: { env: { CARMAJA_SITE_TARGET: 'test' } },
       window: { dispatchEvent() {}, location: { assign: url => redirects.push(url) } },
-      crypto: { randomUUID: () => 'artificial-idempotency' }, Event: class {},
+      crypto: { randomUUID: () => 'artificial-idempotency' }, Event: class {}, AbortController, Error,
       require(name) {
         if (name === 'react') return react;
         if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
         if (name === 'next/link') return { default: 'a' };
         if (name === 'next/image') return { default: 'img' };
         if (name === '@/lib/cart-client') return client;
+        if (name === '@/lib/live-product-offer.mjs') return offers;
+        if (name === '@/components/json-ld') return { JsonLd: 'script' };
         if (name === '@/lib/shop-read.mjs') return { readShopJson: (url, options) => readShopJson(url, {...options, fetchImpl: fetch}) };
         throw new Error('Unexpected import');
       },
@@ -52,6 +57,14 @@ function harness(quantities = [6, 4], rejectPut = false, productPreviews = []) {
   const client = load('lib/cart-client.ts');
   const component = load('components/shop-cart.tsx');
   return { client, calls, redirects, states, get cart() { return cart; },
+    mountBuy(compactPurchase) {
+      const { ShopBuyNow } = load('components/shop-buy-now.tsx');
+      const render = () => { cursor = 0; return ShopBuyNow({ productId: 'product-0001', compactPurchase }); };
+      react.useEffect = effect => effect();
+      assert.equal(button(render(), 'In den Warenkorb').props.disabled, true);
+      react.useEffect = () => {};
+      return render;
+    },
     render() { cursor = 0; return component.ShopCart({ productPreviews }); },
   };
 }
@@ -68,6 +81,33 @@ function text(node) {
 const button = (tree, label) => nodes(tree, node => node.type === 'button' && text(node) === label)[0];
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const loadCart = async h => { button(h.render(), 'Neu laden').props.onClick(); await tick(); return h.render(); };
+
+test('Kompakter Kaufbereich zeigt den direkten Warenkorblink nur nach bestätigtem Hinzufügen', async () => {
+  for (const [compact, reject] of [[true, false], [true, true], [false, false]]) {
+    const h = harness([], reject);
+    const render = h.mountBuy(compact);
+    await tick();
+    const buy = button(render(), 'In den Warenkorb');
+    assert.equal(buy.props.disabled, false);
+    buy.props.onClick();
+    assert.doesNotMatch(text(render()), /Hinzugefügt\./);
+    await tick();
+    const tree = render();
+    const links = nodes(tree, node => node.props?.href === '/warenkorb/');
+    assert.equal(links.length, 1);
+    assert.equal(text(links[0]), compact && !reject ? 'Zum Warenkorb' : 'Warenkorb ansehen');
+    assert.equal(h.calls.filter(call => call.method === 'PUT').length, 1);
+    if (reject) assert.match(text(tree), /Gesamtmenge reduzieren/);
+    else assert.match(text(tree), /erst beim Checkout reserviert/);
+    if (compact) {
+      const controls = tree.props.children.filter(Boolean);
+      const picker = controls.findIndex(node => node.props?.className === 'quantity-picker');
+      assert.equal(controls[picker + 1], button(tree, 'In den Warenkorb'));
+      button(tree, '+').props.onClick();
+      assert.doesNotMatch(text(render()), /Hinzugefügt\.|Zum Warenkorb|Gesamtmenge reduzieren/);
+    }
+  }
+});
 
 test('Browser und Server verwenden dieselbe Gesamtmengengrenze von zehn', () => {
   const h = harness();
