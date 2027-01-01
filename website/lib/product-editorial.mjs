@@ -33,6 +33,7 @@ function applyReviewedCopy(product) {
   return {
     ...product,
     publicTitle: entry.title,
+    catalogLinkText: entry.catalogLinkText,
     detailTitle: entry.detailTitle,
     seoTitle: entry.seoTitle,
     metaDescription: entry.metaDescription,

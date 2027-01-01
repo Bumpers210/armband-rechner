@@ -68,7 +68,8 @@ function harness(products, target = 'production') {
   return {
     load,
     links,
-    list: () => renderToStaticMarkup(React.createElement(load('@/components/product-list').ProductList, { products })),
+    list: (showDetailLinks = false) => renderToStaticMarkup(React.createElement(
+      load('@/components/product-list').ProductList, { products, showDetailLinks })),
     detail: async product => renderToStaticMarkup(await load('@/app/armbaender/[slug]/page').default({ params: Promise.resolve({ slug: product.slug }) })),
   };
 }
@@ -94,6 +95,17 @@ test('Set-Detailtitel und Metadaten stimmen überein und lassen Originaltext und
   assert.ok(html.includes('<div class="product-lede"><p>Unveränderter Originaltext.</p><p>Zweiter Absatz.</p></div>'));
   assert.match(visible(h.list()), /Teststein Set/);
   assert.doesNotMatch(visible(h.list()), /Teststein-Armband-Set/);
+});
+
+test('Redaktioneller Linktext gilt nur im Katalog und fällt sonst auf den Produktnamen zurück', async () => {
+  const product = { ...fixture, catalogLinkText: 'Testarmband mit matten Perlen' };
+  const other = { ...fixture, sku: 'CP-2099-0002', slug: 'test-set', publicTitle: 'Teststein Set' };
+  const h = harness([product, other]);
+  const catalog = h.list(true);
+  assert.ok(catalog.includes(`href="/armbaender/${product.slug}/">${product.catalogLinkText}</a>`));
+  assert.ok(catalog.includes(`href="/armbaender/${other.slug}/">${other.publicTitle}</a>`));
+  assert.ok(h.list().includes(`href="/armbaender/${product.slug}/">${product.publicTitle}</a>`));
+  assert.ok((await h.detail(product)).includes(`<h1>${product.publicTitle}</h1>`));
 });
 
 test('Armband und Set verlinken den zugeordneten sichtbaren Artikel einmal bei der Größenhilfe', async () => {

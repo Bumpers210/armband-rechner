@@ -65,7 +65,7 @@ export function ProductList({
       <div className="product-card-copy">
         <Heading>
           <Link href={`/armbaender/${product.slug}/`} prefetch={false}>
-            {product.publicTitle}
+            {showDetailLinks ? product.catalogLinkText ?? product.publicTitle : product.publicTitle}
           </Link>
         </Heading>
         <p className="product-card-price">
