@@ -175,7 +175,8 @@ CREATE TABLE checkout_items(checkout_id,product_id);
 CREATE TABLE checkout_sagas(checkout_id,created_at);
 CREATE TABLE commerce_products(product_id,name,public_snapshot,sales_enabled);
 CREATE TABLE commerce_inventory(product_id,on_hand,quantity_confirmed);
-CREATE TABLE reservations(product_id,quantity,blocks_stock);');
+CREATE TABLE reservations(product_id,quantity,blocks_stock);
+CREATE TABLE schema_migrations(migration_id,applied_at);');
 $pdo->exec("INSERT INTO orders VALUES('o','confirmed','2026-11-17 00:00:00','p','{\"amountMinor\":270}');
 INSERT INTO payments VALUES('p','c','o','succeeded','verified','cs_test_db',1270,'eur');
 INSERT INTO order_items VALUES('o',1,'prod',1,1000,'eur');
@@ -185,11 +186,36 @@ INSERT INTO commerce_inventory VALUES('prod',3,1);
 INSERT INTO reservations VALUES('prod',1,1);");
 $before=$pdo->query('SELECT * FROM commerce_inventory')->fetchAll();
 $projection=carmaja_statistics_projection($pdo,$options,$now);
+check(!isset($projection['cartAdditionsSince']), 'Frühere Datenbank ohne Warenkorbmessung');
 check($projection['days']['2026-11-17']['orders']===1,'SQL-Projektion liest echte Tabellenverträge');
 check($projection['catalog'][0]['availability']==='available','Verfügbarkeit aus Commerce minus Reservierungen');
 check($before===$pdo->query('SELECT * FROM commerce_inventory')->fetchAll(),'Export verändert keinen Bestand');
 rejects(fn()=>$pdo->exec('UPDATE commerce_inventory SET on_hand=0'),'Leseschutz verhindert Mutationen');
 rejects(fn()=>carmaja_statistics_projection($pdo,[...$options,'environment'=>'live'],$now),'Testdatenbank kann nicht Live-Quelle werden');
+
+$pdo->exec('PRAGMA query_only=OFF');
+$pdo->exec("INSERT INTO schema_migrations VALUES('commerce-v3-cart-additions','2026-10-22 22:30:00');
+    CREATE TABLE cart_addition_hours(utc_hour,additions,unclassified,rejected);
+    CREATE TABLE cart_operations(created_at,result);
+    INSERT INTO cart_addition_hours VALUES('2026-10-24 23:00:00',2,0,1),('2026-10-25 01:00:00',1,0,2);
+    INSERT INTO cart_operations VALUES('2026-10-25 00:30:00','{\"cartAddition\":1}'),
+        ('2026-10-25 01:45:00','{\"cartAddition\":0}'),('2026-10-25 23:00:00','{}');");
+$measured = carmaja_statistics_projection($pdo,$options,$now);
+check($measured['cartAdditionsSince'] === '2026-10-24' && !isset($measured['days']['2026-10-23']['cartAdditions']),
+    'Erster vollständiger Berliner Tag und keine historischen Nullen');
+check($measured['days']['2026-10-24']['cartAdditions'] === 0 && $measured['days']['2026-10-25']['cartAdditions'] === 4,
+    'Aktive und archivierte Änderungen zählen zusammen, auch am 25-Stunden-Tag');
+check($measured['days']['2026-10-26']['cartAdditions'] === null, 'Unbekannte ältere Operation verhindert falsche Null');
+check($measured['days']['2026-10-25']['cartRejections'] === 3, 'Ablehnungen separat, ohne die Hinzufügungen zu erhöhen');
+check(cs_business(['data'=>$measured,'status'=>'ok'], ['2026-10-23','2026-10-24'], 'cartAdditions') ===
+    ['value'=>null,'status'=>'partial'], 'Kein scheinbarer Nullwert bei gemischter Abdeckung');
+check(cs_business(['data'=>$measured,'status'=>'ok'], ['2026-10-25','2026-10-26'], 'cartAdditions') ===
+    ['value'=>4,'status'=>'partial'], 'Unvollständiger Zeitraum gekennzeichnet');
+$pdo->exec('PRAGMA query_only=OFF');
+$pdo->exec('DROP TABLE cart_addition_hours');
+$withoutCart = carmaja_statistics_projection($pdo,$options,$now);
+check($withoutCart['cartAdditionsUnavailable'] && !isset($withoutCart['days']['2026-10-25']['cartAdditions'])
+    && $withoutCart['days']['2026-11-17']['orders'] === 1, 'Bei Statistikfehler bleiben Bestellzahlen verfügbar');
 
 $temporary=sys_get_temp_dir().'/carmaja-statistics-'.bin2hex(random_bytes(6));
 mkdir($temporary);mkdir($temporary.'/web');
@@ -346,9 +372,26 @@ try {
     check(cs_snapshot_file($socialTemp,'social-daily')['status'] === 'error', 'Keine Werte eines anderen Kontos');
 } finally { unlink($socialTemp); }
 $_GET = ['period'=>'7', 'postWindow'=>'lifetime', 'sort'=>'postCount'];
-ob_start();
-require dirname(__DIR__, 2) . '/hosting/statistik/dashboard.php';
-$html = ob_get_clean();
+$dashboardPeriod = cs_period($_GET);
+$fixtureDays = cs_days($dashboardPeriod['start'], $dashboardPeriod['end']);
+$fixture = [...$liveProtocol, 'operatorTestFilterConfirmed'=>true];
+$fixture['cartAdditionsSince'] = $fixtureDays[1];
+$fixture['days'] = array_fill_keys(array_slice($fixtureDays, 1), ['cartAdditions'=>0, 'cartRejections'=>0]);
+$fixture['days'][$fixtureDays[1]] = $measured['days']['2026-10-25'];
+$dashboardFile = tempnam(sys_get_temp_dir(), 'cart-report-');
+try {
+    file_put_contents($dashboardFile, json_encode($fixture, JSON_THROW_ON_ERROR));
+    putenv('CARMAJA_STATS_COMMERCE_FILE='.$dashboardFile);
+    ob_start();
+    require dirname(__DIR__, 2) . '/hosting/statistik/dashboard.php';
+    $html = ob_get_clean();
+} finally {
+    putenv('CARMAJA_STATS_COMMERCE_FILE');
+    unlink($dashboardFile);
+}
+check(str_contains($html, 'Armband in den Warenkorb gelegt</dt><dd>4 (Teilsumme)</dd>')
+    && str_contains($html, '3 (Teilsumme).') && str_contains($html, 'Warenkorb ab '.$fixtureDays[1]),
+    'Kaufweg zeigt Teilsummen für Hinzufügungen und Ablehnungen sowie Messbeginn');
 check(!preg_match('/metricool|buffer|postWindow|postCount|#posts|Beitragsvergleich|href="https?:\/\/[^"]*(instagram|pinterest)/i', $html), 'Keine Plattformberichte oder Links in der Statistik');
 foreach (['Instagram','Pinterest','Facebook','TikTok','WhatsApp','Marketinglinks'] as $title) {
     check(str_contains($html, '<th scope="row">'.$title.'</th>'), 'Herkunft sichtbar: '.$title);

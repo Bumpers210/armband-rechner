@@ -69,9 +69,48 @@ final class CarmajaCartCommerce extends CarmajaCommercePdo
     {
         // Never remove reservations, payments, or order evidence through session cleanup.
         $this->execute('DELETE FROM cart_quotes WHERE expires_at < UTC_TIMESTAMP(6) LIMIT 500');
-        $this->execute('DELETE FROM cart_operations WHERE created_at < UTC_TIMESTAMP(6) - INTERVAL 24 HOUR LIMIT 500');
+        try {
+            if ($this->row("SELECT 1 FROM schema_migrations WHERE migration_id='commerce-v3-cart-additions'") === null) {
+                $this->execute('DELETE FROM cart_operations WHERE created_at < UTC_TIMESTAMP(6) - INTERVAL 24 HOUR LIMIT 500');
+            } else {
+                $this->archiveExpiredCartOperations();
+            }
+        } catch (PDOException $error) {
+            if ($this->pdo->inTransaction()) { throw $error; }
+            // Retry on the next run. Payment reconciliation can proceed.
+            error_log('Carmaja: Warenkorbstatistik konnte abgelaufene Vorgänge nicht zusammenfassen.');
+        }
         $this->execute('DELETE FROM cart_rate_limits WHERE minute_slot < ? LIMIT 500', [intdiv(time(), 60) - 5]);
         $this->execute('DELETE c FROM shop_carts c JOIN shop_sessions s ON s.session_hash=c.session_hash WHERE s.session_expires_at < UTC_TIMESTAMP(6)');
+    }
+
+    private function archiveExpiredCartOperations(): void
+    {
+        $this->transaction(function (): void {
+            $expired = $this->rows('SELECT session_hash, idempotency_key, created_at, result FROM cart_operations
+                WHERE created_at < UTC_TIMESTAMP(6) - INTERVAL 24 HOUR
+                ORDER BY created_at, session_hash, idempotency_key LIMIT 500 FOR UPDATE SKIP LOCKED');
+            if ($expired === []) { return; }
+            $hours = [];
+            $keys = [];
+            foreach ($expired as $row) {
+                $hour = substr($row['created_at'], 0, 13) . ':00:00';
+                $added = json_decode($row['result'], true, 8, JSON_THROW_ON_ERROR)['cartAddition'] ?? null;
+                if ($added !== 0) {
+                    $hours[$hour] ??= ['additions' => 0, 'unclassified' => 0];
+                    ++$hours[$hour][$added === 1 ? 'additions' : 'unclassified'];
+                }
+                $keys[] = $row['session_hash'];
+                $keys[] = $row['idempotency_key'];
+            }
+            foreach ($hours as $hour => $counts) {
+                $this->execute('INSERT INTO cart_addition_hours (utc_hour, additions, unclassified) VALUES (?, ?, ?)
+                    ON DUPLICATE KEY UPDATE additions=additions+?, unclassified=unclassified+?',
+                    [$hour, $counts['additions'], $counts['unclassified'], $counts['additions'], $counts['unclassified']]);
+            }
+            $pairs = implode(',', array_fill(0, count($expired), '(?,?)'));
+            $this->execute("DELETE FROM cart_operations WHERE (session_hash, idempotency_key) IN ($pairs)", $keys);
+        });
     }
 
     public function inventory(string $productId, bool $lock = false): array
@@ -204,6 +243,26 @@ final class CarmajaCartCommerce extends CarmajaCommercePdo
 
     public function replaceCart(string $owner, array $body, string $key): array
     {
+        try {
+            return $this->persistCart($owner, $body, $key);
+        } catch (CarmajaCommerceException $error) {
+            // Only conflicts reached persistence. Malformed or oversized requests must never access the database.
+            if (in_array($error->errorCode, ['cart_version_conflict', 'idempotency_conflict'], true)) {
+                try {
+                    $this->execute("INSERT INTO cart_addition_hours (utc_hour, additions, unclassified, rejected)
+                        SELECT DATE_FORMAT(UTC_TIMESTAMP(), '%Y-%m-%d %H:00:00'), 0, 0, 1 FROM schema_migrations
+                        WHERE migration_id='commerce-v3-cart-additions'
+                        ON DUPLICATE KEY UPDATE rejected=rejected+1", []);
+                } catch (PDOException) {
+                    // Statistics must never change the API response, including before migration.
+                }
+            }
+            throw $error;
+        }
+    }
+
+    private function persistCart(string $owner, array $body, string $key): array
+    {
         if (count($body) !== 2 || !isset($body['items'], $body['expectedCartVersion'])
             || !is_int($body['expectedCartVersion']) || $body['expectedCartVersion'] < 0) {
             throw new CarmajaCommerceException('cart_invalid', 'Warenkorbversion und Positionen erforderlich.', 422);
@@ -228,14 +287,18 @@ final class CarmajaCartCommerce extends CarmajaCommercePdo
             if ((int) $cart['cart_version'] !== $body['expectedCartVersion']) {
                 throw new CarmajaCommerceException('cart_version_conflict', 'Warenkorb bitte neu laden.', 409);
             }
+            $previous = array_column(json_decode($cart['items'], true, 32, JSON_THROW_ON_ERROR), 'quantity', 'productId');
+            $added = false;
             $prices = [];
             foreach ($items as $item) {
+                $added = $added || $item['quantity'] > ($previous[$item['productId']] ?? 0);
                 $price = $this->row('SELECT price_minor FROM commerce_products WHERE product_id=?', [$item['productId']]);
                 $prices[$item['productId']] = $price === null ? null : (int) $price['price_minor'];
             }
             $this->execute('UPDATE shop_carts SET items = ?, price_reference = ?, cart_version = cart_version + 1, updated_at = UTC_TIMESTAMP(6) WHERE session_hash = ?',
                 [carmaja_commerce_json($items), carmaja_commerce_json($prices), $owner]);
-            $this->execute('INSERT INTO cart_operations VALUES (?,?,?,?,UTC_TIMESTAMP(6))', [$owner, $key, $hash, carmaja_commerce_json(['cartVersion' => $body['expectedCartVersion'] + 1])]);
+            $result = ['cartVersion' => $body['expectedCartVersion'] + 1, 'cartAddition' => (int) $added];
+            $this->execute('INSERT INTO cart_operations VALUES (?,?,?,?,UTC_TIMESTAMP(6))', [$owner, $key, $hash, carmaja_commerce_json($result)]);
         });
         return $this->readCart($owner);
     }

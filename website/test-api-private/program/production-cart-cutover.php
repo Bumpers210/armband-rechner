@@ -12,7 +12,7 @@ final class CarmajaCartCutover
 {
     public const LEGAL_ID = 'cmj-production-legal-2026-11-28-v8';
     public const MIGRATIONS = ['commerce-v1-schema', 'commerce-v1-ap4-shop',
-        'commerce-v1-ap5-admin', 'commerce-v2-collections', 'commerce-v3-cart-inventory'];
+        'commerce-v1-ap5-admin', 'commerce-v2-collections', 'commerce-v3-cart-inventory', 'commerce-v3-cart-additions'];
 
     // Exact AP6 baseline from bb4345fbfb26fede5bdf61be0ef6191746a98ef0.
     // b4c447a later inlined the separately journaled collections additions
@@ -134,7 +134,8 @@ final class CarmajaCartCutover
                 'release_contract_invalid');
         }
         $journal = $pdo->query('SELECT migration_id,checksum FROM schema_migrations')->fetchAll(PDO::FETCH_KEY_PAIR);
-        $expected = $afterMigration ? self::MIGRATIONS : array_slice(self::MIGRATIONS, 0, 4);
+        $baselineCount = isset($journal['commerce-v3-cart-inventory']) ? 5 : 4;
+        $expected = $afterMigration ? self::MIGRATIONS : array_slice(self::MIGRATIONS, 0, $baselineCount);
         $actual = array_keys($journal); sort($actual); $ids = $expected; sort($ids);
         self::require($actual === $ids, 'schema_journal_unexpected');
         foreach ($migrations as $migration) {

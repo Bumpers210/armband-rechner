@@ -29,7 +29,7 @@ foreach ([false, true] as $afterMigration) {
         $db = local_import_database($historyRelease);
         // Synthetic timestamp proves that acceptance never rewrites journal metadata.
         $db->exec("ALTER TABLE schema_migrations ADD applied_at TEXT NOT NULL DEFAULT '2026-08-07 12:00:00'");
-        if (!$afterMigration) { $db->exec("DELETE FROM schema_migrations WHERE migration_id='commerce-v3-cart-inventory'"); }
+        if (!$afterMigration) { $db->exec("DELETE FROM schema_migrations WHERE migration_id IN ('commerce-v3-cart-inventory','commerce-v3-cart-additions')"); }
         if ($historical) { $db->prepare("UPDATE schema_migrations SET checksum=? WHERE migration_id='commerce-v1-schema'")->execute([$historyChecksum]); }
         $before = history_journal($db);
         // Database-level write denial, not merely a comparison after the fact.
@@ -53,6 +53,10 @@ foreach ([false, true] as $afterMigration) {
         unset($db);
     }
 }
+$db = local_import_database($historyRelease);
+$db->exec("DELETE FROM schema_migrations WHERE migration_id='commerce-v3-cart-additions'");
+CarmajaCartCutover::assertJournal($db,$historyRelease,false);
+history_reject(fn () => CarmajaCartCutover::assertJournal($db,$historyRelease,true), 'schema_journal_unexpected');
 $db = local_import_database($historyRelease);
 $db->prepare("UPDATE schema_migrations SET checksum=? WHERE migration_id='commerce-v1-schema'")->execute([$historyChecksum]);
 foreach ([[], array_slice($historyRelease['migrations'],1), [...$historyRelease['migrations'],$historyRelease['migrations'][0]]] as $invalid) {

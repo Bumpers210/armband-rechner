@@ -27,6 +27,7 @@ const guardedPrograms = new Set(['bootstrap.php', 'product-api.php', 'product-ap
 export const migrationIds = Object.freeze([
   'commerce-v1-schema', 'commerce-v1-ap4-shop', 'commerce-v1-ap5-admin',
   'commerce-v2-collections', 'commerce-v3-cart-inventory',
+  'commerce-v3-cart-additions',
 ]);
 export const digest = data => createHash('sha256').update(data).digest('hex');
 
