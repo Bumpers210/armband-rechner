@@ -59,7 +59,7 @@ am 28.11.2026 um 23:29 Uhr Berliner Zeit aktiviert. Der aktuelle Betrieb wurde h
   von Stripe und Klarna erhalten keine neue Quelle. Keine Speicherung roher Adressen oder Parameter.
   Die bekannten Links mit `utm_source=pinterest`, `utm_medium=organic_social`,
   `utm_campaign=carmaja_weihnachten_2026` und `utm_content=p02` bis `p09` haben feste Unterkategorien.
-  Andere Varianten erhalten keine Beitragszuordnung. Historische Sammelwerte bleiben unverändert.
+  Für Januar 2027 gelten die unten genannten Kennzeichnungen. Historische Sammelwerte bleiben unverändert.
   Die erste beobachtete getrennte Pinterest-Kategorie begrenzt die Auswertung nach hinten.
 - Neue Website-Filter ab Auslieferung des Trackers. `?statistik=test` gilt für die aktuelle
   Seiteninstanz einschließlich interner Navigation. Bei neu geladenen Dokumenten erneut kennzeichnen.
@@ -99,6 +99,22 @@ Die PHP-Zulassungsliste muss vor dem statischen Website-Export live sein. Die st
 Veröffentlichung installiert den separat verwalteten Zähler nicht. Für einen Rückbau zuerst
 die Website auf die bisherige Klassifizierung umstellen und die erweiterten Leseschlüssel
 für bestehende Zähler beibehalten.
+
+### Markierte Links für Januar 2027
+
+Für den ersten Test gilt `utm_medium=organic_social&utm_campaign=carmaja_2027_01`.
+Bei `utm_source=pinterest` sind `utm_content=p01` und `p02` für zwei einzelne Pins vorgesehen.
+Bei `utm_source=instagram` stehen `s01` und `s02` für einzelne Story-Links und `bio` nur für das Profil.
+Die vier Felder jeweils genau einmal angeben. Ohne eindeutige Kampagne, Medium oder Kennung
+bleibt bei eindeutiger Quelle die Kanalmarkierung. Ohne eindeutige Quelle greift die Verweisprüfung.
+Den Link pro Motiv nur einmal vergeben. Ziel, Veröffentlichungszeit und Beitragslink im Januarplan festhalten.
+
+Im geschützten Bericht unter Herkunft erscheinen beobachtete Einstiege pro Tag, Kanal, Link und tatsächlichem
+Ziel. Für Produktseiten wird die SKU gezeigt. Die Kennung belegt den verwendeten Link, auch wenn dieser
+weitergeleitet wurde. Fehlt eine Zeile, ist kein Einstieg nachgewiesen. Das Herkunftsblatt behält seine
+Kanalwerte und zählt die neuen Kategorien mit Endung `-link` in der Teilmenge „Markierte Links“.
+Vor Aktivierung den Zähler, den Bericht und den separaten Statistikleser gemeinsam aktualisieren.
+Erst danach den Website-Export mit aktivierter Herkunftsaufteilung ausliefern und die Links verwenden.
 
 ### Privater Import und Veröffentlichung
 

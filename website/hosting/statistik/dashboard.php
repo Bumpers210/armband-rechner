@@ -486,6 +486,24 @@ $recorded = cs_all_product_views($stats, $days);
     <?php endforeach; ?>
     </tbody></table>
   </div>
+  <details><summary>Markierte Links · Januar 2027</summary>
+    <p class="note">Nur erkannte Einstiege im gewählten Zeitraum. Sie sind in den Kanalwerten enthalten.
+      Ein Profil-Link lässt sich keinem einzelnen Beitrag zuordnen. Auch weitergeleitete Links tragen die Markierung.</p>
+    <?php $linkRows = cs_link_entries($stats, array_reverse($days)); ?>
+    <?php if (!$linkRows): ?>
+      <p>Keine passenden Linkaufrufe nachgewiesen.</p>
+    <?php else: ?>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Markierte Links nach Tag und Ziel">
+        <table><thead><tr><th scope="col">Datum</th><th scope="col">Kanal</th><th scope="col">Link</th>
+          <th scope="col">Einstiegsseite</th><th scope="col">Einstiege</th></tr></thead><tbody>
+        <?php foreach ($linkRows as [$day, $channel, $label, $target, $count]): ?>
+          <tr><th scope="row"><?= cs_date($day)->format('d.m.Y') ?></th><td><?= cs_escape($sources[$channel]) ?></td>
+            <td><?= cs_escape($label) ?></td><td><?= cs_escape($target) ?></td><td><?= cs_number($count) ?></td></tr>
+        <?php endforeach; ?>
+        </tbody></table>
+      </div>
+    <?php endif; ?>
+  </details>
   <details><summary>Herkunft pro Tag</summary>
   <p class="note">Bisherige Einstiegsaufrufe nach Herkunft; nicht nach Besuchern bereinigt.</p>
   <div class="table-wrap source-table" tabindex="0" role="region" aria-label="Herkunft beim Einstieg">

@@ -20,6 +20,7 @@ test("Einstiege behalten ausschließlich bekannte Herkunftskategorien", () => {
   assert.equal(entry("", pin), "pinterest-p04");
   assert.equal(entry("", pin, false), "other-social");
   assert.equal(entry("", pin + "-fremd"), "pinterest-link");
+  assert.equal(entry("", pin + "&utm_content=p05"), "pinterest-link");
   assert.equal(entry("https://www.pinterest.de/pin/1"), "pinterest");
   assert.equal(entry("https://www.carmaja-perlen.de/", pin), undefined);
   assert.equal(entry("https://checkout.stripe.com/", pin), undefined);
@@ -49,4 +50,26 @@ test("Feste Kanalnamen und Markierungen bleiben getrennt, ohne freie Werte zu ü
   assert.equal(entry("", "?utm_source=facebook&utm_source=tiktok"), "direct-unknown");
   assert.equal(entry("", "?utm_source=unknown"), "direct-unknown");
   assert.equal(entry("https://wa.me/x"), "whatsapp");
+});
+
+test("Januarlinks trennen Pins, Storys und Profil auch ohne Referrer", () => {
+  const reader = readFileSync(new URL("../../scripts/statistics-source-reader.php", import.meta.url), "utf8");
+  for (const [source, codes] of Object.entries({ pinterest: ["p01", "p02"], instagram: ["s01", "s02", "bio"] })) {
+    const tag = `?utm_source=${source}&utm_medium=organic_social&utm_campaign=carmaja_2027_01&utm_content=`;
+    for (const code of codes) {
+      const key = `${source}-2701-${code}-link`;
+      assert.equal(entry("", tag + code + "&extra=ignore"), key);
+      assert.ok(reader.includes(`'${key}'`));
+      assert.equal(entry("https://www.carmaja-perlen.de/", tag + code), undefined);
+      assert.equal(entry("", tag + code, false), source === "pinterest" ? "other-social" : "instagram");
+    }
+    const url = tag + codes[0];
+    for (const suffix of ["-unknown", "&utm_medium=organic_social", "&utm_campaign=other", "&utm_content=bio"]) {
+      assert.equal(entry("", url + suffix), source + "-link");
+    }
+    assert.equal(entry("", url + "&utm_source=other"), "direct-unknown");
+    assert.equal(entry("", url.replace("organic_social", "paid")), source + "-link");
+    assert.equal(entry("", url.replace("2027_01", "2027_02")), source + "-link");
+    assert.equal(entry("", tag + (source === "pinterest" ? "bio" : "p02")), source + "-link");
+  }
 });

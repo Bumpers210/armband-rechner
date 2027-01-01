@@ -176,7 +176,9 @@ try {
     $instagramPageview = run_pageview_request($pageviewPath, ['path' => '/kontakt/', 'source' => 'instagram'], $environment);
     expect_true(($instagramPageview['status'] ?? 0) === 204, 'Gueltiger Instagram-Seitenaufruf wurde nicht akzeptiert.');
     $channels = ['facebook','whatsapp','tiktok','pinterest','marketing','pinterest-link',
-        'facebook-link','instagram-link','whatsapp-link','tiktok-link'];
+        'facebook-link','instagram-link','whatsapp-link','tiktok-link',
+        'pinterest-2701-p01-link','pinterest-2701-p02-link','instagram-2701-bio-link',
+        'instagram-2701-s01-link','instagram-2701-s02-link'];
     foreach ($channels as $channel) {
         $request = run_pageview_request($pageviewPath, ['path'=>'/kontakt/','source'=>$channel], $environment);
         expect_true(($request['status'] ?? 0) === 204, 'Feste Quelle abgelehnt: '.$channel);
@@ -185,6 +187,8 @@ try {
     foreach ([
         ['path' => '/statistik/', 'source' => 'google'],
         ['path' => '/kontakt/', 'source' => 'whatsapp-link-free-text'],
+        ['path' => '/kontakt/', 'source' => 'instagram-2701-p01-link'],
+        ['path' => '/kontakt/', 'source' => 'pinterest-2701-p03-link'],
         ['path' => '/kontakt', 'source' => 'google'],
         ['path' => '/kontakt/?campaign=test', 'source' => 'google'],
         ['path' => '/', 'source' => 'unknown-source'],

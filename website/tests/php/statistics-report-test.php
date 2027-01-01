@@ -305,6 +305,23 @@ $newSources = ['days'=>[$newDay=>['pageviews'=>['/'=>['views'=>14,'sources'=>arr
 check(cs_entries($newSources, [$newDay], 'social') === 12, 'Keine doppelten sozialen Einstiege');
 check(cs_entries($newSources, [$newDay], 'other-website') === 2, 'Bestehender Export enthält Marketing');
 check(cs_entries($newSources, [$newDay], 'referral') === 1, 'Verweise ohne Marketing');
+$links = ['days'=>[$newDay=>['pageviews'=>[
+    '/armbaender/'=>['views'=>2,'sources'=>['instagram-2701-bio-link'=>1,'instagram-link'=>1]],
+    '/armbaender/cp-2026-0013-test/'=>['views'=>4,'sources'=>[
+        'pinterest-2701-p02-link'=>2,'instagram-2701-s01-link'=>1,'pinterest-p02'=>1]],
+    '/'=>['views'=>2,'sources'=>['pinterest-2701-p01-link'=>1,'instagram-2701-s02-link'=>1]],
+]]]];
+check(cs_entries($links, [$newDay], 'social') === 8, 'Kampagnen nur einmal pro Einstieg');
+check(cs_entries($links, [$newDay], 'instagram') === 4 && cs_entries($links, [$newDay], 'pinterest') === 4, 'Kanalsummen');
+check(cs_link_entries($links, [$newDay]) === [
+    [$newDay,'instagram','Profil','Katalog',1],
+    [$newDay,'pinterest','Pin P02','CP-2026-0013',2],
+    [$newDay,'instagram','Story S01','CP-2026-0013',1],
+    [$newDay,'pinterest','Pin P01','Startseite',1],
+    [$newDay,'instagram','Story S02','Startseite',1],
+], 'Links getrennt nach tatsächlicher Einstiegsseite und ohne alte Pins');
+check(cs_link_entries($links, ['2026-12-01']) === [] && cs_link_entries($newSources, [$newDay]) === [],
+    'Keine erfundenen Linkwerte bei fehlenden Messungen oder anderen Quellen');
 foreach (CS_SOCIAL_CHANNELS as $channel) {
     check(cs_entries($newSources, [$newDay], $channel) === ($channel === 'pinterest' ? 3 : 2), 'Markierung für '.$channel);
 }

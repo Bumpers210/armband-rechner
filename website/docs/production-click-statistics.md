@@ -8,7 +8,7 @@ Die Hostingdateien unter `website/hosting/` werden nicht vom normalen Website-De
 
 Die Version-3-Statistik liest vorhandene Version-1- und Version-2-Daten weiter. Nicht mehr unterstützte Marktplatz- und Produktklickzähler werden bei der Normalisierung verworfen. Beim nächsten Schreibvorgang wird die verbleibende Statistik atomar mit einem stabilen Lock und einem Austausch im selben privaten Verzeichnis aktualisiert.
 
-`pageview.php` akzeptiert ausschliesslich `POST` mit einer tatsächlich veröffentlichten kanonischen Route. Die Website ordnet beim ersten Aufruf eines geladenen Dokuments nur einen der Kategorien `google`, `other-search`, `instagram`, `other-social`, `direct-unknown` oder `other-website` zu. Interne Navigationen erhalten keine neue Herkunftszuordnung.
+`pageview.php` akzeptiert ausschliesslich `POST` mit einer tatsächlich veröffentlichten kanonischen Route. Die Website ordnet dem ersten Aufruf eines geladenen Dokuments höchstens eine feste Herkunft aus `CARMAJA_PAGEVIEW_SOURCES` zu. Die [Regeln für markierte Links](statistics-reporting.md#markierte-links-für-januar-2027) beschreiben die Zuordnung zum Kanal. Interne Navigationen erhalten keine neue Herkunftszuordnung.
 
 Externe Linkklicks sind ausschließlich für die fest hinterlegte Instagram-Adresse und die erlaubten Positionen vorgesehen. Produkt- oder Marktplatzparameter werden abgelehnt; der Kaufweg läuft direkt über den Carmaja-Shop.
 
