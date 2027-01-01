@@ -140,7 +140,7 @@ cp_check($source->query('SELECT @@global.time_zone')->fetchColumn()==='+02:00'
 cp_reject(fn()=>new PDO($base['commerceDsn'],$base['commerceUser'],$base['commercePassword'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]),'inventory_plaintext_rejected');
 cp_check(true,'inventory_mysql8_php84_linux_both_tls_ca_verified');
 $phase='inventory_normal'; $f=ip_fixture($root,'normal',$base,$source);
-cp_check(count(cp_tables($source))===38,'inventory_full_38_table_schema');
+cp_check(count(cp_tables($source))===39,'inventory_full_39_table_schema');
 cp_check(ip_caller($f)->run('preflight')['status']==='preflight_passed','inventory_readonly_preflight');
 cp_check(cmj_icp_snapshot($source)===$f['snapshot'],'inventory_preflight_unchanged');
 // Diagnostic labels only: never output restored rows, file contents or hashes.

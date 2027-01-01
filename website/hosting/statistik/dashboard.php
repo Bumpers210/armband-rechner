@@ -99,6 +99,8 @@ $timelineChart = array_slice($daily, -90);
 $visitorDays = array_keys($visitorData['days']);
 $visitorDate = isset($visitorPath) && is_file($visitorPath) ? @filemtime($visitorPath) : false;
 $missing = ['value' => null, 'status' => 'missing'];
+$cartAdditions = cs_business($business, $days, 'cartAdditions');
+$cartRejections = cs_business($business, $days, 'cartRejections');
 $confirmedStarts = cs_business($business, $days, 'confirmedStarts');
 $insights = cs_insights($business, $days);
 if ($views['value'] !== null && $views['value'] < 20 && count($insights) < 3) {
@@ -426,13 +428,22 @@ $recorded = cs_all_product_views($stats, $days);
     <?php foreach ([
         ['Shop besucht · Besuchertage', $views],
         ['Armband angesehen · Seitenaufrufe', cs_all_product_views($stats, $days)],
-        ['Armband in den Warenkorb gelegt', $missing],
+        ['Armband in den Warenkorb gelegt', $cartAdditions],
         ['Bestellvorgang begonnen · Zahlungsseite bereitgestellt', $checkouts],
         ['Zahlung bestätigt · Bestellungen nach Bestätigungstag', $orders],
     ] as [$label, $metric]): ?>
-    <div><dt><?= $label ?></dt><dd><?= cs_escape(cs_value($metric)) ?></dd></div>
+    <div><dt><?= $label ?></dt><dd><?= cs_escape(cs_value($metric)) ?><?= $metric['value'] !== null && $metric['status'] !== 'ok' ? ' (Teilsumme)' : '' ?></dd></div>
     <?php endforeach; ?>
   </dl>
+  <?php if (isset($business['data']['cartAdditionsSince'])): ?>
+  <p class="note">Warenkorb ab <?= cs_escape($business['data']['cartAdditionsSince']) ?> · Jede gespeicherte Änderung,
+    bei der mindestens eine Artikelmenge steigt, zählt einmal. Auch Mengenänderungen im Warenkorb zählen dazu.</p>
+  <p class="note">Separat erfasste Ablehnungen wegen Mengenlimit, ungültiger Eingabe oder Konflikt ·
+    <?= cs_escape(cs_value($cartRejections)) ?><?= $cartRejections['value'] !== null && $cartRejections['status'] !== 'ok' ? ' (Teilsumme)' : '' ?>.
+    Gezählt werden abgelehnte Anfragen, auch bei erneutem Versuch.</p>
+  <?php elseif (!empty($business['data']['cartAdditionsUnavailable'])): ?>
+  <p class="note">Die Warenkorbzahlen sind vorübergehend nicht verfügbar.</p>
+  <?php endif; ?>
   <p class="note">Kaufquote, Bestellungen mit Besuchszuordnung und Bestellungen mit Herkunft · Nicht erfasst.
     Die Einwilligung erlaubt keine Verknüpfung eines Besuchs mit einem Kauf.</p>
   <h3>Was wurde aus den begonnenen Bestellvorgängen?</h3>

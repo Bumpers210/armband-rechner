@@ -208,7 +208,7 @@ try {
     $restore->exec('DROP TABLE ci_guard');
 
     $phase='restore_and_guards'; $f=cp_fixture($root,'normal',$base,$source);
-    cp_check(count(cp_tables($source)) === 38,'actual_full_38_table_schema_five_migrations');
+    cp_check(count(cp_tables($source)) === 39,'actual_full_39_table_schema_six_migrations');
     $before=cp_fingerprint($source); $backup=new CarmajaProductionBackup($f['config']);
     cp_reject(fn()=>cp_caller($f)->run('preflight'),'missing_restore_proof_rejected');
     // The real backup callback receives a new PDO with the server default, not

@@ -196,7 +196,7 @@ function cs_business(array $source, array $days, string $field, ?string $product
             ++$known;
         }
     }
-    if ($field === 'starts' && $known < count($days) && $sum === 0) {
+    if (in_array($field, ['starts', 'cartAdditions', 'cartRejections'], true) && $known < count($days) && $sum === 0) {
         return ['value' => null, 'status' => $source['status'] === 'error' ? 'error' : ($known ? 'partial' : 'missing')];
     }
     if ($known === 0 && $source['status'] !== 'error') { return ['value' => null, 'status' => 'missing']; }

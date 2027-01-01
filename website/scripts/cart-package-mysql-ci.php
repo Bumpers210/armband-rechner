@@ -69,7 +69,7 @@ function fingerprint(PDO $pdo): array {
 function backup(array $config): CarmajaProductionBackup {
     return new CarmajaProductionBackup($config, '/usr/bin/mariadb-dump', '/usr/bin/mariadb', '/usr/bin/tar');
 }
-function migrate(PDO $pdo, string $package, array $release, int $count = 5): void {
+function migrate(PDO $pdo, string $package, array $release, ?int $count = null): void {
     $commerce = new CarmajaCommercePdo($pdo);
     foreach (array_slice($release['migrations'], 0, $count) as $index => $migration) {
         if ($index === 0) {
@@ -213,7 +213,11 @@ try {
     $phase = 'empty_migration';
     migrate($source, $package, $release);
     CarmajaCartCutover::assertJournal($source, $release, true);
-    check(count(tables($source)) === 38, 'empty_schema_all_five_migrations');
+    check(count(tables($source)) === 39, 'empty_schema_all_six_migrations');
+    require_once dirname(__DIR__) . '/hosting/statistik/commerce-projection.php';
+    require_once dirname(__DIR__) . '/tests/mysql/cart-additions.php';
+    checkCartAdditionLifecycle($source);
+    check(true, 'cart_additions_idempotency_expiry_and_rollback');
     $freshStructures = array_map(static fn ($entry) => $entry[0], fingerprint($source));
     check((int) $source->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND engine<>'InnoDB'")->fetchColumn() === 0, 'all_tables_innodb');
     $before = fingerprint($source); migrate($source, $package, $release);
@@ -251,7 +255,7 @@ try {
     check($beforeBackup === fingerprint($source), 'backup_restore_does_not_mutate_source');
     migrate($source, $package, $release);
     $upgradedJournal = rows($source, 'schema_migrations');
-    check(count($upgradedJournal) === count($oldJournal)+1
+    check(count($upgradedJournal) === count($release['migrations'])
         && array_diff($oldJournal, $upgradedJournal) === [], 'original_journal_checksums_and_timestamps_preserved');
     check(array_map(static fn ($entry) => $entry[0], fingerprint($source)) === $freshStructures,
         'historical_upgrade_schema_equals_fresh_schema');

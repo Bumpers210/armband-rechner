@@ -156,7 +156,14 @@ Shop bleibt Bezugsgröße der Hauptzahlen. Geräteklassen sind nicht erfasst.
 Die Startansicht zeigt drei Zahlen: Seitenaufrufe, bestätigte Bestellungen und
 Warenumsatz. Der Verlauf zeigt Aufrufe als Tagesbalken, die Tageszahlen lassen
 sich aufklappen. Der Kaufweg zeigt auch Armbandseitenaufrufe und bereitgestellte
-Zahlungsseiten. Ein eigener Warenkorb-Zähler fehlt. „Herkunft pro Tag“ zeigt
+Zahlungsseiten. „Armband in den Warenkorb gelegt“ zählt bestätigte Änderungen, die
+mindestens eine Artikelmenge erhöhen. Mehrere Einheiten in einer Änderung
+zählen einmal. Wiederholungen derselben erfolgreichen Anfrage, reine
+Verringerungen, Leeren und Ablehnungen erhöhen den Zähler nicht. Für die
+Diagnose zählen Versions- und Schlüsselkonflikte, Mengenlimit und ungültige
+Warenkorbdaten separat je abgelehnter Anfrage. Diese Hilfszahl kann bei
+Statistikausfall unvollständig sein. Ein gespeicherter Warenkorb belegt
+weder die Kaufbarkeit noch eine eindeutige Person. „Herkunft pro Tag“ zeigt
 die bereits tagesweise gespeicherten Einstiege je Kanal, neueste Tage zuerst.
 Die normale Auswertung filtert Aufrufe unter `/admin/` und
 `/artikelverwaltung/` sowie die technische Prüfkollektion `CP-2026-0022`
@@ -166,6 +173,17 @@ Seiten werden anhand der vorhandenen Routen gezählt.
 Ein Strich markiert einen Tag ohne Aufrufdaten. Null bedeutet an einem Tag
 mit Aufrufdaten, dass für den Kanal kein Einstieg gezählt wurde.
 „Datenstand und Vorperiode“ zeigt die Stände und Vergleichszahlen.
+
+Für die Warenkorbkennzahl zuerst die kompatiblen Programme für API und
+Bereinigung bereitstellen, dann die Migration `commerce-v3-cart-additions`
+über den bestehenden Migrationsmechanismus anwenden. Die Auswertung beginnt
+am ersten vollständigen Berliner Kalendertag nach der Migration. Vorher fehlt
+die Kennzahl. Eine alte, unklassifizierte Änderung macht ihren Tag unbekannt.
+Die bestehende Bereinigung fasst abgelaufene Vorgänge und ihre Löschung in
+einer Transaktion zusammen. Dauerhaft bleiben nur UTC-Stunde und Summen.
+Das Dashboard liest beide Quellen in einem konsistenten Datenbankstand.
+Beim Rückbau den kompatiblen Bereinigungsworker weiterlaufen lassen, da
+frühere Versionen die kurzlebigen Vorgänge ohne Aggregation löschen.
 Ein unbekannter, alter oder fehlgeschlagener Auszug beeinträchtigt die anderen
 Quellen nicht. Vorhandene Linkklicks und häufige Seiten bleiben auswertbar.
 

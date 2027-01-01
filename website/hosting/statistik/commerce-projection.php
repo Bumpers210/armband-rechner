@@ -146,11 +146,52 @@ function carmaja_statistics_projection(PDO $pdo, array $options, ?DateTimeImmuta
             LEFT JOIN (SELECT product_id,SUM(quantity) AS reserved FROM reservations WHERE blocks_stock=1 GROUP BY product_id) r
             ON r.product_id=p.product_id');
         $result = carmaja_statistics_aggregate($orders, $items, $refunds, $checkouts, $catalog, $options, $now, $checkoutItems);
+        try { carmaja_statistics_cart_additions($pdo, $result, $now); }
+        catch (PDOException) {
+            unset($result['cartAdditionsSince']);
+            foreach ($result['days'] as &$day) { unset($day['cartAdditions'], $day['cartRejections']); }
+            unset($day);
+            $result['cartAdditionsUnavailable'] = true;
+        }
         $pdo->rollBack(); // Read-only even on successful completion.
         return $result;
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) { $pdo->rollBack(); }
         throw $error;
+    }
+}
+
+/** Read the live operations and expired totals inside the same consistent database snapshot. */
+function carmaja_statistics_cart_additions(PDO $pdo, array &$report, DateTimeImmutable $now): void
+{
+    $start = $pdo->query("SELECT applied_at FROM schema_migrations WHERE migration_id='commerce-v3-cart-additions'")->fetchColumn();
+    if (!is_string($start)) { return; }
+    $utc = new DateTimeZone('UTC');
+    $berlin = new DateTimeZone('Europe/Berlin');
+    $firstDay = (new DateTimeImmutable($start, $utc))->setTimezone($berlin)->setTime(0, 0)->modify('+1 day');
+    $coverage = $firstDay->format('Y-m-d');
+    $report['cartAdditionsSince'] = $coverage;
+    foreach ($report['days'] as $date => &$day) {
+        if ($date >= $coverage) { $day['cartAdditions'] = $day['cartRejections'] = 0; }
+    }
+    unset($day);
+    $range = [$firstDay->setTimezone($utc)->format('Y-m-d H:i:s'), $now->setTimezone($utc)->format('Y-m-d H:i:s.u')];
+    $statement = $pdo->prepare("SELECT utc_hour AS bucket, additions, unclassified, rejected FROM cart_addition_hours
+        WHERE utc_hour >= ? AND utc_hour <= ?
+        UNION ALL
+        SELECT SUBSTR(created_at,1,13) AS bucket,
+            SUM(CASE WHEN JSON_EXTRACT(result,'$.cartAddition')=1 THEN 1 ELSE 0 END) AS additions,
+            SUM(CASE WHEN JSON_EXTRACT(result,'$.cartAddition') IN (0,1) THEN 0 ELSE 1 END) AS unclassified, 0 AS rejected
+        FROM cart_operations WHERE created_at >= ? AND created_at <= ? GROUP BY SUBSTR(created_at,1,13)");
+    $statement->execute([...$range, ...$range]);
+    while ($row = $statement->fetch(PDO::FETCH_ASSOC)) {
+        $hour = new DateTimeImmutable(substr($row['bucket'], 0, 13) . ':00:00', $utc);
+        $date = $hour->setTimezone($berlin)->format('Y-m-d');
+        if (!isset($report['days'][$date]['cartRejections'])) { continue; }
+        $report['days'][$date]['cartRejections'] += (int) $row['rejected'];
+        if (!isset($report['days'][$date]['cartAdditions'])) { continue; }
+        if ((int) $row['unclassified'] > 0) { $report['days'][$date]['cartAdditions'] = null; }
+        else { $report['days'][$date]['cartAdditions'] += (int) $row['additions']; }
     }
 }
 
