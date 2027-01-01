@@ -139,6 +139,8 @@ try {
                     if (!in_array($source, ['google', 'other-search', 'instagram', 'other-social',
                     'facebook', 'tiktok', 'whatsapp', 'marketing',
                     'instagram-link', 'pinterest-link', 'facebook-link', 'tiktok-link', 'whatsapp-link',
+                    'pinterest-2701-p01-link', 'pinterest-2701-p02-link',
+                    'instagram-2701-bio-link', 'instagram-2701-s01-link', 'instagram-2701-s02-link',
                     'pinterest', 'pinterest-p02', 'pinterest-p03', 'pinterest-p04', 'pinterest-p05',
                     'pinterest-p06', 'pinterest-p07', 'pinterest-p08', 'pinterest-p09', 'direct-unknown', 'other-website'], true)
                         || !is_int($count) || $count < 0) { throw new RuntimeException('website_source_invalid'); }

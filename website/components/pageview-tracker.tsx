@@ -12,6 +12,8 @@ type EntrySource =
   | "instagram-link" | "pinterest-link" | "facebook-link" | "tiktok-link" | "whatsapp-link"
   | "other-social"
   | "pinterest"
+  | `pinterest-2701-${"p01" | "p02"}-link`
+  | `instagram-2701-${"bio" | "s01" | "s02"}-link`
   | `pinterest-p0${2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}`
   | "direct-unknown"
   | "other-website";
@@ -32,12 +34,24 @@ function classifyEntrySource(referrer: string): EntrySource | undefined {
     // Nur feste Kategorien, auch wenn der Link weitere Parameter enthält.
     const separate = process.env.NEXT_PUBLIC_PIN_SOURCES_ENABLED === "true";
     const params = new URLSearchParams(window.location.search);
-    const source = params.getAll("utm_source").length === 1 ? params.get("utm_source")?.toLowerCase() : undefined;
+    const single = (key: string) => {
+      const values = params.getAll(key);
+      return values.length === 1 ? values[0] : undefined;
+    };
+    const source = single("utm_source")?.toLowerCase();
+    const medium = single("utm_medium");
+    const campaign = single("utm_campaign");
+    const code = single("utm_content")?.toLowerCase();
+    if (separate && medium === "organic_social" && campaign === "carmaja_2027_01") {
+      if (source === "pinterest" && (code === "p01" || code === "p02")) return `pinterest-2701-${code}-link`;
+      if (source === "instagram" && (code === "bio" || code === "s01" || code === "s02")) {
+        return `instagram-2701-${code}-link`;
+      }
+    }
     if (source === "pinterest") {
       if (!separate) return "other-social";
-      const code = params.get("utm_content")?.toLowerCase();
-      if (params.get("utm_medium") === "organic_social"
-          && params.get("utm_campaign") === "carmaja_weihnachten_2026"
+      if (medium === "organic_social"
+          && campaign === "carmaja_weihnachten_2026"
           && code && /^p0[2-9]$/u.test(code)) {
         return ("pinterest-" + code) as EntrySource;
       }
@@ -47,11 +61,11 @@ function classifyEntrySource(referrer: string): EntrySource | undefined {
     if (source === "facebook" || source === "tiktok" || source === "whatsapp") {
       return separate ? `${source}-link` : "other-social";
     }
-    if (separate && source === "carmaja" && params.getAll("utm_medium").length === 1
-        && ["qr", "print", "email", "campaign"].includes(params.get("utm_medium")?.toLowerCase() ?? "")) {
+    if (separate && source === "carmaja"
+        && ["qr", "print", "email", "campaign"].includes(medium?.toLowerCase() ?? "")) {
       return "marketing";
     }
-    if (source === "google" && params.get("utm_medium") === "organic") return "google";
+    if (source === "google" && medium === "organic") return "google";
     if (!hostname) return "direct-unknown";
     if (["pinterest.com", "pinterest.de", "pinterest.at", "pinterest.ch", "pinterest.co.uk", "pin.it"].some((domain) => hostMatches(hostname, domain))) {
       return separate ? "pinterest" : "other-social";

@@ -14,6 +14,8 @@ const CARMAJA_PAGEVIEW_SOURCES = [
     'instagram-link', 'pinterest-link', 'facebook-link', 'tiktok-link', 'whatsapp-link',
     'pinterest', 'pinterest-p02', 'pinterest-p03', 'pinterest-p04', 'pinterest-p05',
     'pinterest-p06', 'pinterest-p07', 'pinterest-p08', 'pinterest-p09',
+    'pinterest-2701-p01-link', 'pinterest-2701-p02-link',
+    'instagram-2701-bio-link', 'instagram-2701-s01-link', 'instagram-2701-s02-link',
     'direct-unknown',
     'other-website',
 ];

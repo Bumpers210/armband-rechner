@@ -644,6 +644,13 @@ function cs_rate(?int $part, ?int $whole): string
 // Vor dem Start bleibt die Aufschlüsselung offen. Der Umstellungstag ist ein Teiltag.
 const CS_CHANNEL_START = '2026-12-31';
 const CS_SOCIAL_CHANNELS = ['instagram','pinterest','facebook','tiktok','whatsapp'];
+const CS_JANUARY_LINKS = [
+    'pinterest-2701-p01-link' => 'Pin P01',
+    'pinterest-2701-p02-link' => 'Pin P02',
+    'instagram-2701-bio-link' => 'Profil',
+    'instagram-2701-s01-link' => 'Story S01',
+    'instagram-2701-s02-link' => 'Story S02',
+];
 
 function cs_channel_keys(string $source): array
 {
@@ -656,6 +663,9 @@ function cs_channel_keys(string $source): array
     }
     if (!in_array($source, CS_SOCIAL_CHANNELS, true)) return [$source];
     $keys = [$source, $source.'-link'];
+    foreach (array_keys(CS_JANUARY_LINKS) as $key) {
+        if (str_starts_with($key, $source.'-')) $keys[] = $key;
+    }
     if ($source === 'pinterest') {
         for ($i=2; $i<=9; ++$i) $keys[] = 'pinterest-p0'.$i;
     }
@@ -676,6 +686,33 @@ function cs_entries(array $stats, array $days, string $source, ?string $pinStart
         $sum = ($sum ?? 0) + $count;
     }
     return $sum;
+}
+
+// Nur beobachtete Einstiege ausweisen. Ein fehlender Link ist keine gemessene Null.
+function cs_link_entries(array $stats, array $days): array
+{
+    $rows = [];
+    foreach ($days as $day) {
+        $counts = [];
+        foreach ($stats['days'][$day]['pageviews'] ?? [] as $path => $page) {
+            $target = match ($path) {
+                '/' => 'Startseite',
+                '/armbaender/' => 'Katalog',
+                default => preg_match('#^/armbaender/(cp-\d{4}-\d{4})(?:-[a-z0-9-]+)?/$#D', $path, $match)
+                    ? strtoupper($match[1]) : 'Weitere Seiten',
+            };
+            foreach ($page['sources'] ?? [] as $key => $count) {
+                if (!isset(CS_JANUARY_LINKS[$key]) || !is_int($count) || $count < 1) continue;
+                $counts[$key][$target] = ($counts[$key][$target] ?? 0) + $count;
+            }
+        }
+        foreach ($counts as $key => $targets) {
+            foreach ($targets as $target => $count) {
+                $rows[] = [$day, explode('-', $key, 2)[0], CS_JANUARY_LINKS[$key], $target, $count];
+            }
+        }
+    }
+    return $rows;
 }
 
 // Instagram liefert feste, rollierende Kontowerte. Keine Umrechnung in Shop-Tage.
